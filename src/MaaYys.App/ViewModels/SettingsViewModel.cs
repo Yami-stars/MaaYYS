@@ -7,12 +7,12 @@ namespace MaaYys.App.ViewModels;
 /// <summary>
 /// 设置页（P6.2 / P6.3 / P6.4）：左侧二级导航 + 右侧内容，对标 MAA 的设置中心。
 /// <para>
-/// 十一个分类：外观 / 窗口 / 连接 / 启动 / 运行 / 通知 / 更新 / 远程控制 / 公告 / 日志与缓存 / 关于。每个子页直接读写
+/// 十二个分类：外观 / 窗口 / 连接 / 启动 / 运行 / 通知 / 更新 / 远程控制 / 公告 / 日志与缓存 / 引导 / 关于。每个子页直接读写
 /// <c>config/maayys.json</c> 的 <c>settings</c> 段（即时生效，没有「保存」按钮）。
 /// </para>
 /// <para>
 /// 为什么分区：设置项从 2 项涨到 30+ 项后，一页滚到底会让人找不到东西；
-/// 分类后每页只回答一个问题（界面长什么样 / 关窗后程序去哪了 / 连不上 / 游戏没开 / 跑一半卡住 / 通知 / 更新 / 外部接入 / 公告 / 日志与空间 / 版本与路径）。
+/// 分类后每页只回答一个问题（界面长什么样 / 关窗后程序去哪了 / 连不上 / 游戏没开 / 跑一半卡住 / 通知 / 更新 / 外部接入 / 公告 / 日志与空间 / 怎么上手 / 版本与路径）。
 /// </para>
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase, IDisposable
@@ -36,6 +36,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         Items.Add(new NavigationItem { Name = "远程控制", Icon = AppIcons.Globe, PageFactory = () => new RemoteSettingsViewModel(workspace) });
         Items.Add(new NavigationItem { Name = "公告", Icon = AppIcons.Megaphone, PageFactory = () => new AnnouncementSettingsViewModel(workspace) });
         Items.Add(new NavigationItem { Name = "日志与缓存", Icon = AppIcons.Lines, PageFactory = () => new StorageSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "引导", Icon = AppIcons.Compass, PageFactory = () => new GuideSettingsViewModel(workspace) });
         Items.Add(new NavigationItem { Name = "关于", Icon = AppIcons.Info, PageFactory = () => new AboutViewModel(workspace) });
 
         _selected = Items[0];

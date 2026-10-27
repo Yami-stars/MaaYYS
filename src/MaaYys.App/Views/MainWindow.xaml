@@ -4,6 +4,8 @@
         xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
         xmlns:themes="clr-namespace:MaaYys.App.Themes"
         xmlns:pages="clr-namespace:MaaYys.App.Views.Pages"
+        xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
+        xmlns:services="clr-namespace:MaaYys.App.Services"
         Title="{Binding Title}"
         Height="780" Width="1320"
         MinWidth="1040" MinHeight="640"
@@ -93,7 +95,8 @@
 
                 <!-- 页签与下划线指示条叠在同一格里：指示条是共享的一块，切页签时滑过去 -->
                 <Grid Grid.Column="0">
-                    <ListBox x:Name="TopTabs" ItemsSource="{Binding NavigationItems}"
+                    <ListBox x:Name="TopTabs" services:GuideAnchor.Id="TopTabs"
+                             ItemsSource="{Binding NavigationItems}"
                              SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                              ItemContainerStyle="{StaticResource TopTabItemStyle}"
                              Background="Transparent" BorderThickness="0"
@@ -123,7 +126,8 @@
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
                     <!-- 当前实例：多开时在这里快速切，详细配置在「多实例」页 -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel services:GuideAnchor.Id="InstancePicker"
+                                Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                         <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
@@ -156,7 +160,16 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <Button Content="{Binding ThemeLabel}" Width="78" Height="28" FontSize="12"
+                    <Button Width="30" Height="28" Margin="0,0,8,0"
+                            Command="{Binding StartGuideCommand}"
+                            ToolTip="新手引导：五步带你跑起来（随时可跳过）">
+                        <Path Data="{x:Static themes:AppIcons.Compass}" Width="14" Height="14" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3" StrokeLineJoin="Round" />
+                    </Button>
+
+                    <Button services:GuideAnchor.Id="ThemeButton"
+                            Content="{Binding ThemeLabel}" Width="78" Height="28" FontSize="12"
                             Command="{Binding ToggleThemeCommand}"
                             ToolTip="{Binding ThemeToolTip}" ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
@@ -215,5 +228,10 @@
                            ToolTip="{Binding Tasks.RunOverview}" />
             </Grid>
         </Border>
+
+        <!-- ============ 新手引导遮罩（P6.4 第四批）：默认折叠，引导开始时才盖上来 ============ -->
+        <Grid x:Name="GuideLayer" Grid.RowSpan="3" Visibility="Collapsed">
+            <controls:GuideOverlay x:Name="GuideMask" />
+        </Grid>
     </Grid>
 </Window>

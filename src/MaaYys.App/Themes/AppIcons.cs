@@ -85,6 +85,11 @@ public static class AppIcons
     /// <summary>添加：加号。</summary>
     public static Geometry Plus { get; } = Parse("M8,3.2 V12.8 M3.2,8 H12.8");
 
+    /// <summary>新手引导：指南针（「带你走一遍」）。</summary>
+    public static Geometry Compass { get; } = Parse(
+        "M2.7,8 A5.3,5.3 0 1 1 13.3,8 A5.3,5.3 0 1 1 2.7,8 " +
+        "M10.4,5.6 L6.9,6.9 L5.6,10.4 L9.1,9.1 Z");
+
     /// <summary>关闭：叉号。</summary>
     public static Geometry Close { get; } = Parse("M4.2,4.2 L11.8,11.8 M11.8,4.2 L4.2,11.8");
 

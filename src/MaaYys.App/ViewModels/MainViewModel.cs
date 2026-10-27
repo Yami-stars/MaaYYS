@@ -132,6 +132,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public ICommand CloseInstanceCommand { get; }
     public ICommand HideToastCommand { get; }
 
+    /// <summary>顶栏的「?」：随时重看一遍新手引导（遮罩挂在主窗口上，这里只发请求）。</summary>
+    public ICommand StartGuideCommand { get; }
+
     public MainViewModel()
         : this(new InstanceWorkspace())
     {
@@ -169,6 +172,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             }
         });
         HideToastCommand = new RelayCommand(_ => HideToast());
+        StartGuideCommand = new RelayCommand(_ => GuideHost.RequestStart(0));
 
         // P5.4：定时调度随程序启动，不依赖「小工具」页是否被打开
         _workspace.Timers.Start();

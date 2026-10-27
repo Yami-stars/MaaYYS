@@ -34,6 +34,9 @@
         <DataTemplate DataType="{x:Type vm:AnnouncementSettingsViewModel}">
             <settings:AnnouncementSettingsView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GuideSettingsViewModel}">
+            <settings:GuideSettingsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StorageSettingsViewModel}">
             <settings:StorageSettingsView />
         </DataTemplate>

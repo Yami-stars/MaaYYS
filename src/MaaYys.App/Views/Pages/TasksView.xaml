@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
              xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
+             xmlns:services="clr-namespace:MaaYys.App.Services"
              Background="Transparent">
     <!--
         一键长草（P6.2 改版）：对齐 MAA 的主界面。
@@ -184,7 +185,8 @@
 
             <!-- Link Start! / 运行中：暂停 + 停止 -->
             <Grid Grid.Row="2" Margin="0,10,0,0" Height="46">
-                <Button Content="Link Start!" FontSize="17" FontWeight="SemiBold"
+                <Button services:GuideAnchor.Id="RunQueue"
+                        Content="Link Start!" FontSize="17" FontWeight="SemiBold"
                         Command="{Binding RunQueueCommand}"
                         ToolTip="按队列顺序执行所有勾选的任务">
                     <Button.Style>

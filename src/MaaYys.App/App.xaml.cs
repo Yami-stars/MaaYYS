@@ -21,6 +21,11 @@ public partial class App : Application
     /// </summary>
     public static bool ScreenshotMode { get; private set; }
 
+    /// <summary>
+    /// 是否静默启动（<c>--silent</c>，开机自启）：窗口不显示，因此引导也不能自动弹。
+    /// </summary>
+    public static bool SilentStart { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // 必须先于任何窗口构造 —— MainWindow 构造期就会读它决定要不要接托盘
@@ -56,6 +61,7 @@ public partial class App : Application
         // 有托盘图标时**根本不显示窗口**（不是先弹出来再最小化，那样任务栏会闪一下）；
         // 托盘图标被关掉时退回「最小化到任务栏」——否则程序启动后没有任何入口。
         bool silentStart = e.Args.Contains(AutoStartService.SilentArgument);
+        SilentStart = silentStart;
         bool startInTray = silentStart && window.CanStartInTray;
         if (startInTray)
         {
@@ -268,6 +274,15 @@ public partial class App : Application
                     viewModel.SelectInstance(closeInstance);
                     viewModel.CloseInstanceCommand.Execute(viewModel.CurrentInstance);
                     await Task.Delay(600);
+                }
+
+                // 可选：开新手引导（--guide），--guide-step N 直接停在某一
+                // 步。默认只有「没看过引导」时才自动弹，截图进程通常不满足，所以给一个强开关。
+                if (e.Args.Contains("--guide") && window is { } guideWindow)
+                {
+                    int step = int.TryParse(ReadOption(e.Args, "--guide-step"), out int guideStep) ? guideStep : 0;
+                    guideWindow.StartGuide(step);
+                    await Task.Delay(400);
                 }
 
                 // 可选：滚到底部再截图（校验长页面下半部分）

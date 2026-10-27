@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:themes="clr-namespace:MaaYys.App.Themes"
+             xmlns:services="clr-namespace:MaaYys.App.Services"
              Background="Transparent">
     <!--
         任务卡（P6.1 抽出，P6.2 改成 MAA 式）：勾选框 + 任务名 + 右侧齿轮，底部 ⊕ / 全选 / 清空。
@@ -265,7 +266,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button x:Name="AddToggle" Grid.Column="0" Height="34" Padding="0" Focusable="False"
+                <Button x:Name="AddToggle" Grid.Column="0" services:GuideAnchor.Id="QueueAdd" Height="34" Padding="0" Focusable="False"
                         Background="Transparent" BorderThickness="0"
                         Foreground="{DynamicResource ForegroundPrimaryBrush}"
                         ToolTip="添加任务" Click="AddButton_Click">
