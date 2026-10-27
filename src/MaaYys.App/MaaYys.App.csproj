@@ -9,6 +9,9 @@
     <RootNamespace>MaaYys.App</RootNamespace>
     <AssemblyName>MaaYys</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 更新比对基准：当前版本。维护者在 GitHub 发 Release 后，只要 tag 解析出的版本号大于这里，就判定「有更新」。
+         目前仓库尚无 Release，检查会如实返回「仓库暂无发布」，不会假更新。-->
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

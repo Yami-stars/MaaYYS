@@ -102,4 +102,7 @@ public sealed class NotificationService
             _uiContext.Post(_ => Invoke(), null);
         }
     }
+
+    /// <summary>供其他服务（如更新）直接弹应用内提示的公共入口。</summary>
+    public void ShowToast(string title, string message) => RaiseToast(title, message);
 }

@@ -31,6 +31,9 @@ public sealed class AppSettings
     [JsonPropertyName("notification")]
     public NotificationSettings Notification { get; set; } = new();
 
+    [JsonPropertyName("update")]
+    public UpdateSettings Update { get; set; } = new();
+
     public static AppSettings Default { get; } = new();
 
     /// <summary>夹取到合法区间（就地把非法值改回来，返回自身便于链式调用）。</summary>
@@ -41,12 +44,14 @@ public sealed class AppSettings
         Run ??= new RunSettings();
         FileLog ??= new FileLogSettings();
         Notification ??= new NotificationSettings();
+        Update ??= new UpdateSettings();
 
         Connection.Sanitize();
         Startup.Sanitize();
         Run.Sanitize();
         FileLog.Sanitize();
         Notification.Sanitize();
+        Update.Sanitize();
         return this;
     }
 
@@ -70,12 +75,14 @@ public sealed class AppSettings
         Run ??= new RunSettings();
         FileLog ??= new FileLogSettings();
         Notification ??= new NotificationSettings();
+        Update ??= new UpdateSettings();
 
         Connection.CopyFrom(other.Connection);
         Startup.CopyFrom(other.Startup);
         Run.CopyFrom(other.Run);
         FileLog.CopyFrom(other.FileLog);
         Notification.CopyFrom(other.Notification);
+        Update.CopyFrom(other.Update);
         return this;
     }
 }

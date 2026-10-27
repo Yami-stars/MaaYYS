@@ -1,6 +1,6 @@
 # MaaYys 项目开发流程表
 
-> 版本：v2.2 ｜ 日期：2026-10-27 ｜ 状态：P1-P4 全部完成（**M3.5 Agent 能力就绪**里程碑达成），**P5 核心功能实现 5/5 全部完成**（任务队列 / 选项系统 / 执行引擎 / 定时任务 / 日志系统），**P6 进度 2/5**（主界面布局已按 MAA 形态改版 + 设置中心-系统类）；**P6.3 进行中（首批：通知 + 外部通知 Webhook 已落地，其余 4 块待定）**
+> 版本：v2.3 ｜ 日期：2026-10-27 ｜ 状态：P1-P4 全部完成（**M3.5 Agent 能力就绪**里程碑达成），**P5 核心功能实现 5/5 全部完成**（任务队列 / 选项系统 / 执行引擎 / 定时任务 / 日志系统），**P6 进度 2/5**（主界面布局已按 MAA 形态改版 + 设置中心-系统类）；**P6.3 进行中（首批：通知 + 外部通知 Webhook；第二批：自动下载安装更新；远程控制 / 第三方数据 / 公告待定）**
 > 进度同步：P1.3 修正任务入口数 32→29；P1.4 实测追加 2 项风险登记（DPI 黑边 / 前台输入）；P1.6 评审结论见 `docs/P1.6-技术方案评审.md`
 > 命名：2026-10-27 全仓库 `MaaYss` → `MaaYys`（缩写写错，Yss 应为 Yys）。**上游项目名 `MaaYYs`（大写 YY）保持不动**——那是 MaaYYs-win32 MXU，不是我们的缩写。
 > 前置输入：《MaaYys-知识获取报告.md》（知识获取已完成）
@@ -92,7 +92,7 @@
 |---|---|---|---|---|---|---|
 | 6.1 | 主界面布局 ✅ | **顶部四页签**（一键长草 / 多实例 / 小工具 / 设置）；一键长草 = 左任务卡（勾选 + 齿轮 + ⊕/全选/清空）+ 完成后 + Link Start!，右「多任务共用 + 常规/高级设置」；实时截图在「多实例」；定时/日志/设备探测在「小工具」 | `Views/MainWindow.xaml` + `Views/Pages/TasksView.xaml` + `Controls/TaskQueueView.xaml` + `ViewModels/ToolsViewModel.cs` | ✅ 1280×760 / 1040×660 / 明暗双主题截图均无截断；空队列、连接失败、高级设置均实测（详见 `docs/P6.1-主界面布局.md` §8） | 2 ✅ | 5.1 |
 | 6.2 | 设置中心-系统类 ✅ | 设置页五分类：**连接**（截图/鼠标/键盘方式、预览帧率、默认窗口正则、应用到全部实例）、**启动**（前置程序路径/参数/等待秒数/连接时自动启动、**开机自启**含静默启动）、**运行**（停滞超时/重试/间隔/失败即停/时长上限/轮询间隔/防休眠/前后置脚本/完成后动作）、**日志与缓存**（内存策略 + **日志落盘** + 图片缓存 + 资源整理）、**关于**。静音与区服**有意不做**（无对应 API/机制，见 `docs/P6.2-设置中心.md` §5） | `Config/AppSettings.cs` + `Logging/FileLogSink.cs` + `Services/{LaunchService,AutoStartService,SleepGuard}.cs` + `ViewModels/*SettingsViewModel.cs` + `Views/Pages/Settings/` | ✅ 291/291 测试；落盘/落盘配置/定时间隔/开机自启注册表均实测；1280×760 明暗双主题五分类截图无截断（详见 `docs/P6.2-设置中心.md`） | 3 ✅ | 2.6 |
-| 6.3 | 设置中心-应用类 | **首批已落地**：通知（卡住超时/提醒间隔）+ 外部通知（Webhook 通道 + 完成/失败/卡住触发 + 测试消息）。**其余待定**：远程控制（HTTP 端点）、更新（源/代理/自动下载安装）、公告、第三方数据（可选） | `Config/NotificationSettings.cs` + `Notification/NotificationService.cs` + `Services/NotificationService.cs` + `ViewModels/NotificationSettingsViewModel.cs` + `Views/Pages/Settings/` | 外部通知可真实收到测试消息 ✅（引擎单测用本地监听端真实收到 POST）；**远程控制/自动更新/公告/第三方数据 未做** | 1.5（首批 0.5） | 6.2 |
+| 6.3 | 设置中心-应用类 | **首批已落地**：通知（卡住超时/提醒间隔）+ 外部通知（Webhook 通道 + 完成/失败/卡住触发 + 测试消息）。**第二批已落地**：自动下载安装更新（GitHub Release，默认仓库 `Yami-stars/MaaYYS`，三档开关：检查/自动下载/自动安装，安装后覆盖程序目录并重启，排除 config/logs）。**仍待定**：远程控制（HTTP 端点）、公告、第三方数据（可选） | `Config/NotificationSettings.cs` + `Config/UpdateSettings.cs` + `Notification/NotificationService.cs` + `Update/` + `Services/NotificationService.cs` + `Services/UpdaterService.cs` + `ViewModels/NotificationSettingsViewModel.cs` + `ViewModels/UpdateSettingsViewModel.cs` + `Views/Pages/Settings/` | 外部通知可真实收到测试消息 ✅（本地监听端收到 POST）；更新链路 ✅（版本比较 + Release 解析 + 本地 TCP 真实下载解压，328/328）；**仓库当前无 Release，检查如实返回「暂无发布」**；远程控制/公告/第三方数据 未做 | 1.5（首批 0.5 + 第二批 0.5） | 6.2 |
 | 6.4 | 界面细节打磨 | 暗色主题（对标 MAA DarkMode）、多语言 i18n、托盘最小化、页签/任务链过渡动画、日志时间格式、新手分步引导（对标 Guide.StepIndex） | UI 细节 | 明暗主题切换无残留；引导可跳过 | 1.5 | 6.1 |
 | 6.5 | 任务设置面板 | 每个任务右侧滑出齿轮面板编辑参数；悬浮提示；选项预览（对标 MXU showOptionPreview） | 任务设置交互 | 不打断任务运行可改参数（下次生效） | 1 | 5.2,6.1 |
 
@@ -666,7 +666,7 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 
 **下一步**：**P6.3 设置中心-应用类**。
 
-## 23. P6.3 设置中心-应用类验收（2026-10-27，首批：通知 + 外部通知）
+## 23. P6.3 设置中心-应用类验收（2026-10-27；首批：通知 + 外部通知；第二批：自动下载安装更新）
 
 完整报告见 `docs/P6.3-设置中心-应用类.md`。
 
@@ -683,6 +683,12 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 **外部通知真实收到消息**——引擎单测用 127.0.0.1 临时端口的本地 TCP 监听端真实收到 POST，断言请求行、自定义头、变量替换后的请求体并回 200；
 无头截图（暗/浅色）六分类 + 通知页无截断；修复 `BodyPreview` 只读属性被 TextBox 默认 TwoWay 绑定抛 `InvalidOperationException`。
 
-**诚实标注**：外部通知目前只有 Webhook 一个通道（多通道、远程控制、自动更新、公告、第三方数据待后续批次）。M4 实机长跑 ≥1h 仍未验收。
+**第二批（自动下载安装更新）**：设置页新增第七个分类「更新」（连接 / 启动 / 运行 / 通知 / 更新 / 日志与缓存 / 关于）。
+- 目标仓库默认 `Yami-stars/MaaYYS`（接受 `owner/repo` 或完整链接）；三档开关「检查 / 自动下载 / 自动安装」，全开即检测到新版后自动拉文件、覆盖安装并重启。
+- 版本比对用宽松 `SemanticVersion`（容忍 `v` 前缀、缺段、`3.0.0rc1`）；安装脚本 `apply-update.ps1` 等旧进程退出后 robocopy 覆盖程序目录，**排除 config/logs** 保护用户数据。
+- 验证：`dotnet test` **328/328**（新增 30：版本解析/比较/仓库规整/Release 解析/选包/404/真实下载解压/设置夹取）；无头截图七分类 + 更新页完整渲染。
+- **关键事实**：`Yami-stars/MaaYYS` 当前**没有 Release / Tag**，检查如实返回「仓库暂无发布」，不假更新；维护者发版后自动生效。
 
-**下一步**：P6.3 剩余 4 块（远程控制 / 更新 / 公告 / 第三方数据），或 P6.4 界面细节打磨 / P6.5 任务设置面板，待评审后推进。
+**诚实标注**：外部通知目前只有 Webhook 一个通道；远程控制 / 公告 / 第三方数据待后续批次（三者「是什么」见报告 §7）。M4 实机长跑 ≥1h 仍未验收；自动安装的「覆盖重启」端到端实机验证待有真实 Release 后补。
+
+**下一步**：P6.3 剩余 3 块（远程控制 / 公告 / 第三方数据），或 P6.4 界面细节打磨 / P6.5 任务设置面板，待评审后推进。

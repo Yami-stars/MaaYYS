@@ -18,6 +18,9 @@
         <DataTemplate DataType="{x:Type vm:NotificationSettingsViewModel}">
             <settings:NotificationSettingsView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UpdateSettingsViewModel}">
+            <settings:UpdateSettingsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StorageSettingsViewModel}">
             <settings:StorageSettingsView />
         </DataTemplate>

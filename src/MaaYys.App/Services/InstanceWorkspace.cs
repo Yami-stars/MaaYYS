@@ -69,6 +69,9 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
         // P6.3：通知聚合（应用内 Toast + 外部 Webhook），队列关键节点调用
         Notifier = new NotificationService(this);
 
+        // P6.3 子系统：自动更新（检查 GitHub Release、按需下载安装并重启）
+        Updater = new UpdaterService(this);
+
         // P5.3 / P5.4：执行入口与定时调度跟着工作区走，页面未创建也生效
         Runner = new QueueRunService(this, Notifier);
         Timers = new TimerRunner(this);
@@ -90,6 +93,9 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
 
     /// <summary>通知聚合（P6.3）：应用内 Toast + 外部 Webhook，队列关键节点调用。</summary>
     public NotificationService Notifier { get; }
+
+    /// <summary>自动更新（P6.3 子系统）：检查 GitHub Release、按需下载安装并重启。</summary>
+    public UpdaterService Updater { get; }
 
     /// <summary>配置组（P2.6：命名任务配置，可被多个实例共用）。</summary>
     public ConfigurationStore Configurations { get; }
@@ -391,6 +397,7 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
         _disposed = true;
         Timers.Dispose();
         Runner.Dispose();
+        Updater.Dispose();
 
         foreach (InstanceViewModel vm in Instances)
         {

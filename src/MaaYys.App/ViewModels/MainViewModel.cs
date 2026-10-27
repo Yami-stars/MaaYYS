@@ -175,6 +175,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // P5.4：定时调度随程序启动，不依赖「小工具」页是否被打开
         _workspace.Timers.Start();
+
+        // P6.3 子系统：启动后后台检查更新（可用且自动则静默更新；否则仅弹提示）
+        _ = _workspace.Updater.CheckAndAutoUpdateAsync();
     }
 
     /// <summary>实例清单路径（设置页 / 调试输出用）。</summary>
