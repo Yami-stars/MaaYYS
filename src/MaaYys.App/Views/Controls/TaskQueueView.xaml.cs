@@ -1,7 +1,11 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
+using MaaYys.App.Services;
 using MaaYys.App.ViewModels;
 
 namespace MaaYys.App.Views.Controls;
@@ -9,15 +13,167 @@ namespace MaaYys.App.Views.Controls;
 /// <summary>
 /// 任务链控件（P6.1 从任务页抽出）：任务页左栏与主界面左栏共用。
 /// DataContext 必须是 <see cref="TasksViewModel"/>。
+/// <para>
+/// P6.4 第三批补上任务链的过渡：新任务入场、拖拽落位、状态变化时状态条点亮。
+/// </para>
 /// </summary>
 public partial class TaskQueueView : UserControl
 {
     private string? _draggedId;
     private Point _dragStartPoint;
+    private TasksViewModel? _viewModel;
 
     public TaskQueueView()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => AttachQueue();
+
+        // 切走再切回时页面会被重建：Unloaded 解绑，Loaded 再接上（AttachQueue 自己先解后接，
+        // 重复调用不会重复订阅）
+        Loaded += (_, _) => AttachQueue();
+        Unloaded += (_, _) => DetachQueue();
+    }
+
+    // ---- 任务链过渡动效 ----
+
+    /// <summary>接上队列变更与任务状态变更（换 DataContext 时先解绑旧的）。</summary>
+    private void AttachQueue()
+    {
+        DetachQueue();
+
+        if (DataContext is not TasksViewModel viewModel)
+        {
+            return;
+        }
+
+        _viewModel = viewModel;
+        viewModel.Queue.CollectionChanged += OnQueueCollectionChanged;
+        foreach (QueueItemViewModel item in viewModel.Queue)
+        {
+            item.PropertyChanged += OnQueueItemPropertyChanged;
+        }
+    }
+
+    private void DetachQueue()
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        _viewModel.Queue.CollectionChanged -= OnQueueCollectionChanged;
+        foreach (QueueItemViewModel item in _viewModel.Queue)
+        {
+            item.PropertyChanged -= OnQueueItemPropertyChanged;
+        }
+
+        _viewModel = null;
+    }
+
+    private void OnQueueCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            // 队列也可能被后台（定时任务等）改动：界面回调一律回到 UI 线程
+            Dispatcher.BeginInvoke(() => OnQueueCollectionChanged(sender, e));
+            return;
+        }
+
+        if (e.OldItems is not null)
+        {
+            foreach (object? removed in e.OldItems)
+            {
+                if (removed is QueueItemViewModel item)
+                {
+                    item.PropertyChanged -= OnQueueItemPropertyChanged;
+                }
+            }
+        }
+
+        if (e.NewItems is not null)
+        {
+            foreach (object? added in e.NewItems)
+            {
+                if (added is QueueItemViewModel item)
+                {
+                    item.PropertyChanged += OnQueueItemPropertyChanged;
+                    AnimateEntrance(item);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 新任务入场：从左侧滑入并淡入。只在**新增**时播 —— 用 Loaded 事件做的话，
+    /// 滚动列表导致容器重建时也会重播一次，那不是「新任务来了」而是「列表重绘了」。
+    /// </summary>
+    private void AnimateEntrance(QueueItemViewModel item)
+    {
+        Dispatcher.BeginInvoke(
+            () =>
+            {
+                if (QueueList.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement container)
+                {
+                    UiMotion.Enter(container, fromX: -14, fromY: 0, ms: 200);
+                }
+            },
+            DispatcherPriority.Loaded);
+    }
+
+    /// <summary>任务状态变了：让左侧状态条「长出来」一次（队列推进到哪一行一眼看得出）。</summary>
+    private void OnQueueItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!string.Equals(e.PropertyName, nameof(QueueItemViewModel.Status))
+            || sender is not QueueItemViewModel item)
+        {
+            return;
+        }
+
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => OnQueueItemPropertyChanged(sender, e));
+            return;
+        }
+
+        if (QueueList.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement container
+            && FindStatusBar(container) is { } bar)
+        {
+            UiMotion.Flash(bar);
+        }
+    }
+
+    /// <summary>
+    /// 找 DataTemplate 里那条状态条：具名元素在模板里，只能通过 ContentPresenter 的
+    /// ContentTemplate.FindName 取（VisualTreeHelper 按类型找会先撞上外层容器）。
+    /// </summary>
+    private static Border? FindStatusBar(DependencyObject container)
+    {
+        if (FindChild<ContentPresenter>(container) is not { } presenter)
+        {
+            return null;
+        }
+
+        return presenter.ContentTemplate?.FindName("StatusBar", presenter) as Border;
+    }
+
+    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                return match;
+            }
+
+            if (FindChild<T>(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     // ---- 拖拽排序 ----
@@ -69,6 +225,13 @@ public partial class TaskQueueView : UserControl
         if (DataContext is TasksViewModel viewModel)
         {
             viewModel.MoveInstanceTo(draggedId, targetIndex);
+
+            // 落位：被拖动的那一行再滑进来一次，明确「它到这儿了」
+            QueueItemViewModel? moved = viewModel.Queue.FirstOrDefault(q => q.Id == draggedId);
+            if (moved is not null)
+            {
+                AnimateEntrance(moved);
+            }
         }
 
         _draggedId = null;

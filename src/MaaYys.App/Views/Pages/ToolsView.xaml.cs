@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using MaaYys.App.Services;
 
 namespace MaaYys.App.Views.Pages;
 
@@ -8,5 +9,8 @@ public partial class ToolsView : UserControl
     public ToolsView()
     {
         InitializeComponent();
+
+        // P6.4 第三批：与设置页同一套分类切换过渡
+        NavList.SelectionChanged += (_, _) => UiMotion.Enter(BodyHost, fromY: 6);
     }
 }

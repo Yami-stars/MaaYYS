@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using MaaYys.App.Services;
+using MaaYys.App.Themes;
 
 namespace MaaYys.App.ViewModels;
 
@@ -21,9 +22,9 @@ public sealed class ToolsViewModel : ViewModelBase, IDisposable
 
     public ToolsViewModel(InstanceWorkspace? workspace)
     {
-        Items.Add(new NavigationItem { Name = "定时任务", Glyph = "⏱", PageFactory = () => new TimersViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "运行日志", Glyph = "☰", PageFactory = () => new LogsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "设备探测", Glyph = "⇄", PageFactory = () => new ConnectionViewModel() });
+        Items.Add(new NavigationItem { Name = "定时任务", Icon = AppIcons.Clock, PageFactory = () => new TimersViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "运行日志", Icon = AppIcons.Lines, PageFactory = () => new LogsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "设备探测", Icon = AppIcons.Swap, PageFactory = () => new ConnectionViewModel() });
 
         _selected = Items[0];
     }

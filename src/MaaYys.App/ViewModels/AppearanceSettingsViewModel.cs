@@ -51,6 +51,33 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
         _ => $"正在使用{(ThemeManager.Current == ThemeKind.Dark ? "暗色" : "明色")}（手动指定）",
     };
 
+    /// <summary>
+    /// 界面动效（页签切换 / 任务链入场）开关，写入配置并**立即**生效。
+    /// <para>
+    /// 立即生效靠的是动效全部走 <see cref="UiMotion"/> 的代码路径：每次播放前读一次开关，
+    /// 而不是把时长写死在 XAML 故事板里（那种改完设置得重启才看得出差别）。
+    /// </para>
+    /// </summary>
+    public bool Animations
+    {
+        get => Settings.Appearance.Animations;
+        set
+        {
+            if (value == Animations)
+            {
+                return;
+            }
+
+            Settings.Appearance.Animations = value;
+            SaveSettings();
+            UiMotion.Refresh(value);
+            Log(value ? "界面动效已开启" : "界面动效已关闭");
+        }
+    }
+
+    /// <summary>系统把动画关掉了：这时勾了也不播，界面上要说明原因，否则用户会以为开关坏了。</summary>
+    public bool MotionSuppressedBySystem => !UiMotion.SystemAllowsMotion;
+
     public void Dispose() => ThemeManager.Changed -= OnThemeChanged;
 
     private void OnThemeChanged(object? sender, EventArgs e) => OnPropertyChanged(string.Empty);

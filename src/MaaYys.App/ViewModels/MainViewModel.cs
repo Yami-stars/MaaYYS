@@ -151,10 +151,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         Tools = new ToolsViewModel(_workspace);
         SettingsPage = new SettingsViewModel(_workspace);
 
-        NavigationItems.Add(new NavigationItem { Name = "一键长草", Glyph = "▶", PageFactory = () => Tasks });
-        NavigationItems.Add(new NavigationItem { Name = "多实例", Glyph = "❐", PageFactory = () => InstancePage });
-        NavigationItems.Add(new NavigationItem { Name = "小工具", Glyph = "⚒", PageFactory = () => Tools });
-        NavigationItems.Add(new NavigationItem { Name = "设置", Glyph = "⚙", PageFactory = () => SettingsPage });
+        NavigationItems.Add(new NavigationItem { Name = "一键长草", Icon = AppIcons.Play, PageFactory = () => Tasks });
+        NavigationItems.Add(new NavigationItem { Name = "多实例", Icon = AppIcons.Layers, PageFactory = () => InstancePage });
+        NavigationItems.Add(new NavigationItem { Name = "小工具", Icon = AppIcons.Tools, PageFactory = () => Tools });
+        NavigationItems.Add(new NavigationItem { Name = "设置", Icon = AppIcons.Gear, PageFactory = () => SettingsPage });
 
         SelectedItem = NavigationItems[0];
 

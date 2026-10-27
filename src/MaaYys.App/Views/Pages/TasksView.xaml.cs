@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using MaaYys.App.Services;
 
 namespace MaaYys.App.Views.Pages;
 
@@ -11,5 +12,8 @@ public partial class TasksView : UserControl
     public TasksView()
     {
         InitializeComponent();
+
+        // P6.4 第三批：常规 / 高级两个二级页签之间切换时也走同一套淡入
+        SubTabList.SelectionChanged += (_, _) => UiMotion.Enter(RightBody, fromX: -8);
     }
 }

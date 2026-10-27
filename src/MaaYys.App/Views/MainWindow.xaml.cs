@@ -53,6 +53,9 @@ public partial class MainWindow : Window
         // 渲染表面自愈守卫：订阅 StateChanged，恢复后持续确认内容真的画出来了
         WindowRenderRecovery.Attach(this);
 
+        // P6.4 第三批：页签过渡动效（下划线滑动 + 内容淡入）与动效开关
+        AttachTabMotion();
+
         // P6.4：系统标题栏跟随主题（暗色下不再顶着一条白边）
         WindowThemeHelper.Attach(this);
     }

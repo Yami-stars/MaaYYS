@@ -293,7 +293,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <ListBox Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
+                        <ListBox x:Name="SubTabList" Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
                                  SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
                                  ItemContainerStyle="{StaticResource SubTabItemStyle}"
                                  Background="Transparent" BorderThickness="0"
@@ -307,7 +307,7 @@
 
                         <!-- 常规设置：当前选中任务的参数 -->
                         <ScrollViewer Grid.Row="1" Padding="18,4,18,12" VerticalScrollBarVisibility="Auto">
-                            <Grid>
+                            <Grid x:Name="RightBody">
                                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
                                     <Grid Margin="0,4,0,2">
                                         <StackPanel VerticalAlignment="Center">

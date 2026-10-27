@@ -22,6 +22,20 @@ public sealed class AppearanceSettings
     [JsonPropertyName("theme")]
     public string Theme { get; set; } = "dark";
 
+    /// <summary>
+    /// 界面动效（页签切换、任务链入场）开关，默认开。
+    /// <para>
+    /// 关掉之后界面**仍然是完整可用的**：动效只影响「变化的过程」，最终状态完全一致
+    /// （下划线照样停在当前页签下，内容照样显示出来）。所以它是一条纯粹的偏好，不是降级路径。
+    /// </para>
+    /// <para>
+    /// 系统设置里的「在 Windows 中显示动画」关掉时，即便这里是 true 也不播 —— 系统已经替用户
+    /// 做过一次选择，应用不该越过它（判定在 App 层的 <c>UiMotion.Refresh</c>）。
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("animations")]
+    public bool Animations { get; set; } = true;
+
     public void Sanitize()
     {
         Theme = Normalize(Theme);
@@ -35,6 +49,7 @@ public sealed class AppearanceSettings
         }
 
         Theme = other.Theme;
+        Animations = other.Animations;
     }
 
     /// <summary>把任意输入规整为合法取值（未知值回落 dark，不抛异常）。</summary>

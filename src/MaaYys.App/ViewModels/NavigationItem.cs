@@ -1,12 +1,18 @@
+using System.Windows.Media;
+
 namespace MaaYys.App.ViewModels;
 
-/// <summary>左侧导航项；P2.1 为占位页，P5/P6 替换为真实页面。</summary>
+/// <summary>导航项；P2.1 为占位页，P5/P6 替换为真实页面。</summary>
 public sealed class NavigationItem
 {
     public string Name { get; init; } = string.Empty;
 
-    /// <summary>图标用文本占位（P6.4 换成图标字体 / PathGeometry）。</summary>
-    public string Glyph { get; init; } = string.Empty;
+    /// <summary>
+    /// 矢量图标（P6.4 第三批：此前是 <c>▶</c> <c>⚙</c> 这类字符与 emoji）。
+    /// 直接给 <see cref="Geometry"/> 而不是资源键 —— XAML 里 <c>Data="{Binding Icon}"</c> 即可，
+    /// 不需要在每个使用点再挂一次查资源的转换器。
+    /// </summary>
+    public Geometry? Icon { get; init; }
 
     public required Func<ViewModelBase> PageFactory { get; init; }
 

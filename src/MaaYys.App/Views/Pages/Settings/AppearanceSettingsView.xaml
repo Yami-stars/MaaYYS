@@ -2,6 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
         <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
@@ -34,6 +37,23 @@
 
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
                                Text="「跟随系统」读的是 Windows 设置 → 个性化 → 颜色里的「选择默认应用模式」，不是任务栏那一档。改完 Windows 设置后本程序即时跟随，不用重启；读不到系统设置时按暗色处理。" />
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 动效 ===== -->
+            <Border Style="{StaticResource SettingsCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="动效" />
+
+                    <CheckBox IsChecked="{Binding Animations, Mode=TwoWay}"
+                              Content="切换页签、任务链变化时播放过渡动画" FontSize="12" Margin="0,4,0,0" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
+                               Text="关掉后界面依然是完整的：页签下划线照样停在当前页签下，内容照样显示出来 —— 少的只是「变化的过程」。改完立即生效，不用重启。" />
+
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
+                               Foreground="{DynamicResource StatusWarningBrush}"
+                               Visibility="{Binding MotionSuppressedBySystem, Converter={StaticResource BoolToVisibility}}"
+                               Text="系统设置里的「在 Windows 中显示动画」当前是关的：这里勾上也不会播。要开启动效，请先在系统里打开它。" />
                 </StackPanel>
             </Border>
 

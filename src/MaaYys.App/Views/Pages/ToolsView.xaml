@@ -4,6 +4,19 @@
              Background="Transparent">
     <!-- 小工具（P6.2）：左二级导航 + 右内容（定时任务 / 运行日志） -->
     <UserControl.Resources>
+        <!-- 与设置页同一套导航图标写法（16×16 矢量，描边跟导航项前景色） -->
+        <Style x:Key="NavIconStyle" TargetType="Path">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="Stroke"
+                    Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+        </Style>
+
         <Style x:Key="ToolNavItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
@@ -40,16 +53,15 @@
         <Border Grid.Column="0" Margin="0,0,12,0" Padding="6" CornerRadius="10"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-            <ListBox ItemsSource="{Binding Items}"
+            <ListBox x:Name="NavList" ItemsSource="{Binding Items}"
                      SelectedItem="{Binding Selected, Mode=TwoWay}"
                      ItemContainerStyle="{StaticResource ToolNavItemStyle}"
                      Background="Transparent" BorderThickness="0" Padding="0,4">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Glyph}" FontSize="13" Width="22"
-                                       Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                                       VerticalAlignment="Center" />
+                            <Path Data="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                  Style="{StaticResource NavIconStyle}" />
                             <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
                         </StackPanel>
                     </DataTemplate>
@@ -57,6 +69,6 @@
             </ListBox>
         </Border>
 
-        <ContentControl Grid.Column="1" Content="{Binding Current}" />
+        <ContentControl x:Name="BodyHost" Grid.Column="1" Content="{Binding Current}" />
     </Grid>
 </UserControl>

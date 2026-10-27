@@ -426,6 +426,64 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Appearance_AnimationsDefaultsOn()
+    {
+        // 动效默认开：它是「变化的过程」，不是功能，默认不该替用户关掉
+        Assert.True(new AppSettings().Sanitized().Appearance.Animations);
+    }
+
+    [Fact]
+    public void Appearance_Sanitize_KeepsAnimationsOff()
+    {
+        var settings = new AppSettings();
+        settings.Appearance.Animations = false;
+
+        settings.Sanitized();
+
+        // Sanitize 只规整主题取值，动效是纯布尔偏好，不该被夹回 true
+        Assert.False(settings.Appearance.Animations);
+    }
+
+    [Fact]
+    public void Appearance_CopyFrom_CarriesAnimations()
+    {
+        var settings = new AppSettings();
+        settings.Appearance.Animations = false;
+
+        settings.CopyFrom(new AppSettings { Appearance = new AppearanceSettings { Animations = true } });
+
+        Assert.True(settings.Appearance.Animations);
+    }
+
+    [Fact]
+    public void Store_PersistsAppearanceAnimations()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "maayys-motion-" + Guid.NewGuid().ToString("N")[..8]);
+        string path = Path.Combine(dir, "maayys.json");
+        try
+        {
+            var store = new ConfigurationStore(path);
+            store.Load();
+            var settings = new AppSettings();
+            settings.Appearance.Animations = false;
+            store.UpdateSettings(settings);
+
+            var reloaded = new ConfigurationStore(path);
+            reloaded.Load();
+
+            // 关掉动效要能跨重启保持，否则用户每次启动都得再关一次
+            Assert.False(reloaded.Settings.Appearance.Animations);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void Store_PersistsAppearanceTheme()
     {
         string dir = Path.Combine(Path.GetTempPath(), "maayys-theme-" + Guid.NewGuid().ToString("N")[..8]);

@@ -26,6 +26,13 @@ public partial class App : Application
         // 必须先于任何窗口构造 —— MainWindow 构造期就会读它决定要不要接托盘
         ScreenshotMode = e.Args.Contains("--screenshot");
 
+        // 调试：--motion-scale 8 把动效时长成倍拉长。动效本身是瞬时的，不拉长的话
+        // 「到底有没有动画」只能靠读代码判断 —— 截图永远只拍得到终态。
+        if (int.TryParse(ReadOption(e.Args, "--motion-scale"), out int motionScale))
+        {
+            UiMotion.DurationScale = motionScale;
+        }
+
         // GUI 子系统进程没有控制台，异常必须落文件，否则崩溃后无迹可查
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             CrashLog($"【致命】{args.ExceptionObject}");

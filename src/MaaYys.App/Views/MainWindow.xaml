@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
+        xmlns:themes="clr-namespace:MaaYys.App.Themes"
         xmlns:pages="clr-namespace:MaaYys.App.Views.Pages"
         Title="{Binding Title}"
         Height="780" Width="1320"
@@ -36,31 +37,40 @@
         <!-- 布尔 → 可见性（Toast 横幅） -->
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- 顶部页签（MAA 式）：文字 + 选中下划线 -->
+        <!-- 顶部页签（MAA 式）：矢量图标 + 文字；选中下划线由整条共享的指示条画（见下方 Canvas）
+             —— 每个页签各画一条下划线的话，切页签只能「这条消失、那条出现」，做不出位移动画。 -->
         <Style x:Key="TopTabItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid Background="Transparent">
-                            <Border x:Name="Bd" Height="50" Padding="24,0" Background="Transparent">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <Border x:Name="Line" Height="3" VerticalAlignment="Bottom"
-                                    Background="Transparent" Margin="18,0" CornerRadius="1.5" />
-                        </Grid>
+                        <Border x:Name="Bd" Height="50" Padding="24,0" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Line" Property="Background" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- 页签里的矢量图标：16×16 坐标空间，描边跟着页签的前景色走（选中时变亮） -->
+        <Style x:Key="TabIconStyle" TargetType="Path">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="Stroke"
+                    Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
         </Style>
     </Window.Resources>
 
@@ -81,22 +91,35 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <ListBox Grid.Column="0" ItemsSource="{Binding NavigationItems}"
-                         SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
-                         ItemContainerStyle="{StaticResource TopTabItemStyle}"
-                         Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontSize="14.5" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <!-- 页签与下划线指示条叠在同一格里：指示条是共享的一块，切页签时滑过去 -->
+                <Grid Grid.Column="0">
+                    <ListBox x:Name="TopTabs" ItemsSource="{Binding NavigationItems}"
+                             SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource TopTabItemStyle}"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          Style="{StaticResource TabIconStyle}" />
+                                    <TextBlock Text="{Binding Name}" FontSize="14.5" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Canvas x:Name="TabIndicatorLayer" Height="3" VerticalAlignment="Bottom"
+                            IsHitTestVisible="False">
+                        <Border x:Name="TabIndicator" Height="3" Width="0" CornerRadius="1.5" Opacity="0"
+                                Background="{DynamicResource AccentBrush}" />
+                    </Canvas>
+                </Grid>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
                     <!-- 当前实例：多开时在这里快速切，详细配置在「多实例」页 -->
@@ -141,7 +164,7 @@
         </Border>
 
         <!-- ============ 内容 ============ -->
-        <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="14" />
+        <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" Margin="14" />
 
         <!-- ============ 应用内 Toast 横幅（P6.3：队列关键节点轻提示，4 秒自隐） ============ -->
         <Border Grid.Row="1" VerticalAlignment="Top" HorizontalAlignment="Center"
@@ -164,10 +187,14 @@
                     <TextBlock Text="{Binding ToastMessage}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="✕" Width="24" Height="24" Margin="10,0,0,0"
+                <Button Grid.Column="1" Width="24" Height="24" Margin="10,0,0,0"
                         Background="Transparent" BorderThickness="0"
                         Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                        Command="{Binding HideToastCommand}" />
+                        Command="{Binding HideToastCommand}" ToolTip="关闭">
+                    <Path Data="{x:Static themes:AppIcons.Close}" Width="11" Height="11" Stretch="Uniform"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.6" />
+                </Button>
             </Grid>
         </Border>
 
