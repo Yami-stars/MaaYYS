@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using MaaYys.App.Services;
+using MaaYys.Engine.Localization;
 using MaaYys.App.Themes;
 
 namespace MaaYys.App.ViewModels;
@@ -26,18 +27,18 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public SettingsViewModel(InstanceWorkspace? workspace)
     {
-        Items.Add(new NavigationItem { Name = "外观", Icon = AppIcons.Palette, PageFactory = () => new AppearanceSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "窗口", Icon = AppIcons.Window, PageFactory = () => new WindowSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "连接", Icon = AppIcons.Swap, PageFactory = () => new ConnectionSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "启动", Icon = AppIcons.Power, PageFactory = () => new StartupSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "运行", Icon = AppIcons.Bolt, PageFactory = () => new RunSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "通知", Icon = AppIcons.Bell, PageFactory = () => new NotificationSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "更新", Icon = AppIcons.Refresh, PageFactory = () => new UpdateSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "远程控制", Icon = AppIcons.Globe, PageFactory = () => new RemoteSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "公告", Icon = AppIcons.Megaphone, PageFactory = () => new AnnouncementSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "日志与缓存", Icon = AppIcons.Lines, PageFactory = () => new StorageSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "引导", Icon = AppIcons.Compass, PageFactory = () => new GuideSettingsViewModel(workspace) });
-        Items.Add(new NavigationItem { Name = "关于", Icon = AppIcons.Info, PageFactory = () => new AboutViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "外观", NameKey = "Settings.Appearance", Icon = AppIcons.Palette, PageFactory = () => new AppearanceSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "窗口", NameKey = "Settings.Window", Icon = AppIcons.Window, PageFactory = () => new WindowSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "连接", NameKey = "Settings.Connection", Icon = AppIcons.Swap, PageFactory = () => new ConnectionSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "启动", NameKey = "Settings.Startup", Icon = AppIcons.Power, PageFactory = () => new StartupSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "运行", NameKey = "Settings.Run", Icon = AppIcons.Bolt, PageFactory = () => new RunSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "通知", NameKey = "Settings.Notification", Icon = AppIcons.Bell, PageFactory = () => new NotificationSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "更新", NameKey = "Settings.Update", Icon = AppIcons.Refresh, PageFactory = () => new UpdateSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "远程控制", NameKey = "Settings.Remote", Icon = AppIcons.Globe, PageFactory = () => new RemoteSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "公告", NameKey = "Settings.Announcement", Icon = AppIcons.Megaphone, PageFactory = () => new AnnouncementSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "日志与缓存", NameKey = "Settings.Storage", Icon = AppIcons.Lines, PageFactory = () => new StorageSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "引导", NameKey = "Settings.Guide", Icon = AppIcons.Compass, PageFactory = () => new GuideSettingsViewModel(workspace) });
+        Items.Add(new NavigationItem { Name = "关于", NameKey = "Settings.About", Icon = AppIcons.Info, PageFactory = () => new AboutViewModel(workspace) });
 
         _selected = Items[0];
     }

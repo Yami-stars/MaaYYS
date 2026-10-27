@@ -1,19 +1,20 @@
 <UserControl x:Class="MaaYys.App.Views.Pages.Settings.GuideSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
         <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
 
-            <TextBlock Text="引导" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <TextBlock Text="{l10n:Loc GuideSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
             <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="第一次打开时会用五步带你走一遍：连上游戏 → 加任务 → 开跑。看过或跳过之后就不再自动弹，需要时在这里重新开始。" />
+                       Text="{l10n:Loc GuideSettingsView.TextBlock2.Text}" />
 
             <!-- ===== 当前状态 ===== -->
             <Border Style="{StaticResource SettingsCard}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="当前状态" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock3.Text}" />
 
                     <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" />
 
@@ -22,7 +23,7 @@
                                 Command="{Binding StartCommand}" />
                         <TextBlock Style="{StaticResource SettingsHint}" Margin="12,0,0,0"
                                    VerticalAlignment="Center"
-                                   Text="点了立刻开始，不用重启程序。" />
+                                   Text="{l10n:Loc GuideSettingsView.TextBlock5.Text}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -30,13 +31,13 @@
             <!-- ===== 说明 ===== -->
             <Border Style="{StaticResource SettingsCard}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="引导里讲了什么" />
+                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock6.Text}" />
 
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,2,0,0"
-                               Text="① 四个页签各管什么　② 在顶栏选实例并连上游戏　③ 往队列里加任务、拖着调顺序　④ 点 Link Start 开跑　⑤ 剩下的都在设置里（含怎么再看一遍引导）。" />
+                               Text="{l10n:Loc GuideSettingsView.TextBlock7.Text}" />
 
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Text="引导进行中按 Esc 或点「跳过引导」都会记下来：下次启动不再自动弹。中途关掉程序则记着走到了第几步，下次从这里接着讲。" />
+                               Text="{l10n:Loc GuideSettingsView.TextBlock8.Text}" />
                 </StackPanel>
             </Border>
 

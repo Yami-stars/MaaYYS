@@ -1,6 +1,7 @@
 <Window x:Class="MaaYys.App.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYys.App.Localization"
         xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
         xmlns:themes="clr-namespace:MaaYys.App.Themes"
         xmlns:pages="clr-namespace:MaaYys.App.Views.Pages"
@@ -111,7 +112,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center"
                                           Style="{StaticResource TabIconStyle}" />
-                                    <TextBlock Text="{Binding Name}" FontSize="14.5" />
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="14.5" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -149,7 +150,7 @@
                         <ComboBox Height="28" MinWidth="130" MaxWidth="200"
                                   ItemsSource="{Binding Instances}"
                                   SelectedItem="{Binding CurrentInstance, Mode=TwoWay}"
-                                  ToolTip="当前实例（在「多实例」页管理）">
+                                  ToolTip="{l10n:Loc MainWindow.ComboBox1.ToolTip}">
                             <!-- 用 ItemTemplate 而不是 DisplayMemberPath：自定义模板下
                                  SelectionBoxItemTemplate 只在有模板时才拿得到，否则会显示类名 -->
                             <ComboBox.ItemTemplate>
@@ -162,7 +163,7 @@
 
                     <Button Width="30" Height="28" Margin="0,0,8,0"
                             Command="{Binding StartGuideCommand}"
-                            ToolTip="新手引导：五步带你跑起来（随时可跳过）">
+                            ToolTip="{l10n:Loc MainWindow.Button1.ToolTip}">
                         <Path Data="{x:Static themes:AppIcons.Compass}" Width="14" Height="14" Stretch="Uniform"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.3" StrokeLineJoin="Round" />
@@ -203,7 +204,7 @@
                 <Button Grid.Column="1" Width="24" Height="24" Margin="10,0,0,0"
                         Background="Transparent" BorderThickness="0"
                         Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                        Command="{Binding HideToastCommand}" ToolTip="关闭">
+                        Command="{Binding HideToastCommand}" ToolTip="{l10n:Loc MainWindow.Button3.ToolTip}">
                     <Path Data="{x:Static themes:AppIcons.Close}" Width="11" Height="11" Stretch="Uniform"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.6" />

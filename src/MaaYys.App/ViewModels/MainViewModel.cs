@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.App.Themes;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -73,12 +74,19 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>右上角主题按钮的文字：显示当前**偏好**（暗色 / 明色 / 跟随系统）。</summary>
-    public string ThemeLabel => ThemeManager.Describe(ThemeManager.Preference);
+    public string ThemeLabel => ThemeManager.Preference switch
+    {
+        ThemePreference.Light => Strings.T("Common.Theme.Light"),
+        ThemePreference.System => Strings.T("Common.Theme.System"),
+        _ => Strings.T("Common.Theme.Dark"),
+    };
 
     /// <summary>主题按钮的提示：跟随系统时把「系统实际是明还是暗」一并说清，避免看起来没生效。</summary>
     public string ThemeToolTip => ThemeManager.Preference == ThemePreference.System
-        ? $"当前：跟随系统（系统为{(ThemeManager.Current == ThemeKind.Dark ? "暗色" : "明色")}）· 点击切换"
-        : $"当前：{ThemeLabel} · 点击切换";
+        ? string.Format(
+            Strings.T("MainWindow.ThemeToolTip.System"),
+            ThemeManager.Current == ThemeKind.Dark ? Strings.T("Common.Theme.Dark") : Strings.T("Common.Theme.Light"))
+        : string.Format(Strings.T("MainWindow.ThemeToolTip.Manual"), ThemeLabel);
 
     /// <summary>资源清单路径（启动时的「资源更新整理」需要）。</summary>
     public string? InterfacePath => _workspace.Resources.InterfacePath;
@@ -154,10 +162,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         Tools = new ToolsViewModel(_workspace);
         SettingsPage = new SettingsViewModel(_workspace);
 
-        NavigationItems.Add(new NavigationItem { Name = "一键长草", Icon = AppIcons.Play, PageFactory = () => Tasks });
-        NavigationItems.Add(new NavigationItem { Name = "多实例", Icon = AppIcons.Layers, PageFactory = () => InstancePage });
-        NavigationItems.Add(new NavigationItem { Name = "小工具", Icon = AppIcons.Tools, PageFactory = () => Tools });
-        NavigationItems.Add(new NavigationItem { Name = "设置", Icon = AppIcons.Gear, PageFactory = () => SettingsPage });
+        NavigationItems.Add(new NavigationItem { Name = "一键长草", NameKey = "Nav.Tasks", Icon = AppIcons.Play, PageFactory = () => Tasks });
+        NavigationItems.Add(new NavigationItem { Name = "多实例", NameKey = "Nav.Instances", Icon = AppIcons.Layers, PageFactory = () => InstancePage });
+        NavigationItems.Add(new NavigationItem { Name = "小工具", NameKey = "Nav.Tools", Icon = AppIcons.Tools, PageFactory = () => Tools });
+        NavigationItems.Add(new NavigationItem { Name = "设置", NameKey = "Nav.Settings", Icon = AppIcons.Gear, PageFactory = () => SettingsPage });
 
         SelectedItem = NavigationItems[0];
 
@@ -185,6 +193,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // P6.4：设置页改主题、跟随系统时 Windows 主题变了 —— 右上角按钮都要跟着变
         ThemeManager.Changed += OnThemeChanged;
+        Strings.LanguageChanged += OnLanguageChanged;
     }
 
     /// <summary>主题按钮：暗色 → 明色 → 跟随系统 → 暗色 循环（与设置页共用同一份配置）。</summary>
@@ -219,6 +228,21 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     /// <summary>应用设置实例（与设置页读写的是同一份，改完即生效）。</summary>
     public MaaYys.Engine.Config.AppSettings Settings => _workspace.Configurations.Settings;
+
+    /// <summary>
+    /// 语言变了：页签名与主题按钮文字都是**计算属性**，绑定不会自己重取，得显式通知。
+    /// XAML 里那些静态文案由 <c>LocExtension</c> 自己刷新，这里只管代码拼出来的部分。
+    /// </summary>
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        foreach (NavigationItem item in NavigationItems)
+        {
+            item.RaiseDisplayNameChanged();
+        }
+
+        OnPropertyChanged(nameof(ThemeLabel));
+        OnPropertyChanged(nameof(ThemeToolTip));
+    }
 
     private void OnThemeChanged(object? sender, EventArgs e)
     {

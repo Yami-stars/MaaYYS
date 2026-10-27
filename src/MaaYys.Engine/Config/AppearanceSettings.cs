@@ -36,9 +36,18 @@ public sealed class AppearanceSettings
     [JsonPropertyName("animations")]
     public bool Animations { get; set; } = true;
 
+    /// <summary>
+    /// 界面语言（BCP-47，如 <c>zh-CN</c>）。空串表示「跟着系统走」——
+    /// 不写死默认值，是为了让第一次打开的人在英文 Windows 上直接看到英文界面。
+    /// 判定在 <c>Strings.Normalize</c>：不认识的代码回落简体中文，不会显示空白界面。
+    /// </summary>
+    [JsonPropertyName("language")]
+    public string? Language { get; set; }
+
     public void Sanitize()
     {
         Theme = Normalize(Theme);
+        Language = string.IsNullOrWhiteSpace(Language) ? null : Localization.Strings.Normalize(Language);
     }
 
     public void CopyFrom(AppearanceSettings? other)
@@ -50,6 +59,7 @@ public sealed class AppearanceSettings
 
         Theme = other.Theme;
         Animations = other.Animations;
+        Language = other.Language;
     }
 
     /// <summary>把任意输入规整为合法取值（未知值回落 dark，不抛异常）。</summary>

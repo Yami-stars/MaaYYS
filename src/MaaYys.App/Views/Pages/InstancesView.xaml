@@ -1,6 +1,7 @@
 <UserControl x:Class="MaaYys.App.Views.Pages.InstancesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="{DynamicResource PanelBackgroundBrush}">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -69,8 +70,8 @@
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0" Margin="0,0,0,8">
-                    <TextBlock Text="实例" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Button Content="＋ 新建" Width="76" Height="28" HorizontalAlignment="Right"
+                    <TextBlock Text="{l10n:Loc InstancesView.TextBlock1.Text}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Content="{l10n:Loc InstancesView.Button1.Content}" Width="76" Height="28" HorizontalAlignment="Right"
                             Command="{Binding AddCommand}" />
                 </Grid>
 
@@ -91,8 +92,8 @@
                 </ListBox>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="复制" Width="64" Height="28" Margin="0,0,6,0" Command="{Binding DuplicateCommand}" />
-                    <Button Content="删除" Width="64" Height="28" Command="{Binding DeleteCommand}" />
+                    <Button Content="{l10n:Loc InstancesView.Button2.Content}" Width="64" Height="28" Margin="0,0,6,0" Command="{Binding DuplicateCommand}" />
+                    <Button Content="{l10n:Loc InstancesView.Button3.Content}" Width="64" Height="28" Command="{Binding DeleteCommand}" />
                 </StackPanel>
 
                 <!-- 实时预览：只在当前激活标签抓帧，切走的标签保持连接但不占 CPU -->
@@ -100,7 +101,7 @@
                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                     <Grid>
                         <Image Source="{Binding Selected.PreviewSource, Mode=OneWay}" Stretch="Uniform" Margin="4" />
-                        <TextBlock Text="连接后显示实时画面" FontSize="12" HorizontalAlignment="Center"
+                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock4.Text}" FontSize="12" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" Foreground="{DynamicResource PreviewHintBrush}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -117,13 +118,13 @@
                 </Border>
 
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="连接" Width="64" Height="28" Margin="0,0,6,0"
+                    <Button Content="{l10n:Loc InstancesView.Button4.Content}" Width="64" Height="28" Margin="0,0,6,0"
                             Command="{Binding Selected.ConnectCommand}"
                             Background="{DynamicResource AccentBrush}"
                             Foreground="{DynamicResource AccentForegroundBrush}" BorderThickness="0" />
-                    <Button Content="断开" Width="64" Height="28" Margin="0,0,6,0"
+                    <Button Content="{l10n:Loc InstancesView.Button5.Content}" Width="64" Height="28" Margin="0,0,6,0"
                             Command="{Binding Selected.DisconnectCommand}" />
-                    <Button Content="截图" Width="64" Height="28"
+                    <Button Content="{l10n:Loc InstancesView.Button6.Content}" Width="64" Height="28"
                             Command="{Binding Selected.SaveScreenshotCommand}" />
                 </StackPanel>
 
@@ -150,17 +151,17 @@
                 <Border Grid.Row="0" Padding="14,10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="实例名" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"
+                            <TextBlock Text="{l10n:Loc InstancesView.TextBlock6.Text}" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"
                                        VerticalAlignment="Center" />
                             <TextBox Width="200" Height="28" VerticalContentAlignment="Center"
                                      Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="未保存" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"
+                            <TextBlock Text="{l10n:Loc InstancesView.TextBlock7.Text}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource StatusRunningBrush}"
                                        Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="还原" Width="64" Height="28" Margin="0,0,8,0" Command="{Binding RevertCommand}" />
-                            <Button Content="保存" Width="76" Height="28" Command="{Binding SaveCommand}"
+                            <Button Content="{l10n:Loc InstancesView.Button7.Content}" Width="64" Height="28" Margin="0,0,8,0" Command="{Binding RevertCommand}" />
+                            <Button Content="{l10n:Loc InstancesView.Button8.Content}" Width="76" Height="28" Command="{Binding SaveCommand}"
                                     Background="{DynamicResource AccentBrush}"
                                     Foreground="{DynamicResource AccentForegroundBrush}" BorderThickness="0" />
                         </StackPanel>
@@ -170,7 +171,7 @@
                 <ScrollViewer Grid.Row="1" Padding="14,0,14,10" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <!-- 设备绑定 -->
-                        <TextBlock Text="设备绑定" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock8.Text}" Style="{StaticResource SectionTitle}" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="150" />
@@ -178,10 +179,10 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock Text="设备类型" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{l10n:Loc InstancesView.TextBlock9.Text}" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Height="28" SelectedIndex="{Binding SelectedDeviceKindIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="桌面端（Win32）" />
-                                    <ComboBoxItem Content="模拟器（ADB）" />
+                                    <ComboBoxItem Content="{l10n:Loc InstancesView.ComboBoxItem1.Content}" />
+                                    <ComboBoxItem Content="{l10n:Loc InstancesView.ComboBoxItem2.Content}" />
                                 </ComboBox>
                             </StackPanel>
 
@@ -193,12 +194,12 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                                        <TextBlock Text="窗口标题正则" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock10.Text}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Height="28" VerticalContentAlignment="Center"
                                                  Text="{Binding Win32TitleRegex, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="窗口类名正则（可空）" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock11.Text}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Height="28" VerticalContentAlignment="Center"
                                                  Text="{Binding Win32ClassRegex, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
@@ -213,12 +214,12 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                                        <TextBlock Text="ADB 地址（host:port）" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock12.Text}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Height="28" VerticalContentAlignment="Center"
                                                  Text="{Binding AdbAddress, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="ADB 配置 JSON" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock13.Text}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Height="28" VerticalContentAlignment="Center"
                                                  Text="{Binding AdbConfig, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
@@ -230,29 +231,29 @@
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}" />
 
                         <!-- 连接参数 -->
-                        <TextBlock Text="连接参数" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock15.Text}" Style="{StaticResource SectionTitle}" />
                         <WrapPanel>
                             <StackPanel Width="150" Margin="0,0,12,8">
-                                <TextBlock Text="截图方式" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{l10n:Loc InstancesView.TextBlock16.Text}" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Height="28" ItemsSource="{Binding ScreencapMethods}"
                                           SelectedItem="{Binding ScreencapMethod, Mode=TwoWay}" />
                             </StackPanel>
                             <StackPanel Width="180" Margin="0,0,12,8">
-                                <TextBlock Text="输入方式" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{l10n:Loc InstancesView.TextBlock17.Text}" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Height="28" ItemsSource="{Binding InputMethods}"
                                           SelectedItem="{Binding InputMethod, Mode=TwoWay}" />
                             </StackPanel>
                             <StackPanel Width="90" Margin="0,0,12,8">
-                                <TextBlock Text="预览帧率" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{l10n:Loc InstancesView.TextBlock18.Text}" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Height="28" ItemsSource="{Binding FpsOptions}"
                                           SelectedItem="{Binding PreviewFps, Mode=TwoWay}" />
                             </StackPanel>
                             <StackPanel Width="150" Margin="0,0,0,8">
-                                <TextBlock Text="资源集" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{l10n:Loc InstancesView.TextBlock19.Text}" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Height="28" ItemsSource="{Binding ResourceNames}"
                                           SelectedItem="{Binding ResourceName, Mode=TwoWay}" />
                                 <!-- P2.5：不重连、不重启，直接替换引擎资源（官服 ↔ B站服等渠道切换） -->
-                                <Button Content="热切换资源" Height="24" Margin="0,4,0,0" FontSize="11"
+                                <Button Content="{l10n:Loc InstancesView.Button9.Content}" Height="24" Margin="0,4,0,0" FontSize="11"
                                         Command="{Binding SwitchResourceCommand}" />
                             </StackPanel>
                         </WrapPanel>
@@ -263,11 +264,11 @@
 
                         <TextBlock FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                                   Text="提示：桌面端截图方式默认 FramePool（P1.4 实测无黑边、坐标精确）；输入方式默认 SendMessage（主界面需窗口前台，二级面板可后台）。" />
+                                   Text="{l10n:Loc InstancesView.TextBlock21.Text}" />
 
                         <!-- 配置组（P2.6）：任务勾选的真实归属，实例只记「用哪一组」 -->
                         <Grid Margin="0,0,0,2">
-                            <TextBlock Text="配置组" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{l10n:Loc InstancesView.TextBlock22.Text}" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="{Binding ConfigurationHint}" FontSize="11" HorizontalAlignment="Right"
                                        Margin="0,12,0,0"
                                        Foreground="{DynamicResource ForegroundSecondaryBrush}" />
@@ -279,24 +280,24 @@
                             <TextBox Height="28" Width="150" Margin="0,0,8,8"
                                      VerticalContentAlignment="Center"
                                      Text="{Binding ConfigurationNameInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="新建/重命名时使用的名字，留空则自动取名" />
-                            <Button Content="新建" Height="28" MinWidth="56" Margin="0,0,8,8"
+                                     ToolTip="{l10n:Loc InstancesView.TextBox6.ToolTip}" />
+                            <Button Content="{l10n:Loc InstancesView.Button10.Content}" Height="28" MinWidth="56" Margin="0,0,8,8"
                                     Command="{Binding NewConfigurationCommand}" />
-                            <Button Content="复制" Height="28" MinWidth="56" Margin="0,0,8,8"
+                            <Button Content="{l10n:Loc InstancesView.Button2.Content}" Height="28" MinWidth="56" Margin="0,0,8,8"
                                     Command="{Binding DuplicateConfigurationCommand}" />
-                            <Button Content="重命名" Height="28" MinWidth="64" Margin="0,0,8,8"
+                            <Button Content="{l10n:Loc InstancesView.Button12.Content}" Height="28" MinWidth="64" Margin="0,0,8,8"
                                     Command="{Binding RenameConfigurationCommand}" />
-                            <Button Content="删除" Height="28" MinWidth="56" Margin="0,0,8,8"
+                            <Button Content="{l10n:Loc InstancesView.Button3.Content}" Height="28" MinWidth="56" Margin="0,0,8,8"
                                     Command="{Binding DeleteConfigurationCommand}" />
-                            <Button Content="导入…" Height="28" MinWidth="64" Margin="0,0,8,8"
+                            <Button Content="{l10n:Loc InstancesView.Button14.Content}" Height="28" MinWidth="64" Margin="0,0,8,8"
                                     Command="{Binding ImportConfigurationCommand}" />
-                            <Button Content="导出…" Height="28" MinWidth="64" Margin="0,0,8,8"
+                            <Button Content="{l10n:Loc InstancesView.Button15.Content}" Height="28" MinWidth="64" Margin="0,0,8,8"
                                     Command="{Binding ExportConfigurationCommand}" />
                         </WrapPanel>
 
                         <!-- 任务集 -->
                         <Grid Margin="0,0,0,2">
-                            <TextBlock Text="任务集" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{l10n:Loc InstancesView.TextBlock24.Text}" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="{Binding TaskSummary}" FontSize="11" HorizontalAlignment="Right"
                                        Margin="0,12,0,0"
                                        Foreground="{DynamicResource ForegroundSecondaryBrush}" />
@@ -322,7 +323,7 @@
                         </Border>
 
                         <!-- 备注 -->
-                        <TextBlock Text="备注" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{l10n:Loc InstancesView.TextBlock28.Text}" Style="{StaticResource SectionTitle}" />
                         <TextBox Height="52" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                  Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -330,7 +331,7 @@
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                         <TextBlock FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}">
-                            <Run Text="清单文件：" />
+                            <Run Text="{l10n:Loc InstancesView.Run3.Text}" />
                             <Run Text="{Binding StorePath, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>

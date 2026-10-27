@@ -9,6 +9,7 @@ using MaaYys.App.ViewModels;
 using MaaYys.App.Views;
 using MaaYys.Engine.Cleanup;
 using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App;
 
@@ -57,6 +58,17 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
 
+        // 界面语言：窗口已经构造完，但还没 Show —— 这时候定语言不会看到闪烁。
+        // （LocExtension 在 XAML 解析时就取过一次值，之后再改也能自己刷新，
+        //   所以这里晚一步并不影响正确性，只是省掉一次无谓的重绘。）
+        if (window.DataContext is MainViewModel mainWindow)
+        {
+            AppSettings appearance = mainWindow.Workspace.Configurations.Settings;
+            Strings.SetLanguage(string.IsNullOrWhiteSpace(appearance.Appearance.Language)
+                ? Strings.DetectFromSystem()
+                : appearance.Appearance.Language);
+        }
+
         // P6.2/P6.4：开机自启（--silent）不打断用户正在做的事。
         // 有托盘图标时**根本不显示窗口**（不是先弹出来再最小化，那样任务栏会闪一下）；
         // 托盘图标被关掉时退回「最小化到任务栏」——否则程序启动后没有任何入口。
@@ -99,6 +111,13 @@ public partial class App : Application
         if (e.Args.Contains("--light"))
         {
             ThemeManager.Apply(MaaYys.App.Themes.ThemeKind.Light);
+        }
+
+        // 调试：--lang en-US 强制用英文截图。语言默认来自配置（没配过就按系统语言猜），
+        // 而验收机器的系统语言未必是想验的那门，所以给一个强开关。
+        if (ReadOption(e.Args, "--lang") is { } forcedLanguage)
+        {
+            Strings.SetLanguage(forcedLanguage);
         }
 
         // 资源版本更新后，旧版本留下的不可达节点 / 未引用模板与模型 / *.bak 在后台自动清掉。
