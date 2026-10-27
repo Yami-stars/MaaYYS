@@ -315,6 +315,17 @@ public partial class App : Application
                     await Task.Delay(500);
                 }
 
+                // 排版体检（--fit-audit）：换语言后英文普遍比中文长，写死的列宽/按钮宽会把字切掉。
+                // 这里在截图前量一遍「自然宽度 vs 实际宽度」，结果落在 debug/fit-audit.log，
+                // 让「有没有被切」可以逐页签逐语言地复现，而不是靠翻截图。
+                if (e.Args.Contains("--fit-audit"))
+                {
+                    window.UpdateLayout();
+                    FitLog(LayoutFitAudit.Format(
+                        LayoutFitAudit.Collect(window),
+                        $"语言 {Strings.Language} | 窗口 {(int)window.ActualWidth}x{(int)window.ActualHeight} | {string.Join(' ', e.Args)}"));
+                }
+
                 window.UpdateLayout();
                 double scale = double.TryParse(ReadOption(e.Args, "--scale"), out double parsedScale)
                     ? Math.Clamp(parsedScale, 1, 4)
@@ -366,6 +377,8 @@ public partial class App : Application
     }
 
     private static void DiagLog(string message) => AppendLog("autoconnect.log", message);
+
+    private static void FitLog(string message) => AppendLog("fit-audit.log", message);
 
     private static void CrashLog(string message) => AppendLog("crash.log", message);
 

@@ -14,15 +14,19 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
+        <!-- P6.4 多语言：标签一律允许换行 —— 英文比中文长，写死的宽度兜不住时
+             宁可折行，也不要画到邻居身上被盖掉。 -->
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Margin" Value="0,10,0,6" />
         </Style>
 
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
@@ -177,8 +181,10 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12.5" VerticalAlignment="Center"
-                           Margin="0,0,10,0" />
-                <ComboBox Grid.Column="1" Height="30" MaxWidth="180" HorizontalAlignment="Left"
+                           TextWrapping="Wrap" Margin="0,0,10,0" />
+                <!-- MaxWidth 从 180 收到 160：英文标签 When finished 比中文「完成后」长 10 DIP，
+                     下拉框让出这 20 DIP 后标签才不会被挤掉一截。 -->
+                <ComboBox Grid.Column="1" Height="30" MaxWidth="160" HorizontalAlignment="Left"
                           ItemsSource="{Binding AfterCompletionOptions}"
                           SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}"
                           ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}" />
@@ -237,14 +243,24 @@
                     <TextBlock Text="{l10n:Loc TasksView.TextBlock9.Text}" FontSize="13" FontWeight="SemiBold"
                                HorizontalAlignment="Center" Margin="0,0,0,12" />
 
+                    <!-- 实例 / 配置组：标签列按当前语言自适应（Auto + 最小宽度）。
+                         写死 88 是按中文「配置组」定的，英文 Configuration group 要 118，
+                         多出来的 30 DIP 会画到下拉框身上 —— 被后画的下拉框整个盖住。
+                         两行放在同一个 Grid 里，共用一列，因此下拉框始终对齐。 -->
                     <Grid Margin="0,0,0,8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="88" />
+                            <ColumnDefinition Width="Auto" MinWidth="88" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock10.Text}" Style="{StaticResource FieldLabel}"
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock10.Text}" Style="{StaticResource FieldLabel}"
                                    VerticalAlignment="Center" Margin="0" />
-                        <ComboBox Grid.Column="1" Height="30" Width="260" HorizontalAlignment="Left"
+                        <ComboBox Grid.Row="0" Grid.Column="1" Height="30" Width="260" HorizontalAlignment="Left"
                                   ItemsSource="{Binding Instances}"
                                   SelectedItem="{Binding CurrentInstance, Mode=TwoWay}"
                                   ToolTip="{l10n:Loc TasksView.ComboBox3.ToolTip}">
@@ -254,38 +270,33 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                    </Grid>
 
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="88" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock12.Text}" Style="{StaticResource FieldLabel}"
-                                   VerticalAlignment="Center" Margin="0" />
-                        <ComboBox Grid.Column="1" Height="30" Width="260" HorizontalAlignment="Left"
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock12.Text}" Style="{StaticResource FieldLabel}"
+                                   VerticalAlignment="Center" Margin="0,8,0,0" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" Height="30" Width="260" HorizontalAlignment="Left" Margin="0,8,0,0"
                                   ItemsSource="{Binding ConfigurationNames}"
                                   SelectedItem="{Binding SelectedConfiguration, Mode=TwoWay}"
                                   ToolTip="{l10n:Loc TasksView.ComboBox4.ToolTip}" />
-                    </Grid>
 
-                    <!-- 连接状态：未连接时红字提示（对应 MAA 的红色告警块） -->
-                    <TextBlock Text="{Binding CurrentInstance.StatusText, FallbackValue={l10n:Loc TasksView.TextBlock13.Fallback}}"
-                               FontSize="11" TextWrapping="Wrap" Margin="88,2,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Error}">
-                                        <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Disconnected}">
-                                        <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                        <!-- 连接状态：未连接时红字提示（对应 MAA 的红色告警块） -->
+                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                   Text="{Binding CurrentInstance.StatusText, FallbackValue={l10n:Loc TasksView.TextBlock13.Fallback}}"
+                                   FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Error}">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Disconnected}">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
                 </StackPanel>
 
                 <!-- 常规 / 高级 -->
@@ -318,13 +329,15 @@
                                             <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
                                                        Margin="0,2,0,0" />
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center">
+                                        <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
+                                             而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
+                                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center">
                                             <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
                                                     FontSize="11" Command="{Binding ResetTaskCommand}" />
                                             <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
                                                     FontSize="11" Command="{Binding ResetAllCommand}" />
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Grid>
 
                                     <ItemsControl ItemsSource="{Binding OptionRows}"

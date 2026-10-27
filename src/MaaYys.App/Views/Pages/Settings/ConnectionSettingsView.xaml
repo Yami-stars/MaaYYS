@@ -17,7 +17,7 @@
 
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="260" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
@@ -52,7 +52,7 @@
                                    Text="{l10n:Loc ConnectionSettingsView.TextBlock9.Text}" />
                     </Grid>
 
-                    <Button Content="{l10n:Loc ConnectionSettingsView.Button1.Content}" Width="140" Height="30" Margin="0,14,0,0"
+                    <Button Content="{l10n:Loc ConnectionSettingsView.Button1.Content}" MinWidth="140" Height="30" Margin="0,14,0,0"
                             HorizontalAlignment="Left"
                             Command="{Binding ApplyToAllCommand}" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
@@ -66,7 +66,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock11.Text}" />
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="100" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
@@ -84,7 +84,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock14.Text}" />
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="260" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>

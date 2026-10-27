@@ -731,7 +731,7 @@
     "WindowSettingsView.TextBlock3.Text": "Tray icon",
     "WindowSettingsView.TextBlock4.Text": "The tray icon is the only way back once minimized: left click restores the window, right click offers Show / Open log directory / Exit. Turn it off and the app can only be running or closed, nothing in between.",
     "WindowSettingsView.TextBlock5.Text": "Closing and minimizing",
-    "WindowSettingsView.TextBlock6.Text": "When the close button is pressed",
+    "WindowSettingsView.TextBlock6.Text": "Close button action",
     "WindowSettingsView.TextBlock8.Text": "Task queues keep running while minimized to tray: connecting, preview capture and scheduled tasks all carry on with the window hidden.",
     "WindowSettingsView.TextBlock9.Text": "Window position"
   }

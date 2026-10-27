@@ -50,9 +50,9 @@
                     <TextBlock x:Name="StepProgress" FontSize="11.5" VerticalAlignment="Center"
                                Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="PrevButton" Content="{l10n:Loc GuideOverlay.PrevButton.Content}" Width="78" Height="28" FontSize="12"
+                        <Button x:Name="PrevButton" Content="{l10n:Loc GuideOverlay.PrevButton.Content}" MinWidth="78" Height="28" FontSize="12"
                                 Click="Prev_Click" />
-                        <Button x:Name="NextButton" Content="{l10n:Loc GuideOverlay.NextButton.Content}" Width="90" Height="28" FontSize="12"
+                        <Button x:Name="NextButton" Content="{l10n:Loc GuideOverlay.NextButton.Content}" MinWidth="90" Height="28" FontSize="12"
                                 Margin="8,0,0,0" Click="Next_Click" />
                     </StackPanel>
                 </Grid>

@@ -17,7 +17,7 @@
 
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
@@ -31,7 +31,7 @@
                         <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
                                  Style="{StaticResource SettingsTextBox}"
                                  Text="{Binding PreProgramPath}" />
-                        <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc StartupSettingsView.Button1.Content}" Width="72" Height="30" Margin="0,0,0,8"
+                        <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc StartupSettingsView.Button1.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
                                 Command="{Binding BrowseCommand}" />
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock5.Text}" />
@@ -51,7 +51,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox1.Content}" VerticalAlignment="Center"
                                   IsChecked="{Binding AutoLaunchOnConnect, Mode=TwoWay}" />
-                        <Button Content="{l10n:Loc StartupSettingsView.Button2.Content}" Width="110" Height="28" Margin="20,0,0,0"
+                        <Button Content="{l10n:Loc StartupSettingsView.Button2.Content}" MinWidth="110" Height="28" Margin="20,0,0,0"
                                 Command="{Binding LaunchNowCommand}" />
                     </StackPanel>
 

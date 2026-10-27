@@ -1,0 +1,65 @@
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace MaaYys.Engine.Tests;
+
+/// <summary>
+/// 界面排版的「多语言约束」：这些规则写在测试里，是因为违反它们的后果只在换语言后才出现，
+/// 而且**不会报错** —— 只是半个词被后画的下拉框盖住，翻截图才会发现一次。
+/// 真进程体检（<c>--fit-audit</c>）负责量运行时，这两个用例负责挡住最典型的两种写法回潮。
+/// </summary>
+public sealed class UiLayoutLocalizationTests
+{
+    private static string AppDir => Path.Combine(TestPaths.RepoRoot, "src", "MaaYys.App");
+
+    /// <summary>
+    /// 文案按钮不得写死宽度：中文「复制」两个字的宽度是按中文定的，英文 Duplicate 要宽出一截，
+    /// 写死 Width 就把文字切了。要用 MinWidth —— 中文下宽度不变，英文下按钮自己长出来。
+    /// （内容是矢量图标的按钮不受影响：它们的 Content 不是 l10n 文案。）
+    /// </summary>
+    [Fact]
+    public void LocalizedButtons_DoNotPinWidth()
+    {
+        Regex button = new(@"<Button\b[^>]*>", RegexOptions.Singleline);
+
+        string[] offenders = Directory.GetFiles(AppDir, "*.xaml", SearchOption.AllDirectories)
+            .Select(path => new { path, text = File.ReadAllText(path) })
+            .SelectMany(file => button.Matches(file.text)
+                .Where(match => match.Value.Contains("Content=\"{l10n:Loc")
+                                && Regex.IsMatch(match.Value, @"\sWidth=""\d"))
+                .Select(match => $"{Path.GetFileName(file.path)}: {OneLine(match.Value)}"))
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    /// <summary>
+    /// 标签样式必须允许换行：这是「放不下」时的兜底 ——
+    /// 不换行时 WPF 的 TextBlock 不裁剪，而是画到邻居身上被盖掉，看起来就是标签被吃掉半个词。
+    /// </summary>
+    [Theory]
+    [InlineData("FieldLabel")]
+    [InlineData("SectionTitle")]
+    [InlineData("SettingsLabel")]
+    [InlineData("SettingsSectionTitle")]
+    public void LabelStyles_WrapWhenTextGrows(string styleKey)
+    {
+        Regex style = new($@"<Style x:Key=""{styleKey}""[^>]*>(.*?)</Style>", RegexOptions.Singleline);
+
+        string[] found = Directory.GetFiles(AppDir, "*.xaml", SearchOption.AllDirectories)
+            .Select(File.ReadAllText)
+            .SelectMany(text => style.Matches(text).Select(match => match.Groups[1].Value))
+            .ToArray();
+
+        Assert.NotEmpty(found);
+        Assert.All(found, body => Assert.Contains("TextWrapping\" Value=\"Wrap\"", body));
+    }
+
+    private static string OneLine(string value)
+    {
+        string flat = Regex.Replace(value, @"\s+", " ");
+        return flat.Length <= 80 ? flat : flat[..80] + "…";
+    }
+}

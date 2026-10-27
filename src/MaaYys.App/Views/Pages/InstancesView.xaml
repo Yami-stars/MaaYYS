@@ -6,10 +6,11 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- 分组小标题 -->
+        <!-- 分组小标题（P6.4 多语言：英文更长，允许换行，别画到邻居身上） -->
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Margin" Value="0,12,0,6" />
         </Style>
@@ -42,9 +43,10 @@
             </Setter>
         </Style>
 
-        <!-- 字段标签 -->
+        <!-- 字段标签（同上：放不下就换行） -->
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,3" />
         </Style>
@@ -71,7 +73,7 @@
 
                 <Grid Grid.Row="0" Margin="0,0,0,8">
                     <TextBlock Text="{l10n:Loc InstancesView.TextBlock1.Text}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Button Content="{l10n:Loc InstancesView.Button1.Content}" Width="76" Height="28" HorizontalAlignment="Right"
+                    <Button Content="{l10n:Loc InstancesView.Button1.Content}" MinWidth="76" Height="28" HorizontalAlignment="Right"
                             Command="{Binding AddCommand}" />
                 </Grid>
 
@@ -92,8 +94,8 @@
                 </ListBox>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="{l10n:Loc InstancesView.Button2.Content}" Width="64" Height="28" Margin="0,0,6,0" Command="{Binding DuplicateCommand}" />
-                    <Button Content="{l10n:Loc InstancesView.Button3.Content}" Width="64" Height="28" Command="{Binding DeleteCommand}" />
+                    <Button Content="{l10n:Loc InstancesView.Button2.Content}" MinWidth="64" Height="28" Margin="0,0,6,0" Command="{Binding DuplicateCommand}" />
+                    <Button Content="{l10n:Loc InstancesView.Button3.Content}" MinWidth="64" Height="28" Command="{Binding DeleteCommand}" />
                 </StackPanel>
 
                 <!-- 实时预览：只在当前激活标签抓帧，切走的标签保持连接但不占 CPU -->
@@ -118,13 +120,13 @@
                 </Border>
 
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="{l10n:Loc InstancesView.Button4.Content}" Width="64" Height="28" Margin="0,0,6,0"
+                    <Button Content="{l10n:Loc InstancesView.Button4.Content}" MinWidth="64" Height="28" Margin="0,0,6,0"
                             Command="{Binding Selected.ConnectCommand}"
                             Background="{DynamicResource AccentBrush}"
                             Foreground="{DynamicResource AccentForegroundBrush}" BorderThickness="0" />
-                    <Button Content="{l10n:Loc InstancesView.Button5.Content}" Width="64" Height="28" Margin="0,0,6,0"
+                    <Button Content="{l10n:Loc InstancesView.Button5.Content}" MinWidth="64" Height="28" Margin="0,0,6,0"
                             Command="{Binding Selected.DisconnectCommand}" />
-                    <Button Content="{l10n:Loc InstancesView.Button6.Content}" Width="64" Height="28"
+                    <Button Content="{l10n:Loc InstancesView.Button6.Content}" MinWidth="64" Height="28"
                             Command="{Binding Selected.SaveScreenshotCommand}" />
                 </StackPanel>
 
@@ -160,8 +162,8 @@
                                        Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="{l10n:Loc InstancesView.Button7.Content}" Width="64" Height="28" Margin="0,0,8,0" Command="{Binding RevertCommand}" />
-                            <Button Content="{l10n:Loc InstancesView.Button8.Content}" Width="76" Height="28" Command="{Binding SaveCommand}"
+                            <Button Content="{l10n:Loc InstancesView.Button7.Content}" MinWidth="64" Height="28" Margin="0,0,8,0" Command="{Binding RevertCommand}" />
+                            <Button Content="{l10n:Loc InstancesView.Button8.Content}" MinWidth="76" Height="28" Command="{Binding SaveCommand}"
                                     Background="{DynamicResource AccentBrush}"
                                     Foreground="{DynamicResource AccentForegroundBrush}" BorderThickness="0" />
                         </StackPanel>

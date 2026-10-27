@@ -19,13 +19,13 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock3.Text}" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Content="{l10n:Loc RunSettingsView.Button1.Content}" Width="86" Height="26"
+                        <Button Grid.Column="1" Content="{l10n:Loc RunSettingsView.Button1.Content}" MinWidth="86" Height="26"
                                 Command="{Binding ResetCommand}" />
                     </Grid>
 
                     <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
@@ -83,7 +83,7 @@
 
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
@@ -111,7 +111,7 @@
 
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
@@ -124,14 +124,14 @@
                         <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
                                  Style="{StaticResource SettingsTextBox}"
                                  Text="{Binding PreScriptPath}" />
-                        <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" Width="72" Height="30" Margin="0,0,0,8"
+                        <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
                                 Command="{Binding PickPreScriptCommand}" />
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock21.Text}" />
                         <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,8,0"
                                  Style="{StaticResource SettingsTextBox}"
                                  Text="{Binding PostScriptPath}" />
-                        <Button Grid.Row="1" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" Width="72" Height="30"
+                        <Button Grid.Row="1" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30"
                                 Command="{Binding PickPostScriptCommand}" />
                     </Grid>
 
@@ -148,7 +148,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock24.Text}" />
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="138" />
+                            <ColumnDefinition Width="176" />
                             <ColumnDefinition Width="160" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>

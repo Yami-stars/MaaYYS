@@ -155,9 +155,13 @@
             </Style>
 
             <!-- ===== 设置页共用样式（P6.2）：颜色全部走 DynamicResource，明暗主题自动跟随 ===== -->
+            <!-- P6.4 多语言：英文普遍比中文长一半，标签一律允许换行。
+                 不换行时 WPF 的 TextBlock 不会裁剪，而是画到邻居身上被后画的控件盖掉，
+                 看起来就是「标签被配置框吃掉」—— 换行是这条路的兜底。 -->
             <Style x:Key="SettingsSectionTitle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="TextWrapping" Value="Wrap" />
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                 <Setter Property="Margin" Value="0,0,0,6" />
             </Style>
@@ -171,6 +175,7 @@
             <Style x:Key="SettingsLabel" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="Wrap" />
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             </Style>
 
