@@ -43,7 +43,8 @@
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <StackPanel>
                     <WrapPanel>
-                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                                   ToolTip="{Binding TooltipText}" />
                         <Border Margin="8,0,0,0" Padding="5,0" CornerRadius="3"
                                 Background="{DynamicResource NavBackgroundBrush}" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TypeLabel}" FontSize="10"
@@ -60,7 +61,8 @@
                           Visibility="{Binding IsSingleChoice, Converter={StaticResource BoolToVisibility}}">
                         <ComboBox Height="28" Width="240"
                                   ItemsSource="{Binding Choices}"
-                                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}">
+                                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                                  ToolTip="{Binding TooltipText}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Label}" />
@@ -95,7 +97,8 @@
                             <DataTemplate>
                                 <CheckBox Content="{Binding Label}" FontSize="12"
                                           Margin="0,0,16,6"
-                                          IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                          ToolTip="{Binding TooltipText}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -114,7 +117,8 @@
                                                FontSize="11" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1">
                                         <TextBox Height="26" VerticalContentAlignment="Center"
-                                                 Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="{Binding TooltipText}" />
                                         <TextBlock Text="{Binding Hint}" FontSize="10"
                                                    Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                                     </StackPanel>
@@ -323,6 +327,15 @@
                         <ScrollViewer Grid.Row="1" Padding="18,4,18,12" VerticalScrollBarVisibility="Auto">
                             <Grid x:Name="RightBody">
                                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
+                                    <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
+                                    <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
+                                            Background="{DynamicResource StatusWarningBrush}" Opacity="0.16"
+                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{l10n:Loc TasksView.TextBlock22.Text}"
+                                                   FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                                    </Border>
+
                                     <Grid Margin="0,4,0,2">
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold" />
@@ -345,6 +358,19 @@
 
                                     <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
                                                Text="{l10n:Loc TasksView.TextBlock16.Text}" />
+
+                                    <!-- 选项预览（P6.5 对标 MXU showOptionPreview）：编辑即实时反映 -->
+                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock20.Text}"
+                                               Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock21.Text}" Style="{StaticResource HintText}"
+                                               Margin="0,0,0,4" />
+                                    <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
+                                             FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
+                                             Height="180" AcceptsReturn="True" TextWrapping="NoWrap"
+                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                             Background="{DynamicResource NavBackgroundBrush}"
+                                             Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
                                 </StackPanel>
 
                                 <!-- 高级设置：全局选项 + 编译预览 -->

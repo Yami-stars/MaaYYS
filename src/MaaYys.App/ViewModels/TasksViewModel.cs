@@ -131,6 +131,12 @@ public sealed class OptionRowViewModel : ViewModelBase
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
+    /// <summary>悬浮提示：有说明时显示说明，否则回落类型解释（P6.5 悬浮提示）。</summary>
+    public string TooltipText
+        => string.IsNullOrWhiteSpace(Description)
+            ? $"选项类型：{TypeLabel}"
+            : Description;
+
     public int Indent => Definition.Indent;
 
     /// <summary>嵌套缩进（直接绑到行容器的 Margin）。</summary>
