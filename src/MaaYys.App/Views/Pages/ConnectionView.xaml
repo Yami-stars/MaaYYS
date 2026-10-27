@@ -130,12 +130,12 @@
                 </StackPanel>
             </WrapPanel>
 
-            <Border Grid.Row="1" Background="#101014" CornerRadius="8"
+            <Border Grid.Row="1" Background="{DynamicResource PreviewBackgroundBrush}" CornerRadius="8"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                 <Grid>
                     <Image Source="{Binding PreviewSource}" Stretch="Uniform" Margin="6" />
                     <TextBlock Text="连接后在此显示实时画面" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="#7A7A85" FontSize="13">
+                               Foreground="{DynamicResource PreviewHintBrush}" FontSize="13">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />

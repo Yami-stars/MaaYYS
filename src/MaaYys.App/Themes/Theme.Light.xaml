@@ -24,6 +24,21 @@
     <SolidColorBrush x:Key="AccentBrush" Color="#0078D4" />
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF" />
 
+    <!-- ===== 状态色（P6.4 收编）：与暗色同键不同值 =====
+         明色下把黄/绿/橙压深一档：原值（#F9A825 / #3FAE6A）在白底上对比度不足，
+         「运行中」「已完成」这类关键状态反而比暗色下更难辨认。 -->
+    <SolidColorBrush x:Key="StatusRunningBrush" Color="#C77C00" />
+    <SolidColorBrush x:Key="StatusWarningBrush" Color="#8A6400" />
+    <SolidColorBrush x:Key="StatusSuccessBrush" Color="#2E8B57" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="#8C8C8C" />
+    <SolidColorBrush x:Key="StatusDangerBrush" Color="#C62828" />
+    <SolidColorBrush x:Key="StatusStoppedBrush" Color="#C55A00" />
+    <SolidColorBrush x:Key="DangerSurfaceBrush" Color="#1AFF6B6B" />
+
+    <!-- 截图预览底：刻意与暗色保持一致（见 Theme.Dark.xaml 注释） -->
+    <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#101014" />
+    <SolidColorBrush x:Key="PreviewHintBrush" Color="#7A7A85" />
+
     <!-- 禁用态反馈：WPF 默认模板在显式设置 Background 后，禁用按钮外观几乎不变，
          用户无法判断"按钮为什么点不动"（实例页的保存/连接按钮都踩过）。 -->
     <Style TargetType="Button">

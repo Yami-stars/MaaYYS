@@ -153,22 +153,22 @@
 
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Status}" Value="Running">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#F9A825" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusRunningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Pending">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#F9A825" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusRunningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Done">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#3FAE6A" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusSuccessBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Skipped">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#9E9E9E" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusIdleBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Failed">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#E05C5C" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusDangerBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Stopped">
-                    <Setter TargetName="StatusBar" Property="Background" Value="#EF6C00" />
+                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusStoppedBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>

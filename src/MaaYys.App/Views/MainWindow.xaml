@@ -104,16 +104,16 @@
                         <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="#6E6E78" />
+                                    <Setter Property="Fill" Value="{DynamicResource StatusIdleBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Connecting}">
-                                            <Setter Property="Fill" Value="#E0A030" />
+                                            <Setter Property="Fill" Value="{DynamicResource StatusRunningBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Connected}">
-                                            <Setter Property="Fill" Value="#3FAE6A" />
+                                            <Setter Property="Fill" Value="{DynamicResource StatusSuccessBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Error}">
-                                            <Setter Property="Fill" Value="#E05C5C" />
+                                            <Setter Property="Fill" Value="{DynamicResource StatusDangerBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -133,8 +133,9 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <Button Content="{Binding ThemeLabel}" Width="60" Height="28" FontSize="12"
-                            Command="{Binding ToggleThemeCommand}" ToolTip="切换明暗主题" />
+                    <Button Content="{Binding ThemeLabel}" Width="78" Height="28" FontSize="12"
+                            Command="{Binding ToggleThemeCommand}"
+                            ToolTip="{Binding ThemeToolTip}" ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
             </Grid>
         </Border>

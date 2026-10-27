@@ -72,12 +72,13 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private string _themeLabel = "暗色";
-    public string ThemeLabel
-    {
-        get => _themeLabel;
-        private set => SetProperty(ref _themeLabel, value);
-    }
+    /// <summary>右上角主题按钮的文字：显示当前**偏好**（暗色 / 明色 / 跟随系统）。</summary>
+    public string ThemeLabel => ThemeManager.Describe(ThemeManager.Preference);
+
+    /// <summary>主题按钮的提示：跟随系统时把「系统实际是明还是暗」一并说清，避免看起来没生效。</summary>
+    public string ThemeToolTip => ThemeManager.Preference == ThemePreference.System
+        ? $"当前：跟随系统（系统为{(ThemeManager.Current == ThemeKind.Dark ? "暗色" : "明色")}）· 点击切换"
+        : $"当前：{ThemeLabel} · 点击切换";
 
     /// <summary>资源清单路径（启动时的「资源更新整理」需要）。</summary>
     public string? InterfacePath => _workspace.Resources.InterfacePath;
@@ -157,11 +158,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         SelectedItem = NavigationItems[0];
 
-        ToggleThemeCommand = new RelayCommand(_ =>
-        {
-            var next = ThemeManager.Toggle();
-            ThemeLabel = next == ThemeKind.Dark ? "暗色" : "明色";
-        });
+        ToggleThemeCommand = new RelayCommand(_ => CycleThemePreference());
 
         AddInstanceCommand = new RelayCommand(_ => _workspace.Add());
         CloseInstanceCommand = new RelayCommand(parameter =>
@@ -181,6 +178,48 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // P6.3 子系统：公告（未开启自动检查或未到间隔时不会发请求）
         _ = _workspace.Announcements.RefreshIfDueAsync();
+
+        // P6.4：设置页改主题、跟随系统时 Windows 主题变了 —— 右上角按钮都要跟着变
+        ThemeManager.Changed += OnThemeChanged;
+    }
+
+    /// <summary>主题按钮：暗色 → 明色 → 跟随系统 → 暗色 循环（与设置页共用同一份配置）。</summary>
+    private void CycleThemePreference()
+    {
+        ThemePreference next = ThemeManager.Preference switch
+        {
+            ThemePreference.Dark => ThemePreference.Light,
+            ThemePreference.Light => ThemePreference.System,
+            _ => ThemePreference.Dark,
+        };
+
+        SetThemePreference(next);
+    }
+
+    /// <summary>
+    /// 设置主题偏好：先落盘再应用。
+    /// <para>先落盘的原因是「跟随系统」下切换后可能立刻取不到磁盘上的旧值，
+    /// 而配置写入是同步的，不会出现界面已变、重启又变回去。</para>
+    /// </summary>
+    public void SetThemePreference(ThemePreference preference)
+    {
+        string value = ThemeManager.ToConfigValue(preference);
+        if (!string.Equals(Settings.Appearance.Theme, value, StringComparison.Ordinal))
+        {
+            Settings.Appearance.Theme = value;
+            _workspace.Configurations.UpdateSettings(Settings);
+        }
+
+        ThemeManager.ApplyPreference(preference);
+    }
+
+    /// <summary>应用设置实例（与设置页读写的是同一份，改完即生效）。</summary>
+    public MaaYys.Engine.Config.AppSettings Settings => _workspace.Configurations.Settings;
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(ThemeLabel));
+        OnPropertyChanged(nameof(ThemeToolTip));
     }
 
     /// <summary>实例清单路径（设置页 / 调试输出用）。</summary>
@@ -261,6 +300,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _workspace.Instances.CollectionChanged -= OnInstancesChanged;
         _workspace.Notifier.ToastRequested -= OnToastRequested;
+        ThemeManager.Changed -= OnThemeChanged;
         _toastTimer.Stop();
 
         // 常驻页面可能既被导航项持有、又被字段持有，用引用相等去重，避免同一 VM 释放两次

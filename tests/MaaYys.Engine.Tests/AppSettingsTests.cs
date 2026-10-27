@@ -386,4 +386,69 @@ public sealed class AppSettingsTests
         settings.Sanitized();
         Assert.Equal("https://example.com/my-notice.json", settings.Announcement.SourceUrl);
     }
+
+    [Fact]
+    public void Appearance_DefaultsToDark()
+    {
+        AppSettings settings = new AppSettings().Sanitized();
+
+        // 默认暗色：老用户升级后界面不会突然变白
+        Assert.Equal("dark", settings.Appearance.Theme);
+        Assert.Contains(settings.Appearance.Theme, AppearanceSettings.ThemeModes);
+    }
+
+    [Theory]
+    [InlineData(null, "dark")]
+    [InlineData("", "dark")]
+    [InlineData("   ", "dark")]
+    [InlineData("light", "light")]
+    [InlineData("LIGHT", "light")]
+    [InlineData(" System ", "system")]
+    [InlineData("blue", "dark")]
+    [InlineData("跟随系统", "dark")]
+    public void Appearance_Theme_IsNormalized(string? input, string expected)
+    {
+        Assert.Equal(expected, AppearanceSettings.Normalize(input));
+    }
+
+    [Fact]
+    public void Appearance_CopyFrom_KeepsNestedInstance()
+    {
+        var settings = new AppSettings();
+        AppearanceSettings reference = settings.Appearance;
+        settings.Appearance.Theme = "system";
+
+        settings.CopyFrom(new AppSettings { Appearance = new AppearanceSettings { Theme = "light" } });
+
+        // CopyFrom 不换子对象（设置页登记的是同一实例）
+        Assert.Same(reference, settings.Appearance);
+        Assert.Equal("light", settings.Appearance.Theme);
+    }
+
+    [Fact]
+    public void Store_PersistsAppearanceTheme()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "maayys-theme-" + Guid.NewGuid().ToString("N")[..8]);
+        string path = Path.Combine(dir, "maayys.json");
+        try
+        {
+            var store = new ConfigurationStore(path);
+            store.Load();
+            var settings = new AppSettings();
+            settings.Appearance.Theme = "system";
+            store.UpdateSettings(settings);
+
+            var reloaded = new ConfigurationStore(path);
+            reloaded.Load();
+
+            Assert.Equal("system", reloaded.Settings.Appearance.Theme);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
 }

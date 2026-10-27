@@ -200,8 +200,13 @@ public partial class App : Application
                     viewModel?.SelectInstance(instanceKey);
                 }
 
-                // 等页面首轮异步加载（设备扫描）完成后再渲染
-                await Task.Delay(1200);
+                // 等页面首轮异步加载（设备扫描）完成后再渲染。
+                // --delay 可拉长等待：验证「跟随系统主题」时要在等待期间从外部改 Windows 设置，
+                // 默认 1.2 秒不够用（进程刚起来，外部脚本还没反应过来）。
+                int settleMs = int.TryParse(ReadOption(e.Args, "--delay"), out int parsedDelay)
+                    ? Math.Clamp(parsedDelay, 0, 60_000)
+                    : 1200;
+                await Task.Delay(settleMs);
 
                 // 可选：自动连接，用于校验截图/预览链路。
                 // 连接页有独立设备列表；实例页则连接当前激活实例。

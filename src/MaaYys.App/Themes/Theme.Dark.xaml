@@ -24,6 +24,23 @@
     <SolidColorBrush x:Key="AccentBrush" Color="#4CA6FF" />
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#101014" />
 
+    <!-- ===== 状态色（P6.4 收编）=====
+         此前散落在任务链、实例页、日志页里的 22 处硬编码颜色：暗色下看着还行，
+         切到明色就有几处（#F9A825 的「运行中」、#9E9E9E 的「跳过」）与白底糊在一起。
+         统一成语义键，两套主题各给一组对比度够用的值。 -->
+    <SolidColorBrush x:Key="StatusRunningBrush" Color="#F9A825" />
+    <SolidColorBrush x:Key="StatusWarningBrush" Color="#D9A227" />
+    <SolidColorBrush x:Key="StatusSuccessBrush" Color="#3FAE6A" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="#9E9E9E" />
+    <SolidColorBrush x:Key="StatusDangerBrush" Color="#E05C5C" />
+    <SolidColorBrush x:Key="StatusStoppedBrush" Color="#EF6C00" />
+    <SolidColorBrush x:Key="DangerSurfaceBrush" Color="#33FF6B6B" />
+
+    <!-- 截图预览底：两种主题下都保持深色 —— 游戏画面本身是亮的，浅色底会把画面边缘糊掉。
+         这是刻意不随主题变的两项，写在这里而不是各处内联，是为了让「哪些颜色不跟主题走」一目了然。 -->
+    <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#101014" />
+    <SolidColorBrush x:Key="PreviewHintBrush" Color="#7A7A85" />
+
     <!-- 禁用态反馈：WPF 默认模板在显式设置 Background 后，禁用按钮外观几乎不变，
          用户无法判断"按钮为什么点不动"（实例页的保存/连接按钮都踩过）。 -->
     <Style TargetType="Button">

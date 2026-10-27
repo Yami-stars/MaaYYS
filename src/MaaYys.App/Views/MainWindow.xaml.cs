@@ -1,5 +1,6 @@
 using System.Windows;
 using MaaYys.App.Services;
+using MaaYys.App.Themes;
 using MaaYys.App.ViewModels;
 
 namespace MaaYys.App.Views;
@@ -10,6 +11,12 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        // P6.4：配置里的主题偏好要在构建控件树**之前**应用。
+        // 否则先按 App.xaml 的默认暗色建好整棵树再刷成明色，部分系统控件（滚动条、
+        // 弹出层）会留下暗色的空跑痕迹，也就是「切换有残留」的观感。
+        ThemeManager.ApplyPreference(
+            ThemeManager.Parse(_viewModel.Workspace.Configurations.Settings.Appearance.Theme));
+
         InitializeComponent();
         DataContext = _viewModel;
 
@@ -41,5 +48,8 @@ public partial class MainWindow : Window
 
         // 渲染表面自愈守卫：订阅 StateChanged，恢复后持续确认内容真的画出来了
         WindowRenderRecovery.Attach(this);
+
+        // P6.4：系统标题栏跟随主题（暗色下不再顶着一条白边）
+        WindowThemeHelper.Attach(this);
     }
 }

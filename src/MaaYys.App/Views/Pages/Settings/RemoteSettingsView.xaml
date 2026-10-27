@@ -37,7 +37,7 @@
                     <CheckBox Content="启用远程控制（默认关闭）" IsChecked="{Binding Enabled}" Margin="0,0,0,10" />
                     <CheckBox Content="允许局域网访问（同一网络的其他设备也能连）" IsChecked="{Binding AllowLan}" Margin="0,0,0,10" />
 
-                    <Border Background="#33FF6B6B" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
+                    <Border Background="{DynamicResource DangerSurfaceBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
                             Visibility="{Binding HasLanWarning, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding LanWarning}" TextWrapping="Wrap" FontSize="12"
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />

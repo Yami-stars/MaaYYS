@@ -274,10 +274,10 @@
                                 <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Error}">
-                                        <Setter Property="Foreground" Value="#E05C5C" />
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Disconnected}">
-                                        <Setter Property="Foreground" Value="#D9A227" />
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

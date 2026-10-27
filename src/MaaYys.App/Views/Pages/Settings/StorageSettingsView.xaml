@@ -147,7 +147,7 @@
                                Text="{Binding Message}"
                                Visibility="{Binding ShowMessage, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Foreground="#E06C75"
+                               Foreground="{DynamicResource StatusDangerBrush}"
                                Text="{Binding Message}"
                                Visibility="{Binding ShowError, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>

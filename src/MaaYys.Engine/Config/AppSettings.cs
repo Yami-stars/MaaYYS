@@ -16,6 +16,9 @@ namespace MaaYys.Engine.Config;
 /// </summary>
 public sealed class AppSettings
 {
+    [JsonPropertyName("appearance")]
+    public AppearanceSettings Appearance { get; set; } = new();
+
     [JsonPropertyName("connection")]
     public ConnectionSettings Connection { get; set; } = new();
 
@@ -45,6 +48,7 @@ public sealed class AppSettings
     /// <summary>夹取到合法区间（就地把非法值改回来，返回自身便于链式调用）。</summary>
     public AppSettings Sanitized()
     {
+        Appearance ??= new AppearanceSettings();
         Connection ??= new ConnectionSettings();
         Startup ??= new StartupSettings();
         Run ??= new RunSettings();
@@ -54,6 +58,7 @@ public sealed class AppSettings
         Remote ??= new RemoteSettings();
         Announcement ??= new AnnouncementSettings();
 
+        Appearance.Sanitize();
         Connection.Sanitize();
         Startup.Sanitize();
         Run.Sanitize();
@@ -80,6 +85,7 @@ public sealed class AppSettings
             return this;
         }
 
+        Appearance ??= new AppearanceSettings();
         Connection ??= new ConnectionSettings();
         Startup ??= new StartupSettings();
         Run ??= new RunSettings();
@@ -89,6 +95,7 @@ public sealed class AppSettings
         Remote ??= new RemoteSettings();
         Announcement ??= new AnnouncementSettings();
 
+        Appearance.CopyFrom(other.Appearance);
         Connection.CopyFrom(other.Connection);
         Startup.CopyFrom(other.Startup);
         Run.CopyFrom(other.Run);
