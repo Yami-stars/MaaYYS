@@ -14,8 +14,18 @@ namespace MaaYys.App;
 
 public partial class App : Application
 {
+    /// <summary>
+    /// 是否为「截图验收」进程（<c>--screenshot</c>）。
+    /// 截图模式要跳过窗口位置还原与保存：脚本每次用 <c>--size</c> 指定尺寸，
+    /// 让记忆位置插一脚会得到忽大忽小的图，还会把临时尺寸写进用户配置。
+    /// </summary>
+    public static bool ScreenshotMode { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        // 必须先于任何窗口构造 —— MainWindow 构造期就会读它决定要不要接托盘
+        ScreenshotMode = e.Args.Contains("--screenshot");
+
         // GUI 子系统进程没有控制台，异常必须落文件，否则崩溃后无迹可查
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             CrashLog($"【致命】{args.ExceptionObject}");
@@ -34,11 +44,22 @@ public partial class App : Application
 
         var window = new MainWindow();
         MainWindow = window;
-        window.Show();
 
-        // P6.2：开机自启（--silent）以最小化状态启动，不打断用户正在做的事
+        // P6.2/P6.4：开机自启（--silent）不打断用户正在做的事。
+        // 有托盘图标时**根本不显示窗口**（不是先弹出来再最小化，那样任务栏会闪一下）；
+        // 托盘图标被关掉时退回「最小化到任务栏」——否则程序启动后没有任何入口。
         bool silentStart = e.Args.Contains(AutoStartService.SilentArgument);
-        if (silentStart)
+        bool startInTray = silentStart && window.CanStartInTray;
+        if (startInTray)
+        {
+            window.StartHiddenInTray();
+        }
+        else
+        {
+            window.Show();
+        }
+
+        if (silentStart && !startInTray)
         {
             window.WindowState = System.Windows.WindowState.Minimized;
         }

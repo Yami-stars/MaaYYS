@@ -93,7 +93,7 @@
 | 6.1 | 主界面布局 ✅ | **顶部四页签**（一键长草 / 多实例 / 小工具 / 设置）；一键长草 = 左任务卡（勾选 + 齿轮 + ⊕/全选/清空）+ 完成后 + Link Start!，右「多任务共用 + 常规/高级设置」；实时截图在「多实例」；定时/日志/设备探测在「小工具」 | `Views/MainWindow.xaml` + `Views/Pages/TasksView.xaml` + `Controls/TaskQueueView.xaml` + `ViewModels/ToolsViewModel.cs` | ✅ 1280×760 / 1040×660 / 明暗双主题截图均无截断；空队列、连接失败、高级设置均实测（详见 `docs/P6.1-主界面布局.md` §8） | 2 ✅ | 5.1 |
 | 6.2 | 设置中心-系统类 ✅ | 设置页五分类：**连接**（截图/鼠标/键盘方式、预览帧率、默认窗口正则、应用到全部实例）、**启动**（前置程序路径/参数/等待秒数/连接时自动启动、**开机自启**含静默启动）、**运行**（停滞超时/重试/间隔/失败即停/时长上限/轮询间隔/防休眠/前后置脚本/完成后动作）、**日志与缓存**（内存策略 + **日志落盘** + 图片缓存 + 资源整理）、**关于**。静音与区服**有意不做**（无对应 API/机制，见 `docs/P6.2-设置中心.md` §5） | `Config/AppSettings.cs` + `Logging/FileLogSink.cs` + `Services/{LaunchService,AutoStartService,SleepGuard}.cs` + `ViewModels/*SettingsViewModel.cs` + `Views/Pages/Settings/` | ✅ 291/291 测试；落盘/落盘配置/定时间隔/开机自启注册表均实测；1280×760 明暗双主题五分类截图无截断（详见 `docs/P6.2-设置中心.md`） | 3 ✅ | 2.6 |
 | 6.3 | 设置中心-应用类 | **首批**：通知（卡住超时/提醒间隔）+ 外部通知（Webhook + 完成/失败/卡住触发 + 测试消息）。**第二批**：自动下载安装更新（GitHub Release，默认 `Yami-stars/MaaYYS`，三档开关，安装排除 config/logs）。**第三批**：远程控制（`/api/ping` `/api/status` `/api/run` `/api/stop`，13 道安全门：默认关闭/仅本机/缺令牌拒启/固定时间比较/Host 白名单/反 CSRF/失败锁定/体积封顶/端点白名单/审计）+ 公告（JSON 或纯文本源，404 视为暂无）。**第三方数据留空**（用户确认暂无需求） | `Config/NotificationSettings.cs` + `Config/UpdateSettings.cs` + `Config/RemoteSettings.cs` + `Config/AnnouncementSettings.cs` + `Notification/` + `Update/` + `Remote/RemoteControlServer.cs` + `Announcement/AnnouncementFeed.cs` + `Services/` + `ViewModels/…SettingsViewModel.cs` + `Views/Pages/Settings/` | 外部通知真实收到 POST ✅；更新链路 ✅；**远程控制真实进程 + curl 全通过**（401/403/400/404/405/409/413/415/429 逐条命中）✅；公告解析与真实 HTTP ✅；378/378 测试 | 1.5（三批 0.5+0.5+0.5） | 6.2 |
-| 6.4 | 界面细节打磨 🚧 | **第一批（本次）**：主题三档（暗色 / 明色 / 跟随系统）持久化 + 系统主题变更实时跟随 + 系统标题栏 DWM 暗色 + **22 处硬编码状态色收编**成双主题资源键 + 设置页新增「外观」分类（含配色自检块）；主窗口按钮改三态循环并与设置页双向同步。**待做**：托盘最小化、页签/任务链过渡动画、新手分步引导；**多语言 i18n 未排期**（是改造而非打磨，需单独评估） | `Config/AppearanceSettings.cs` + `Themes/{ThemeManager,WindowThemeHelper,Theme.Dark,Theme.Light}` + `ViewModels/AppearanceSettingsViewModel.cs` + `Views/Pages/Settings/AppearanceSettingsView.xaml` | ✅ 双向切换**像素级一致**（明→暗截图与干净启动暗色截图 MD5 相同）；明色下十分类逐页无深色残留；**跟随系统实测**：运行中把系统改为深色，界面 ~1s 内整窗变色；390/390 测试 | 1.5（四批） | 6.1 |
+| 6.4 | 界面细节打磨 🚧 | **第一批**：主题三档（暗色 / 明色 / 跟随系统）持久化 + 系统主题变更实时跟随 + 系统标题栏 DWM 暗色 + **22 处硬编码状态色收编**成双主题资源键 + 设置页「外观」分类。**第二批**：托盘图标（自绘深色菜单）+ 关闭行为三档（含一次询问与记住选择）+ 静默启动**不显示窗口**只留托盘 + **窗口尺寸位置持久化**（物理像素 + 标题栏可抓取判定）+ 设置页「窗口」分类。**待做**：页签/任务链过渡动画、新手分步引导；**多语言 i18n 未排期**（是改造而非打磨，需单独评估） | `Config/{AppearanceSettings,WindowSettings}.cs` + `Themes/{ThemeManager,WindowThemeHelper}` + `Ui/WindowPlacement.cs` + `Services/{TrayIconService,WindowNative}.cs` + `Views/{MainWindow.Tray.cs,CloseChoiceDialog}` + 两个设置子页 | ✅ 双向切换**像素级一致**；**真实进程验证**：`--silent` 可见窗口 0、点 × 后进程存活且窗口隐藏、重启还原到 `(100,80,1300×800)` 逐像素一致、屏幕外记忆自动回主屏居中、按回车记住选择后配置落盘；410/410 测试 | 1.5（四批） | 6.1 |
 | 6.5 | 任务设置面板 | 每个任务右侧滑出齿轮面板编辑参数；悬浮提示；选项预览（对标 MXU showOptionPreview） | 任务设置交互 | 不打断任务运行可改参数（下次生效） | 1 | 5.2,6.1 |
 
 ### P7 增强功能（7 人日）
@@ -180,7 +180,7 @@
     - **P5.4 进度（2026-10-27）**：定时任务落地——新增 `Engine/Scheduling/`（`TimerEntry` 数据模型 + `TimerRules` 纯函数规则 + `TimerScheduler` 20 秒轮询与双重去重）；定时计划随配置组存于 `config/maayys.json` 顶层 `timers`（跨组共享，含 `last_fired` 分钟键防重启补跑）；**执行入口提到 workspace 层**（`Services/QueueRunService`），任务页与定时器共用同一执行器，天然互斥；`Services/TimerRunner` 处理「配置组缺失 / 已有队列在跑 / 强制定时启动（先停后启，最多等 30 秒）」，消息经事件回 UI；新增「定时」页（导航第 3 项，行内直接编辑、改动即落盘、试跑 / 立即检查 / 下次触发展示）。开机自启改归 P6.2「启动设置」。验收：229/229 测试、0 警告 0 错误（详见 `docs/P5.4-定时任务.md`）。
     - **P5.5 进度（2026-10-27）**：日志系统落地——新增 `Engine/Logging/`（`LogBuffer` 环形缓冲 + `FrameworkLogTranslator` 原生事件翻译 + `EngineLogPipeline` 管线 + `ThumbnailFactory` 块平均缩放 + `LogExporter` 文本/CSV 格式化 + `LogOptions` 策略持久化）；**agent 子进程 stdout/stderr 重定向并入同一日志流**（`MaaAgentSession.OutputReceived`，异步读不阻塞子进程）；警告/错误自动附最近一帧缩略图，点击可看大图/另存 PNG；新增「日志」页（导航第 4 项，级别/来源/关键字过滤、时间格式、自动滚动/暂停、节点级事件开关、复制/导出/清空）。顺带修掉暗色主题下 **CheckBox 标签不可见**的全局渲染问题。验收：266/266 测试、agent 实机捕获 5 行、导出实测出 txt + PNG（详见 `docs/P5.5-日志系统.md`）。
 
-12. **P6 UI 与设置体系（3/5；6.4 进行中）**
+12. **P6 UI 与设置体系（3/5；6.4 进行中：两批已完成，动画与引导待做）**
     - **P6.1 进度（2026-10-27）**：主界面落地——导航第 1 项由「首页」换成「主界面」（`WorkbenchView`）：左任务链（340px）+ 右「连接 / 截图 / 日志」三面板，三块都可折叠（`PanelStateViewModel.RowHeight` 直接绑 `RowDefinition.Height`，折叠回落 `Auto`）；任务链从任务页抽成共用控件 `Controls/TaskQueueView`，**`MainViewModel.Tasks` 成为唯一实例**（主界面 / 任务页 / 顶部工具栏三处同源）；顶部工具栏接上「开始 / 暂停 / 停止」与 `Tasks.RunOverview` 运行总览；日志面板按 `LogBuffer.Version` 轮询增量、只留 200 行、自动跟到最新行。顺带修掉三个真实缺陷：队列增删后摘要与「开始」按钮不刷新（`RaiseCommandStates` 漏发通知）、连接失败从不落日志（日志面板在设备未启动时是空的）、禁用态主按钮仍高亮。验收：266/266 测试、1280×720 与 1040×640 截图无截断、折叠与增量日志实测（详见 `docs/P6.1-主界面布局.md`）。
 
 ### 6.3 已知遗留（未闭环，非阻塞）
@@ -710,7 +710,7 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 | 批次 | 内容 | 状态 |
 |---|---|---|
 | 第一批 | 主题体系：持久化 / 跟随系统 / 系统标题栏 / 配色收编 | ✅ |
-| 第二批 | 托盘最小化（关闭到托盘、静默启动只留托盘） | 待做 |
+| 第二批 | 托盘与窗口记忆（关闭到托盘、静默启动只留托盘、尺寸位置持久化） | ✅ |
 | 第三批 | 页签与任务链过渡动画（顺带换掉字符占位图标） | 待做 |
 | 第四批 | 新手分步引导（可跳过、完成状态持久化） | 待做 |
 | 另列 | 多语言 i18n | 未排期（改造量级，需单独评估） |
@@ -729,6 +729,41 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 
 **新增调试参数**：`--delay <ms>`（截图前等待时长，上限 60s；用于在等待期间从外部改系统设置、验证运行时跟随）。
 
-**诚实标注**：托盘最小化、过渡动画、新手引导三项本批**未做**，6.4 不能整体记完成；i18n 未排期；顶部页签与设置页导航仍是字符/emoji 图标，混用导致暗色下观感不统一（排第三批一起换）；窗口尺寸与位置不持久化。
+**诚实标注**：托盘最小化（第二批已完成）、过渡动画、新手引导三项当时**未做**，6.4 不能整体记完成；i18n 未排期；顶部页签与设置页导航仍是字符/emoji 图标，混用导致暗色下观感不统一（排第三批一起换）；窗口尺寸与位置不持久化。
 
-**下一步**：6.4 第二批（托盘最小化：关闭行为选项 + 静默启动真正只留托盘 + 窗口尺寸位置持久化），或 6.5 任务设置面板。
+**下一步**：6.4 第二批（已完成，见 §25），或 6.5 任务设置面板。
+
+---
+
+## 25. P6.4 第二批验收（2026-10-27；托盘与窗口记忆）
+
+完整报告见 `docs/P6.4-界面细节打磨.md` §8–§14。
+
+**交付**：
+
+| 块 | 落点 | 关键决定 |
+|---|---|---|
+| 托盘图标 | `Services/TrayIconService.cs` + `Assets/MaaYys.ico`（`tools/make-icon.py` 生成） | WinForms `NotifyIcon` 承载；csproj 移除 `System.Windows.Forms`/`System.Drawing` 隐式 using 避免全项目撞名；菜单自绘、颜色取自主题资源 |
+| 关闭行为 | `Config/WindowSettings.cs`（`TraySettings`）+ `Views/CloseChoiceDialog` | 三档 `ask`/`tray`/`exit`，默认 `ask`（问一次 + 记住）；**托盘图标关闭时 `tray` 自动降级为 `ask`**，对话框里「收进托盘」同时变灰 |
+| 静默启动 | `App.xaml.cs` + `MainWindow.StartHiddenInTray()` | 托盘可用时**一次都不 Show()**（不再「先弹再最小化」）；托盘关闭时退回最小化，避免启动后无入口 |
+| 窗口记忆 | `Config/WindowSettings.cs` + `Ui/WindowPlacement.cs` + `Services/WindowNative.cs` | **物理像素**存储（`GetWindowPlacement`/`SetWindowPos`/`Screen.WorkingArea` 同一坐标系）；存还原矩形而非最大化外框；判定「标题栏抓得住」而非矩形相交 |
+| 设置页 | `WindowSettingsViewModel` + `Views/Pages/Settings/WindowSettingsView.xaml` | 第 11 个分类「窗口」，排第二；改托盘开关立即创建/销毁图标，无需重启 |
+
+**验证**：build 0 警告 0 错误；`dotnet test` **410/410**（新增 20：12 组摆放规则 + 8 组配置夹取/降级/往返）。
+
+**真实进程验证**（`ctypes` 操作窗口 + 抓屏，非代码推断）：
+
+- `--silent`：进程存活，**可见窗口 0**；托盘区截图可见蓝星图标 + 气泡「MaaYys 已在后台启动」；
+- 点 ×（`close_action=tray`）：进程存活、窗口隐藏，配置落盘 `{"width":1300,"height":800,"left":100,"top":80}`；
+- 重启：窗口回到 `(100,80)` `1300×800` 逐像素一致；记忆位置改为 `left=-5000` 时回主屏居中 `(310,115)`；尺寸写成 9000×9000 时夹到 `1920×1030`；
+- `close_action=ask` 点 ×：确认框出现，按回车（默认按钮=收进托盘）→ 窗口隐藏、进程存活、配置写成 `close_action=tray`；
+- 最小化（`minimize_to_tray=true`）→ 窗口从任务栏消失，恢复后重新可见；
+- 关掉托盘图标 + `--silent` → 退回最小化（`IsIconic=True`）；关掉托盘图标 + `close_action=tray` 点 × → 降级为询问，回车=退出，进程结束。
+
+**诚实标注**：
+
+- **单实例未做**：托盘里已有一个实例时再启动会得到第二个进程，应该唤回已有实例才对。需要命名互斥量 + 唤醒通道，不是打磨级别的小改；
+- 第三批（过渡动画 + 换掉字符/emoji 图标）与第四批（新手引导）仍未做，**6.4 不能整体记完成**；i18n 未排期；
+- 跨 DPI 换屏后窗口的「设备无关尺寸」会变——物理像素存储的必然代价，选择它是因为位置本来就按物理像素摆。
+
+**下一步**：6.4 第三批（页签/任务链过渡动画，顺带把顶部页签与设置导航的字符图标换成矢量图标），或 6.5 任务设置面板。

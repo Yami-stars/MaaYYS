@@ -4,7 +4,7 @@ using MaaYys.Engine.Logging;
 namespace MaaYys.Engine.Config;
 
 /// <summary>
-/// 应用级设置（P6.2）：连接 / 启动 / 运行 / 日志落盘四组。
+/// 应用级设置（P6.2 起）：外观 / 窗口与托盘 / 连接 / 启动 / 运行 / 日志 / 通知 / 更新 / 远程控制 / 公告。
 /// <para>
 /// 与 <see cref="TaskConfiguration"/> 的区别：配置组是「任务怎么跑」，这里是「程序怎么跑」——
 /// 跨配置组共享，持久化在 <c>config/maayys.json</c> 顶层 <c>settings</c> 段。
@@ -18,6 +18,12 @@ public sealed class AppSettings
 {
     [JsonPropertyName("appearance")]
     public AppearanceSettings Appearance { get; set; } = new();
+
+    [JsonPropertyName("window")]
+    public WindowSettings Window { get; set; } = new();
+
+    [JsonPropertyName("tray")]
+    public TraySettings Tray { get; set; } = new();
 
     [JsonPropertyName("connection")]
     public ConnectionSettings Connection { get; set; } = new();
@@ -49,6 +55,8 @@ public sealed class AppSettings
     public AppSettings Sanitized()
     {
         Appearance ??= new AppearanceSettings();
+        Window ??= new WindowSettings();
+        Tray ??= new TraySettings();
         Connection ??= new ConnectionSettings();
         Startup ??= new StartupSettings();
         Run ??= new RunSettings();
@@ -59,6 +67,8 @@ public sealed class AppSettings
         Announcement ??= new AnnouncementSettings();
 
         Appearance.Sanitize();
+        Window.Sanitize();
+        Tray.Sanitize();
         Connection.Sanitize();
         Startup.Sanitize();
         Run.Sanitize();
@@ -86,6 +96,8 @@ public sealed class AppSettings
         }
 
         Appearance ??= new AppearanceSettings();
+        Window ??= new WindowSettings();
+        Tray ??= new TraySettings();
         Connection ??= new ConnectionSettings();
         Startup ??= new StartupSettings();
         Run ??= new RunSettings();
@@ -96,6 +108,8 @@ public sealed class AppSettings
         Announcement ??= new AnnouncementSettings();
 
         Appearance.CopyFrom(other.Appearance);
+        Window.CopyFrom(other.Window);
+        Tray.CopyFrom(other.Tray);
         Connection.CopyFrom(other.Connection);
         Startup.CopyFrom(other.Startup);
         Run.CopyFrom(other.Run);

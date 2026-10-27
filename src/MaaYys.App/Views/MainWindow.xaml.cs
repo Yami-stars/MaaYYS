@@ -28,6 +28,13 @@ public partial class MainWindow : Window
             bool minimized = WindowState == WindowState.Minimized;
             PreviewSuspension.IsSuspended = minimized;
 
+            // P6.4 第二批：勾了「最小化到托盘」时，最小化直接从任务栏收进托盘
+            if (minimized && !App.ScreenshotMode && TrayOptions.MinimizeToTray && TrayOptions.TrayUsable)
+            {
+                HideToTray();
+                return;
+            }
+
             if (!minimized)
             {
                 // 从最小化恢复：强制整窗重绘。
@@ -40,11 +47,8 @@ public partial class MainWindow : Window
 
         Activated += (_, _) => PreviewSuspension.IsSuspended = false;
 
-        Closing += (_, _) =>
-        {
-            PreviewSuspension.IsSuspended = false;
-            _viewModel.Dispose();
-        };
+        // P6.4 第二批：关闭行为（收托盘 / 退出）、托盘图标、窗口位置记忆，见 MainWindow.Tray.cs
+        AttachWindowBehaviour();
 
         // 渲染表面自愈守卫：订阅 StateChanged，恢复后持续确认内容真的画出来了
         WindowRenderRecovery.Attach(this);
