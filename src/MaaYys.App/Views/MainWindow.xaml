@@ -91,7 +91,6 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <!-- 页签与下划线指示条叠在同一格里：指示条是共享的一块，切页签时滑过去 -->
@@ -125,55 +124,6 @@
                     </Canvas>
                 </Grid>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <!-- 当前实例：多开时在这里快速切，详细配置在「多实例」页 -->
-                    <StackPanel services:GuideAnchor.Id="InstancePicker"
-                                Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                        <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource StatusIdleBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Connecting}">
-                                            <Setter Property="Fill" Value="{DynamicResource StatusRunningBrush}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Connected}">
-                                            <Setter Property="Fill" Value="{DynamicResource StatusSuccessBrush}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding CurrentInstance.State}" Value="{x:Static vm:InstanceState.Error}">
-                                            <Setter Property="Fill" Value="{DynamicResource StatusDangerBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <ComboBox Height="28" MinWidth="130" MaxWidth="200"
-                                  ItemsSource="{Binding Instances}"
-                                  SelectedItem="{Binding CurrentInstance, Mode=TwoWay}"
-                                  ToolTip="{l10n:Loc MainWindow.ComboBox1.ToolTip}">
-                            <!-- 用 ItemTemplate 而不是 DisplayMemberPath：自定义模板下
-                                 SelectionBoxItemTemplate 只在有模板时才拿得到，否则会显示类名 -->
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding DisplayName}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-
-                    <Button Width="30" Height="28" Margin="0,0,8,0"
-                            Command="{Binding StartGuideCommand}"
-                            ToolTip="{l10n:Loc MainWindow.Button1.ToolTip}">
-                        <Path Data="{x:Static themes:AppIcons.Compass}" Width="14" Height="14" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.3" StrokeLineJoin="Round" />
-                    </Button>
-
-                    <Button services:GuideAnchor.Id="ThemeButton"
-                            Content="{Binding ThemeLabel}" Width="78" Height="28" FontSize="12"
-                            Command="{Binding ToggleThemeCommand}"
-                            ToolTip="{Binding ThemeToolTip}" ToolTipService.ShowOnDisabled="True" />
-                </StackPanel>
             </Grid>
         </Border>
 
