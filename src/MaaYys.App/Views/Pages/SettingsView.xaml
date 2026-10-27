@@ -5,7 +5,7 @@
              xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
              Background="{DynamicResource PanelBackgroundBrush}">
     <UserControl.Resources>
-        <!-- 五个分类页按 ViewModel 类型自动套用（与小工具页同一套写法） -->
+        <!-- 九个分类页按 ViewModel 类型自动套用（与小工具页同一套写法） -->
         <DataTemplate DataType="{x:Type vm:ConnectionSettingsViewModel}">
             <settings:ConnectionSettingsView />
         </DataTemplate>
@@ -20,6 +20,12 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:UpdateSettingsViewModel}">
             <settings:UpdateSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RemoteSettingsViewModel}">
+            <settings:RemoteSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AnnouncementSettingsViewModel}">
+            <settings:AnnouncementSettingsView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StorageSettingsViewModel}">
             <settings:StorageSettingsView />

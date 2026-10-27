@@ -34,6 +34,12 @@ public sealed class AppSettings
     [JsonPropertyName("update")]
     public UpdateSettings Update { get; set; } = new();
 
+    [JsonPropertyName("remote")]
+    public RemoteSettings Remote { get; set; } = new();
+
+    [JsonPropertyName("announcement")]
+    public AnnouncementSettings Announcement { get; set; } = new();
+
     public static AppSettings Default { get; } = new();
 
     /// <summary>夹取到合法区间（就地把非法值改回来，返回自身便于链式调用）。</summary>
@@ -45,6 +51,8 @@ public sealed class AppSettings
         FileLog ??= new FileLogSettings();
         Notification ??= new NotificationSettings();
         Update ??= new UpdateSettings();
+        Remote ??= new RemoteSettings();
+        Announcement ??= new AnnouncementSettings();
 
         Connection.Sanitize();
         Startup.Sanitize();
@@ -52,6 +60,8 @@ public sealed class AppSettings
         FileLog.Sanitize();
         Notification.Sanitize();
         Update.Sanitize();
+        Remote.Sanitize();
+        Announcement.Sanitize();
         return this;
     }
 
@@ -76,6 +86,8 @@ public sealed class AppSettings
         FileLog ??= new FileLogSettings();
         Notification ??= new NotificationSettings();
         Update ??= new UpdateSettings();
+        Remote ??= new RemoteSettings();
+        Announcement ??= new AnnouncementSettings();
 
         Connection.CopyFrom(other.Connection);
         Startup.CopyFrom(other.Startup);
@@ -83,6 +95,8 @@ public sealed class AppSettings
         FileLog.CopyFrom(other.FileLog);
         Notification.CopyFrom(other.Notification);
         Update.CopyFrom(other.Update);
+        Remote.CopyFrom(other.Remote);
+        Announcement.CopyFrom(other.Announcement);
         return this;
     }
 }

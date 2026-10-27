@@ -287,4 +287,87 @@ public sealed class AppSettingsTests
         Assert.Equal(ExecutionOptions.Default.StallTimeoutSeconds, options.StallTimeoutSeconds);
         Assert.True(options.StopOnFailure);
     }
+
+    // ------------------------------------------------------------ P6.3 远程控制 / 公告
+
+    [Fact]
+    public void Remote_DefaultsAreSecure()
+    {
+        AppSettings settings = new AppSettings().Sanitized();
+
+        // 默认关闭 + 默认仅本机 —— 这两条是本模块的安全基线，改了要在这里同步改
+        Assert.False(settings.Remote.Enabled);
+        Assert.False(settings.Remote.AllowLan);
+        Assert.Equal(RemoteSettings.DefaultPort, settings.Remote.Port);
+        Assert.Equal(5, settings.Remote.MaxAuthFailures);
+        Assert.Equal(60, settings.Remote.LockSeconds);
+
+        // 首次使用没有令牌，EnsureToken 生成 43 字符随机串
+        Assert.False(settings.Remote.HasUsableToken);
+        Assert.True(settings.Remote.EnsureToken());
+        Assert.True(settings.Remote.HasUsableToken);
+        Assert.Equal(43, settings.Remote.Token.Length);
+
+        // 已经有了就不会再换（避免每次读取都生成新令牌把用户踢下线）
+        string token = settings.Remote.Token;
+        Assert.False(settings.Remote.EnsureToken());
+        Assert.Equal(token, settings.Remote.Token);
+    }
+
+    [Fact]
+    public void RemoteSanitize_ClampsPortAndLockRange()
+    {
+        AppSettings settings = new AppSettings();
+        settings.Remote.Port = 80;              // 特权端口
+        settings.Remote.MaxAuthFailures = 0;    // 不锁 = 可无限爆破
+        settings.Remote.LockSeconds = 100000;
+
+        settings.Sanitized();
+
+        Assert.Equal(RemoteSettings.DefaultPort, settings.Remote.Port);
+        Assert.Equal(1, settings.Remote.MaxAuthFailures);
+        Assert.Equal(3600, settings.Remote.LockSeconds);
+    }
+
+    [Fact]
+    public void RemoteToken_RejectsWeakValues()
+    {
+        Assert.False(new RemoteSettings { Token = "short" }.HasUsableToken);
+        Assert.False(new RemoteSettings { Token = "has space in the middle of it" }.HasUsableToken);
+        Assert.True(new RemoteSettings { Token = new string('a', 20) }.HasUsableToken);
+    }
+
+    [Fact]
+    public void Remote_CopyFromDoesNotReplaceSubObject()
+    {
+        AppSettings settings = new AppSettings();
+        RemoteSettings held = settings.Remote;      // 服务持引用
+
+        settings.CopyFrom(new AppSettings
+        {
+            Remote = new RemoteSettings { Enabled = true, Port = 30000, AllowLan = true, Token = new string('t', 43) },
+        });
+
+        Assert.Same(held, settings.Remote);   // 同一实例，服务无需重新抓引用
+        Assert.True(held.Enabled);
+        Assert.Equal(30000, held.Port);
+    }
+
+    [Fact]
+    public void Announcement_DefaultsAndSanitize()
+    {
+        AppSettings settings = new AppSettings().Sanitized();
+
+        Assert.True(settings.Announcement.Enabled);
+        Assert.True(settings.Announcement.AutoCheckOnStart);
+        Assert.Equal(AnnouncementSettings.DefaultSourceUrl, settings.Announcement.SourceUrl);
+        Assert.Equal(6, settings.Announcement.IntervalHours);
+
+        settings.Announcement.SourceUrl = "   ";
+        settings.Announcement.IntervalHours = 999;
+        settings.Sanitized();
+
+        Assert.Equal(AnnouncementSettings.DefaultSourceUrl, settings.Announcement.SourceUrl);
+        Assert.Equal(168, settings.Announcement.IntervalHours);
+    }
 }

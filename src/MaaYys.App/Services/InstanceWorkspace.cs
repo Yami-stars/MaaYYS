@@ -75,6 +75,12 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
         // P5.3 / P5.4：执行入口与定时调度跟着工作区走，页面未创建也生效
         Runner = new QueueRunService(this, Notifier);
         Timers = new TimerRunner(this);
+
+        // P6.3：远程控制（默认关闭；开启后由引擎层负责令牌、Host 校验与限流）
+        Remote = new RemoteControlService(this);
+
+        // P6.3：公告（启动后按设置条件拉取）
+        Announcements = new AnnouncementService(this);
     }
 
     /// <summary>
@@ -96,6 +102,12 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
 
     /// <summary>自动更新（P6.3 子系统）：检查 GitHub Release、按需下载安装并重启。</summary>
     public UpdaterService Updater { get; }
+
+    /// <summary>远程控制（P6.3）：本地 HTTP API，默认关闭，开启后令牌鉴权 + 仅本机监听。</summary>
+    public RemoteControlService Remote { get; }
+
+    /// <summary>公告（P6.3）：拉取远端公告并在设置页展示。</summary>
+    public AnnouncementService Announcements { get; }
 
     /// <summary>配置组（P2.6：命名任务配置，可被多个实例共用）。</summary>
     public ConfigurationStore Configurations { get; }
@@ -395,6 +407,8 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
         }
 
         _disposed = true;
+        Remote.Dispose();
+        Announcements.Dispose();
         Timers.Dispose();
         Runner.Dispose();
         Updater.Dispose();

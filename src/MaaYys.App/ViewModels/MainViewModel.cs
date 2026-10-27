@@ -178,6 +178,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // P6.3 子系统：启动后后台检查更新（可用且自动则静默更新；否则仅弹提示）
         _ = _workspace.Updater.CheckAndAutoUpdateAsync();
+
+        // P6.3 子系统：公告（未开启自动检查或未到间隔时不会发请求）
+        _ = _workspace.Announcements.RefreshIfDueAsync();
     }
 
     /// <summary>实例清单路径（设置页 / 调试输出用）。</summary>
