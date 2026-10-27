@@ -692,7 +692,7 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 **第三批（远程控制 + 公告）**：设置页新增「远程控制」「公告」两个分类（共九项）。
 - 远程控制按「默认关闭 + 默认仅本机 + fail-closed」实现，13 道门：默认不监听、局域网需显式开启且绑具体内网 IP、**缺令牌拒绝启动**、令牌只走请求头（查询串带令牌直接 400）、SHA-256 + `FixedTimeEquals` 固定时间比较、Host 头白名单防 DNS rebinding、不返回任何 CORS 头 + POST 强制 JSON 防 CSRF、失败达阈值锁定并给 `Retry-After`、请求体 64 KB 封顶、四条路由白名单、并发 8 闸门、审计日志不含令牌、令牌不可手输（32 字节随机）。
 - 投递边界：`/api/run` 只吃配置组名或任务名（须已存在），不接受路径/命令行/pipeline 表达式；按 `tasks` 投递构造临时配置组，不写用户配置。
-- 公告：默认源 `raw.githubusercontent.com/Yami-stars/MaaYYS/main/announcement.json`，支持 JSON（items 数组 / 裸数组 / 单对象）与纯文本；不渲染 HTML；256 KB / 20 条 / 单条 8000 字符上限；**404 视为「暂无公告」**（不甩红字），5xx 与网络失败才报错并保留上次内容。
+- 公告：默认源 `cdn.jsdelivr.net/gh/Yami-stars/MaaYYS@main/announcement.json`（改走 CDN：实测 1.5s vs raw 8.2s，国内可达性更好；旧 raw 默认值载入时自动迁移），支持 JSON（items 数组 / 裸数组 / 单对象）与纯文本；不渲染 HTML；256 KB / 20 条 / 单条 8000 字符上限；**404 视为「暂无公告」**（不甩红字），5xx 与网络失败才报错并保留上次内容。
 - 验证：`dotnet test` **378/378**（新增 49）；**真实进程 + curl 逐条命中**：401 / 403 / 400 / 404 / 405 / 415 / 409（run 未连接、stop 空闲）/ 200（Bearer 与 `X-Api-Token`）/ 连续 5 次错误后 **429 + Retry-After: 60**；无头截图九分类 + 远程控制页（已关闭与运行中两态）+ 公告页。
 
 **诚实标注**：外部通知目前只有 Webhook 一个通道；**第三方数据按用户决定留空**（「目前还没有需求」，不做假开关，见报告 §7）。M4 实机长跑 ≥1h 仍未验收；自动安装的「覆盖重启」端到端实机验证待有真实 Release 后补；公告默认源文件尚未由维护者放入仓库，首次启动显示「暂无公告」。

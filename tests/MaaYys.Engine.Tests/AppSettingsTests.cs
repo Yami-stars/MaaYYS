@@ -370,4 +370,20 @@ public sealed class AppSettingsTests
         Assert.Equal(AnnouncementSettings.DefaultSourceUrl, settings.Announcement.SourceUrl);
         Assert.Equal(168, settings.Announcement.IntervalHours);
     }
+
+    [Fact]
+    public void Announcement_LegacyRawUrl_MigratesToCdn_ButKeepsCustomUrl()
+    {
+        AppSettings settings = new AppSettings();
+        settings.Announcement.SourceUrl = AnnouncementSettings.LegacySourceUrl;
+        settings.Sanitized();
+
+        // 旧默认源（raw.githubusercontent.com 在国内很慢/常连不上）自动升到 CDN
+        Assert.Equal(AnnouncementSettings.DefaultSourceUrl, settings.Announcement.SourceUrl);
+
+        // 用户自己填的地址不能被动
+        settings.Announcement.SourceUrl = "https://example.com/my-notice.json";
+        settings.Sanitized();
+        Assert.Equal("https://example.com/my-notice.json", settings.Announcement.SourceUrl);
+    }
 }

@@ -41,7 +41,7 @@
         <StackPanel Margin="18,16" MaxWidth="760">
             <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="公告" />
             <TextBlock Style="{StaticResource SettingsHint}"
-                       Text="从固定地址拉取公告并显示在这里。默认源是仓库根目录的 announcement.json——维护者放上这个文件即可发公告，不需要发版。" />
+                       Text="从固定地址拉取公告并显示在这里。默认源是仓库根目录的 announcement.json（走 jsDelivr CDN，国内可达性更好）——维护者放上这个文件即可发公告，不需要发版。" />
 
             <!-- 源与开关 -->
             <Border Style="{StaticResource SettingsCard}">

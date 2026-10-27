@@ -17,8 +17,16 @@ namespace MaaYys.Engine.Config;
 /// </summary>
 public sealed class AnnouncementSettings
 {
-    /// <summary>默认公告源（仓库根目录的 announcement.json）。</summary>
+    /// <summary>
+    /// 默认公告源。走 jsDelivr 的 GitHub CDN 而不是 raw.githubusercontent.com：
+    /// 后者在国内经常连不上或慢到十几秒（实测同一文件 8.2s vs 1.5s），
+    /// 而公告是启动时顺带拉的东西，不该拖住启动。
+    /// </summary>
     public const string DefaultSourceUrl =
+        "https://cdn.jsdelivr.net/gh/Yami-stars/MaaYYS@main/announcement.json";
+
+    /// <summary>旧的默认源（改用 CDN 前写进配置的值），载入时自动迁移到新默认源。</summary>
+    public const string LegacySourceUrl =
         "https://raw.githubusercontent.com/Yami-stars/MaaYYS/main/announcement.json";
 
     /// <summary>是否启用公告拉取。</summary>
@@ -44,7 +52,10 @@ public sealed class AnnouncementSettings
     public void Sanitize()
     {
         SourceUrl = (SourceUrl ?? string.Empty).Trim();
-        if (SourceUrl.Length == 0)
+
+        // 空值回落默认；旧默认值顺带升级到 CDN 源（用户自己填的地址不动）
+        if (SourceUrl.Length == 0 ||
+            SourceUrl.Equals(LegacySourceUrl, StringComparison.OrdinalIgnoreCase))
         {
             SourceUrl = DefaultSourceUrl;
         }
