@@ -342,7 +342,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             if (p is QueueItemViewModel item)
             {
-                // 齿轮点击：既高亮该行，也把右侧设置面板切到该项（与点击行体解耦）
+                // 齿轮点击：高亮该行 + 把右侧设置面板切到该项
+                // （显式再设一次 SelectedQueueItem：行体点击已同步过，但齿轮可能在
+                //  高亮已是该项、面板却没跟上的边界情况下被点到，这里补一刀保险）
                 HighlightedItem = item;
                 SelectedQueueItem = item;
             }
@@ -506,6 +508,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
                 return;
             }
 
+            // 面板与列表高亮保持一致（P6.16）：代码改面板目标时（添加任务、删除后回退）
+            // 左侧也要高亮到同一行，否则「高亮 A、右边显示 B」会让人以为点错了
+            if (!ReferenceEquals(_highlightedItem, value))
+            {
+                HighlightedItem = value;
+            }
+
             RebuildOptionRows();
             OnPropertyChanged(nameof(TaskHeader));
             OnPropertyChanged(nameof(TaskHint));
@@ -514,13 +523,29 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// 列表的视觉高亮项（P6.5）：与 <see cref="SelectedQueueItem"/> 解耦 —— 点击任务行只改这里（高亮），
-    /// 不会把右侧设置面板切到该项；只有齿轮（<see cref="EditItemCommand"/>）才会打开设置面板。
+    /// 列表的选中项，同时是右侧设置面板的定位依据（P6.16 修复）。
+    /// <para>
+    /// P6.5 曾把它与 <see cref="SelectedQueueItem"/> 解耦，结果左键点任务只换高亮、设置面板不动，
+    /// 只有齿轮才切面板 —— 与用户预期相反（标准流程是点哪个任务、右边就显示哪个任务的参数）。
+    /// 现在点击行即切换面板；齿轮（<see cref="EditItemCommand"/>）走同一条路径。
+    /// </para>
+    /// <para>
+    /// 列表容器回收 / 队列清空时 WPF 会把 SelectedItem 回写为 null，此时**不**清空设置面板，
+    /// 否则重建队列的瞬间右侧会闪一下空白（原值由 <see cref="LoadQueue"/> 负责恢复）。
+    /// </para>
     /// </summary>
     public QueueItemViewModel? HighlightedItem
     {
         get => _highlightedItem;
-        set => SetProperty(ref _highlightedItem, value);
+        set
+        {
+            if (!SetProperty(ref _highlightedItem, value) || value is null)
+            {
+                return;
+            }
+
+            SelectedQueueItem = value;
+        }
     }
 
     public string TaskHeader => SelectedQueueItem is null ? "选择一个队列任务" : SelectedQueueItem.DisplayName;
