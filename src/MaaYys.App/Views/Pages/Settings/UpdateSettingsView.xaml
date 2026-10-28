@@ -83,7 +83,7 @@
 
                     <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding StatusText}" Margin="0,2,0,2" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,10">
-                        <Run Text="{l10n:Loc UpdateSettingsView.TextBlock12.Prefix}" /><Run Text="{Binding LastChecked}" />
+                        <Run Text="{l10n:Loc UpdateSettingsView.TextBlock12.Prefix}" /><Run Text="{Binding LastChecked, Mode=OneWay}" />
                     </TextBlock>
 
                     <StackPanel Orientation="Horizontal">

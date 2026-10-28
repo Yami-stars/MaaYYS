@@ -44,7 +44,24 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             CrashLog($"【致命】{args.ExceptionObject}");
         DispatcherUnhandledException += (_, args) =>
+        {
             CrashLog($"【UI 线程未处理】{args.Exception}");
+
+            // 数据绑定异常兜底（P6.11）：典型场景是把只读属性绑到默认 TwoWay 的属性上
+            // （WPF 里 Run.Text / TextBox.Text 都是 TwoWay），异常在渲染阶段才抛，
+            // 代价只是那一个控件显示不出来 —— 不该因此让整个界面退出。
+            // 只放行这一种（栈里出现 System.Windows.Data）；其余异常照旧崩，
+            // 因为那时程序状态可能已经不可信，硬撑下去更容易丢配置。
+            if (args.Exception is InvalidOperationException
+                && args.Exception.StackTrace?.Contains("System.Windows.Data") == true)
+            {
+                args.Handled = true;
+                if (MainWindow?.DataContext is MainViewModel vm)
+                {
+                    vm.ShowToast("界面异常", "某个控件的数据绑定失败，已跳过它的显示；详细信息见 debug/crash.log。");
+                }
+            }
+        };
         TaskScheduler.UnobservedTaskException += (_, args) =>
             CrashLog($"【未观察的 Task 异常】{args.Exception}");
 
@@ -166,6 +183,15 @@ public partial class App : Application
                     },
                     DispatcherPriority.ApplicationIdle);
             }
+            // 调试：--tab / --settings 在交互启动时也生效（原先只有截图与 --autoconnect
+            // 分支会切页，于是「脚本点真实控件」的验证根本进不了目标页面）。
+            if (ReadOption(e.Args, "--tab") is not null || ReadOption(e.Args, "--settings") is not null)
+            {
+                window.Dispatcher.InvokeAsync(
+                    () => ApplyTab(window.DataContext as MainViewModel, e.Args, page),
+                    DispatcherPriority.ApplicationIdle);
+            }
+
             // 仅自动连接、程序保持运行：用于验证最小化/恢复等交互行为（无人值守诊断）。
             // 与真实操作路径一致：先切到实例页（预览泵只在实例页激活时跑）再连接。
             if (e.Args.Contains("--autoconnect"))

@@ -58,10 +58,10 @@
                     <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock6.Text}" />
                     <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" FontSize="14" />
                     <TextBlock Style="{StaticResource SettingsHint}">
-                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock8.Prefix}" /><Run Text="{Binding EndpointText}" />
+                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock8.Prefix}" /><Run Text="{Binding EndpointText, Mode=OneWay}" />
                     </TextBlock>
                     <TextBlock Style="{StaticResource SettingsHint}">
-                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock9.Prefix}" /><Run Text="{Binding CounterText}" />
+                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock9.Prefix}" /><Run Text="{Binding CounterText, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
             </Border>

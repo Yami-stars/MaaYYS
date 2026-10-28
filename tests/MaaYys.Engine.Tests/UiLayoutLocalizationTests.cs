@@ -57,6 +57,29 @@ public sealed class UiLayoutLocalizationTests
         Assert.All(found, body => Assert.Contains("TextWrapping\" Value=\"Wrap\"", body));
     }
 
+    /// <summary>
+    /// <c>Run.Text</c> 的绑定**默认是 TwoWay**（WPF 里少见的坑），绑到只读属性时不是静默失败，
+    /// 而是在渲染阶段抛 InvalidOperationException，直接把整个界面带走 ——
+    /// 「设置 → 更新 / 远程控制」两页就是这么崩的（绑的是 LastChecked / EndpointText 这类算出来的值）。
+    /// 静态扫描挡住回潮：Run 的 Text 绑定必须显式写 Mode=OneWay。
+    /// </summary>
+    [Fact]
+    public void RunTextBindings_AreExplicitlyOneWay()
+    {
+        Regex run = new(@"<Run\b[^>]*>", RegexOptions.Singleline);
+
+        string[] offenders = Directory.GetFiles(AppDir, "*.xaml", SearchOption.AllDirectories)
+            .Select(path => new { path, text = File.ReadAllText(path) })
+            .SelectMany(file => run.Matches(file.text)
+                .Where(match => match.Value.Contains("Text=\"{Binding")
+                                && !match.Value.Contains("Mode=OneWay")
+                                && !match.Value.Contains("Mode=OneTime"))
+                .Select(match => $"{Path.GetFileName(file.path)}: {OneLine(match.Value)}"))
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
     private static string OneLine(string value)
     {
         string flat = Regex.Replace(value, @"\s+", " ");
