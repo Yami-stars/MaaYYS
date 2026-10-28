@@ -98,12 +98,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         };
     }
 
-    public string Title => _updateBanner switch
-    {
-        UpdateBannerKind.Resource => "[新资源] MaaYys" + (SelectedItem is null ? string.Empty : $" — {SelectedItem.Name}"),
-        UpdateBannerKind.Version => "[新版本] MaaYys" + (SelectedItem is null ? string.Empty : $" — {SelectedItem.Name}"),
-        _ => SelectedItem is null ? "MaaYys" : $"MaaYys — {SelectedItem.Name}",
-    };
+    // 标题栏（系统标题）保留程序名：应用内顶栏那个「MaaYys」大字已经按需求删掉了，
+    // 这里再删任务栏/标题栏就成了「— 一键长草」，看不出是什么程序。更新提示只在应用内顶栏炫彩显示。
+    public string Title => SelectedItem?.Name is { Length: > 0 } name ? $"MaaYYS — {name}" : "MaaYYS";
 
     /// <summary>实例标签集合（P2.4；与实例页同一份数据源）。</summary>
     public ObservableCollection<InstanceViewModel> Instances => _workspace.Instances;

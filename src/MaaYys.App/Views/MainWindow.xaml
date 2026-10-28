@@ -110,35 +110,31 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 品牌区（需求1）：检测到新资源/新版本时，程序名前面先亮一条炫彩渐变提示 -->
+                <!-- 品牌区（需求1）：检测到资源更新时，顶栏先亮一条炫彩渐变提示；平时留白不占位 -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="20,0,14,0">
+                            Margin="14,0,0,0">
                     <Button Command="{Binding OpenUpdateCommand}"
                             Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVisibility}}"
                             ToolTip="{l10n:Loc MainWindow.UpdateBanner.ToolTip}"
                             Cursor="Hand" Focusable="False" Background="Transparent"
-                            BorderThickness="0" Padding="0" Margin="0,0,14,0">
+                            BorderThickness="0" Padding="0" Margin="0,0,10,0">
                         <TextBlock x:Name="UpdateBanner" Text="{Binding UpdateBannerText}"
-                                   FontSize="14" FontWeight="Bold" VerticalAlignment="Center">
+                                   FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center">
                             <TextBlock.Foreground>
-                                <!-- 炫彩渐变：多色停靠点 + 平移 StartPoint/EndPoint 做出流动感（见 Window.Triggers） -->
+                                <!-- 炫彩渐变：多色停靠点 + 平移 StartPoint/EndPoint 做出流动感（见 Window.Triggers）。
+                                     色值取的是「白底上也能读」的中深档：#FF9F1C 那种亮橙在白底几乎看不见，
+                                     换成琥珀 + 深紫后，两套主题下都不至于糊成一片。 -->
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1" SpreadMethod="Reflect">
-                                    <GradientStop Color="#FF2E63" Offset="0.00" />
-                                    <GradientStop Color="#FF9F1C" Offset="0.22" />
-                                    <GradientStop Color="#2EC4B6" Offset="0.44" />
-                                    <GradientStop Color="#3A86FF" Offset="0.66" />
-                                    <GradientStop Color="#9D4EDD" Offset="0.86" />
-                                    <GradientStop Color="#FF2E63" Offset="1.00" />
+                                    <GradientStop Color="#E11D48" Offset="0.00" />
+                                    <GradientStop Color="#D97706" Offset="0.22" />
+                                    <GradientStop Color="#0D9488" Offset="0.44" />
+                                    <GradientStop Color="#2563EB" Offset="0.66" />
+                                    <GradientStop Color="#7C3AED" Offset="0.86" />
+                                    <GradientStop Color="#E11D48" Offset="1.00" />
                                 </LinearGradientBrush>
                             </TextBlock.Foreground>
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="#7C4DFF" BlurRadius="8" ShadowDepth="0" Opacity="0.35" />
-                            </TextBlock.Effect>
                         </TextBlock>
                     </Button>
-                    <TextBlock Text="MaaYys" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center"
-                               TextWrapping="NoWrap"
-                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
                 </StackPanel>
 
                 <!-- 页签与下划线指示条叠在同一格里：指示条是共享的一块，切页签时滑过去 -->

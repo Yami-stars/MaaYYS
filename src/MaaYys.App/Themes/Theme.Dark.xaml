@@ -41,14 +41,9 @@
     <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#101014" />
     <SolidColorBrush x:Key="PreviewHintBrush" Color="#7A7A85" />
 
-    <!-- 禁用态反馈：WPF 默认模板在显式设置 Background 后，禁用按钮外观几乎不变，
-         用户无法判断"按钮为什么点不动"（实例页的保存/连接按钮都踩过）。 -->
-    <Style TargetType="Button">
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
+    <!-- 滚动条滑块（P6.6）：暗色下比 BorderColor 亮一档，才压得住深色底 -->
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#5A5A66" />
 
+    <!-- 区块描边（P6.6）：比 BorderBrush 淡一档，用来「圈出区域」但不制造色块感 -->
+    <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#30303A" />
 </ResourceDictionary>

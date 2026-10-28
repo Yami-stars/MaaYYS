@@ -38,6 +38,16 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
+        <!-- 内容区浮层（需求7/8）：一档极淡的描边 + 与整页几乎同色的底。
+             区块之间的「割裂感」来自色块和阴影，这里两样都不给 —— 只留一条发丝线告诉用户
+             「这块是一体的」，视线不会被三道深浅不同的边框切断。 -->
+        <Style x:Key="ContentSurface" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+
         <!-- 选项行模板（任务级与全局级共用）：select/switch/checkbox/input 四种渲染 -->
         <DataTemplate x:Key="OptionRowTemplate">
             <Border Margin="{Binding IndentMargin}" Padding="0,6"
@@ -131,26 +141,30 @@
             </Border>
         </DataTemplate>
 
-        <!-- 二级页签（常规设置 / 高级设置）：文字 + 选中下划线，MAA 同款 -->
+        <!-- 二级页签（常规设置 / 高级设置）（需求6）：整块就是一个圆角胶囊。
+             原实现是「灰底方块 + 一条比方块窄的蓝色下划线」—— 方块边缘和下划线长度
+             各走各的，看起来就是「按钮没契合自己的框」。现在选中态 = 浅底 + 细描边。 -->
         <Style x:Key="SubTabItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid Background="Transparent">
-                            <Border x:Name="Bd" Padding="16,8,16,7">
-                                <ContentPresenter HorizontalAlignment="Center" />
-                            </Border>
-                            <Border x:Name="Line" Height="2" VerticalAlignment="Bottom"
-                                    Background="Transparent" Margin="10,0" />
-                        </Grid>
+                        <Border x:Name="Bd" CornerRadius="6" Padding="16,6"
+                                Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Line" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -158,28 +172,28 @@
             </Setter>
         </Style>
 
-        <!-- 信息区卡片（需求3）：标题 + 主值 + 副说明，紧急卡片右上角红点 -->
+        <!-- 信息区条目（需求3/5）：无底色、无卡片，只有一条发丝分隔线（对齐参考图的信息列表）。
+             原实现给了 CornerRadius，又只画下边框 —— WPF 会把圆角切在一条边上，
+             渲染出两角翘起的半截圆角框，看着像框没画完。这里 CornerRadius 归零，
+             由 1px 分隔线承担区分；紧急项的小红点移到标题左侧，不再飘在滚动条边上。 -->
         <DataTemplate x:Key="GameInfoCardTemplate">
-            <Border Margin="0,0,0,10" Padding="12,10" CornerRadius="8"
-                    Background="{DynamicResource NavBackgroundBrush}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+            <Border Padding="0,6" Background="Transparent"
+                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
+                                 Fill="{DynamicResource StatusDangerBrush}"
+                                 Visibility="{Binding IsUrgent, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding Title}" FontSize="11"
+                                   VerticalAlignment="Center"
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                        <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Margin="0,3,0,0"
-                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Margin="0,3,0,0"
-                                   Foreground="{DynamicResource ForegroundSecondaryBrush}" TextWrapping="Wrap"
-                                   Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                    <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" VerticalAlignment="Top"
-                            Margin="8,2,0,0" Background="{DynamicResource StatusDangerBrush}"
-                            Visibility="{Binding IsUrgent, Converter={StaticResource BoolToVisibility}}" />
-                </Grid>
+                    <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Margin="0,3,0,0"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" FontSize="10.5" Margin="0,2,0,0"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
             </Border>
         </DataTemplate>
 
@@ -230,8 +244,7 @@
             </Grid.RowDefinitions>
 
             <!-- 任务卡：列表吃满剩余高度，底部工具行贴卡片底边 -->
-            <Border Grid.Row="0" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="0,6,0,0">
+            <Border Grid.Row="0" Style="{StaticResource ContentSurface}" Padding="0,6,0,0">
                 <controls:TaskQueueView />
             </Border>
 
@@ -258,7 +271,9 @@
                         Command="{Binding RunQueueCommand}"
                         ToolTip="{l10n:Loc TasksView.Button1.ToolTip}">
                     <Button.Style>
-                        <Style TargetType="Button">
+                        <!-- BasedOn 必须有：内联 Style 会整块顶掉隐式样式，不继承就退回系统直角模板，
+                             和旁边刚圆角化的按钮对不上（需求6）。 -->
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
                             <Setter Property="BorderThickness" Value="0" />
@@ -294,12 +309,11 @@
         <Grid Grid.Column="1" Margin="0,0,14,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
-                <RowDefinition Height="230" />
+                <RowDefinition Height="252" />
             </Grid.RowDefinitions>
 
             <!-- 常规 / 高级（实例/配置组选择已移至「多实例」页，本页默认使用当前实例） -->
-            <Border Grid.Row="0" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Border Grid.Row="0" Background="Transparent">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -309,7 +323,7 @@
                     <ListBox x:Name="SubTabList" Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
                              SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
                              ItemContainerStyle="{StaticResource SubTabItemStyle}"
-                             Background="Transparent" BorderThickness="0"
+                             Background="Transparent" BorderThickness="0" Margin="12,2,0,8"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -407,18 +421,17 @@
                 </Grid>
             </Border>
 
-            <!-- 游戏信息区（需求3）：中间下半，可上下滑动 -->
-            <Border Grid.Row="1" Margin="0,14,0,0" CornerRadius="10"
-                    Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                <Grid Margin="14,10">
+            <!-- 游戏信息区（需求3）：中间下半，可上下滑动（无边框、无卡片，融入整页底色） -->
+            <Border Grid.Row="1" Margin="0,10,0,0" Background="Transparent">
+                <Grid Margin="14,6,6,10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,8" />
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                    <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
                         <ItemsControl ItemsSource="{Binding GameInfoCards}"
                                       ItemTemplate="{StaticResource GameInfoCardTemplate}" />
                     </ScrollViewer>
@@ -427,16 +440,15 @@
         </Grid>
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
-        <Border Grid.Column="2" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-            <Grid Margin="14,10">
+        <Border Grid.Column="2" Style="{StaticResource ContentSurface}">
+            <Grid Margin="12,10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,8" />
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10"
                               services:AutoScrollToEnd.Source="{Binding TaskLog}">
                     <ItemsControl ItemsSource="{Binding TaskLog.Rows}"
                                   ItemTemplate="{StaticResource TaskLogRowTemplate}" />

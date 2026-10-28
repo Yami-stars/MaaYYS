@@ -106,6 +106,23 @@ public static class AppIcons
         "M3,4 H13 M5.5,4 V2.6 H10.5 V4 M4,4 V13 H12 V4 M6.5,6.6 V11 M9.5,6.6 V11");
 
     /// <summary>
+    /// 鼠标（外框, P6.6）：齿轮提示里的「左键 / 右键」标记。
+    /// 只描边不填充，按钮的一半由下面两个几何填色来区分 —— 描边色跟随文字前景，
+    /// 所以明暗主题下不用另配一套图标。
+    /// </summary>
+    public static Geometry MouseOutline { get; } = Parse(
+        "M5.4,2 H10.6 A2.4,2.4 0 0 1 13,4.4 V11.6 A2.4,2.4 0 0 1 10.6,14 H5.4 A2.4,2.4 0 0 1 3,11.6 V4.4 A2.4,2.4 0 0 1 5.4,2 Z " +
+        "M3,6.7 H13 M8,2 V6.7");
+
+    /// <summary>鼠标左键（填充左上半区）：与 <see cref="MouseOutline"/> 叠用。</summary>
+    public static Geometry MouseLeftButton { get; } = Parse(
+        "M8,2 H5.4 A2.4,2.4 0 0 0 3,4.4 V6.7 H8 Z");
+
+    /// <summary>鼠标右键（填充右上半区）：与 <see cref="MouseOutline"/> 叠用。</summary>
+    public static Geometry MouseRightButton { get; } = Parse(
+        "M8,2 H10.6 A2.4,2.4 0 0 1 13,4.4 V6.7 H8 Z");
+
+    /// <summary>
     /// 解析路径并冻结：图标要在多处共用同一个实例，冻结后可避免被某处的动画/绑定误改。
     /// </summary>
     private static Geometry Parse(string path)
