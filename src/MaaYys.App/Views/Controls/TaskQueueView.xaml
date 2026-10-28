@@ -16,11 +16,13 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
-        <!-- 任务行容器：选中态浅底、悬停稍亮 -->
+        <!-- 任务行容器：勾着的行铺一层淡淡的强调色（P6.19），悬停/选中各自再深一档。
+             底色挂在整行的圆角 Border 上而不是让勾选框自己去表达「会不会跑」——
+             一列扫下去先看到的是色块，再才是勾，和人翻清单的习惯一致。 -->
         <Style x:Key="TaskRowContainerStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Padding" Value="8,0" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -31,9 +33,21 @@
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <!-- 勾上的任务：淡强调色底 -->
+                            <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowEnabledBrush}" />
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowHoverBrush}" />
                             </Trigger>
+                            <!-- 未勾的行悬停不该泛蓝（那正是「会跑」的语义），退回中性灰 -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                                    <Condition Binding="{Binding IsEnabled}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                            </MultiDataTrigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
                             </Trigger>
@@ -76,26 +90,41 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 卡片底部三格按钮：⊕ / 全选 / 清空 -->
-        <Style x:Key="CardActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Height" Value="34" />
-            <Setter Property="FontSize" Value="12" />
+        <!-- 卡片底部三格按钮（⊕ / 全选 / 清空，P6.19 对齐参考图）：三枚共用一个圆角描边框，
+             内部靠 1 DIP 竖线分隔 —— 各画各的边框会在交界处叠出双线，也是原来
+             「方一块圆一块」的来源。悬停底色缩进 2 DIP 并自带圆角：整组外框是圆的，
+             格子里的底色一旦铺满就会把外框的圆角顶掉。 -->
+        <Style x:Key="StripButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.4" />
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Border x:Name="Bd" CornerRadius="4" Margin="2,3" Background="Transparent">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- 任务行模板 -->
         <DataTemplate x:Key="QueueItemTemplate">
-            <Grid Height="36">
+            <Grid Height="34">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3" />
                     <ColumnDefinition Width="Auto" />
@@ -108,8 +137,11 @@
                 <Border Grid.Column="0" x:Name="StatusBar" Width="3" CornerRadius="2"
                         Background="Transparent" VerticalAlignment="Stretch" Margin="0,7" />
 
+                <!-- P6.19：勾选框前面留出的这点空白是整行的「页边距」——
+                     它和行底色之间那道缝让色块看起来是「包住这条任务」，
+                     而不是勾选框贴在卡片边上。 -->
                 <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                          VerticalAlignment="Center" Margin="8,0,8,0" />
+                          VerticalAlignment="Center" Margin="4,0,9,0" />
 
                 <Grid Grid.Column="2" VerticalAlignment="Center" Background="Transparent">
                     <!-- 双击也能改名：和小铅笔按钮走同一条命令（都会弹对话框，见需求6） -->
@@ -278,7 +310,7 @@
                  MouseMove="QueueList_MouseMove"
                  DragOver="QueueList_DragOver"
                  Drop="QueueList_Drop"
-                 Background="Transparent" BorderThickness="0" Padding="0,2"
+                 Background="Transparent" BorderThickness="0" Padding="4,3,4,2"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
 
             <!-- 空队列提示（ObservableCollection.Count 会通知，加/删任务后自动出现/消失） -->
@@ -299,46 +331,37 @@
             </TextBlock>
         </Grid>
 
-        <!-- 底部工具行：⊕ | 全选 | 清空 -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
-            <Grid Height="36">
+        <!-- 底部工具行（P6.19，对齐参考图）：⊕ | 全选 | 清空 拼成一组。
+             原来是贴着卡片底边的通栏（顶边一条发丝线、底角跟着卡片圆角），三枚按钮各占一格；
+             现在整组从卡片边缘退进 10 DIP、自己一圈 1 DIP 描边 + 6 圆角，
+             右侧两格用竖线分隔 —— 读起来是「一个工具条」，而不是「卡片的一条底边」。 -->
+        <Border Grid.Row="1" Margin="10,4,10,10" CornerRadius="6"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid Height="32">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="48" />
                     <ColumnDefinition Width="1" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="1" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button x:Name="AddToggle" Grid.Column="0" services:GuideAnchor.Id="QueueAdd" Height="34" Padding="0" Focusable="False"
-                        Background="Transparent" BorderThickness="0"
-                        Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                <Button x:Name="AddToggle" Grid.Column="0" Style="{StaticResource StripButton}"
+                        services:GuideAnchor.Id="QueueAdd"
                         ToolTip="{l10n:Loc TaskQueueView.AddToggle.ToolTip}" Click="AddButton_Click">
-                    <Path Data="{x:Static themes:AppIcons.Plus}" Width="15" Height="15" Stretch="Uniform"
+                    <Path Data="{x:Static themes:AppIcons.PlusCircle}" Width="16" Height="16" Stretch="Uniform"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="0,0,0,9">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
+                          StrokeThickness="1.3" />
                 </Button>
 
-                <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+                <Border Grid.Column="1" Width="1" Margin="0,5" Background="{DynamicResource BorderBrush}" />
 
-                <Button Grid.Column="2" Style="{StaticResource CardActionButton}" Content="{l10n:Loc TaskQueueView.Button3.Content}"
+                <Button Grid.Column="2" Style="{StaticResource StripButton}" Content="{l10n:Loc TaskQueueView.Button3.Content}"
                         Command="{Binding SelectAllCommand}" ToolTip="{l10n:Loc TaskQueueView.Button3.ToolTip}" />
 
-                <Border Grid.Column="3" Background="{DynamicResource BorderBrush}" />
+                <Border Grid.Column="3" Width="1" Margin="0,5" Background="{DynamicResource BorderBrush}" />
 
-                <Button Grid.Column="4" Style="{StaticResource CardActionButton}" Content="{l10n:Loc TaskQueueView.Button4.Content}"
+                <Button Grid.Column="4" Style="{StaticResource StripButton}" Content="{l10n:Loc TaskQueueView.Button4.Content}"
                         Command="{Binding DeselectAllCommand}"
                         ToolTip="{l10n:Loc TaskQueueView.Button4.ToolTip}" />
             </Grid>

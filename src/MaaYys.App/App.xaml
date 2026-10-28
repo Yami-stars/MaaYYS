@@ -218,7 +218,7 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="CheckBox">
                             <StackPanel Orientation="Horizontal" Background="Transparent">
-                                <Border x:Name="Box" Width="16" Height="16" CornerRadius="3"
+                                <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
                                         Margin="0,0,8,0" VerticalAlignment="Center"
                                         Background="{DynamicResource PanelBackgroundBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">

@@ -85,6 +85,11 @@ public static class AppIcons
     /// <summary>添加：加号。</summary>
     public static Geometry Plus { get; } = Parse("M8,3.2 V12.8 M3.2,8 H12.8");
 
+    /// <summary>添加任务（P6.19）：圆圈里一个加号 —— 任务卡底部那格按钮，和全选/清空并排，
+    /// 光一根加号会被当成「放大」或「新建」，套个圈才读得出是「加一项」。</summary>
+    public static Geometry PlusCircle { get; } = Parse(
+        "M2.8,8 A5.2,5.2 0 1 1 13.2,8 A5.2,5.2 0 1 1 2.8,8 M8,5.4 V10.6 M5.4,8 H10.6");
+
     /// <summary>新手引导：指南针（「带你走一遍」）。</summary>
     public static Geometry Compass { get; } = Parse(
         "M2.7,8 A5.3,5.3 0 1 1 13.3,8 A5.3,5.3 0 1 1 2.7,8 " +

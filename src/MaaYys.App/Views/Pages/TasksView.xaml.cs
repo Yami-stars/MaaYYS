@@ -66,4 +66,18 @@ public partial class TasksView : UserControl
         vm.ConfirmDelete = item => ConfirmDialog.ConfirmDelete(
             Window.GetWindow(this), item.Index + 1, item.DisplayName, item.Name);
     }
+
+    /// <summary>
+    /// 「完成后」右侧的齿轮（P6.19）：把取值下拉展开。
+    /// <para>
+    /// 这一格在参考图里是一行居中文字（没有下拉箭头），鼠标要正好落在几个字上才好点；
+    /// 齿轮给了同一行的第二个入口，位置固定在右边 —— 和任务行「齿轮打开该任务设置」
+    /// 的用法对齐，用户不用重新学。
+    /// </para>
+    /// </summary>
+    private void AfterCompletionGear_Click(object sender, RoutedEventArgs e)
+    {
+        AfterCompletionBox.IsDropDownOpen = !AfterCompletionBox.IsDropDownOpen;
+        AfterCompletionBox.Focus();
+    }
 }

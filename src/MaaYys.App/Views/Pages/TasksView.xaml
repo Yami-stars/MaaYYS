@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
+             xmlns:themes="clr-namespace:MaaYys.App.Themes"
              xmlns:services="clr-namespace:MaaYys.App.Services"
              Background="{DynamicResource PanelBackgroundBrush}">
     <!--
@@ -26,6 +27,77 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
             <Setter Property="Margin" Value="0,10,0,6" />
+        </Style>
+
+        <!-- 「完成后」的取值（P6.19，对齐参考图）：参考图里它就是一行居中文字，
+             看不出是下拉 —— 这里去掉边框和箭头，只留文字，悬停变强调色提示可点，
+             右侧齿轮同样能展开（见 TasksView.xaml.cs）。
+             下拉列表本身仍是标准 ComboBoxItem（App.xaml 的隐式样式）。 -->
+        <Style x:Key="AfterCompletionCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"
+                                              IsHitTestVisible="False"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+
+                            <!-- 整块透明 ToggleButton 盖住文字：点哪儿都能展开 -->
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border MinWidth="120" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Margin="0,2,0,0" Padding="4" CornerRadius="4"
+                                        Background="{DynamicResource PanelBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                    <ScrollViewer>
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 「完成后」右侧的齿轮：低调到几乎隐形，悬停才变成强调色（和任务行里的齿轮同一套语言） -->
+        <Style x:Key="QuietGearButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="FieldLabel" TargetType="TextBlock">
@@ -307,35 +379,55 @@
         </Border>
 
         <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,12,14,0" VerticalAlignment="Top">
-            <!-- 完成后 -->
-            <Grid Margin="2,0,2,0">
+            <!-- 完成后（P6.19，对齐参考图）：标题居中一行 → 一条细线 → 取值居中一行，齿轮在右。
+                 原来把标签和下拉框并排放在一行，左栏一窄中文还凑合，英文 When finished 就得
+                 让出 20 DIP；改成竖排之后中英文都只占自己那一行的宽。 -->
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12.5" VerticalAlignment="Center"
-                           TextWrapping="Wrap" Margin="0,0,10,0" />
-                <!-- MaxWidth 从 180 收到 160：英文标签 When finished 比中文「完成后」长 10 DIP，
-                     下拉框让出这 20 DIP 后标签才不会被挤掉一截。 -->
-                <ComboBox Grid.Column="1" Height="30" MaxWidth="160" HorizontalAlignment="Left"
-                          ItemsSource="{Binding AfterCompletionOptions}"
-                          SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}"
-                          ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}" />
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12.5"
+                               HorizontalAlignment="Center" TextWrapping="Wrap" />
+                    <Border Height="1" Margin="0,7,0,4" Background="{DynamicResource BorderBrush}" />
+                    <ComboBox x:Name="AfterCompletionBox" Style="{StaticResource AfterCompletionCombo}"
+                              ItemsSource="{Binding AfterCompletionOptions}"
+                              SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}"
+                              ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}" />
+                </StackPanel>
+
+                <!-- 齿轮：和任务行里的齿轮同一个语言（这行的「设置」）。
+                     取值本身是行内下拉，鼠标不好瞄的时候点它同样能展开。 -->
+                <Button Grid.Column="1" Style="{StaticResource QuietGearButton}"
+                        VerticalAlignment="Center" Margin="4,0,0,0"
+                        Click="AfterCompletionGear_Click"
+                        ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}">
+                    <Path Data="{x:Static themes:AppIcons.Gear}" Width="15" Height="15" Stretch="Uniform"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.3" StrokeLineJoin="Round" />
+                </Button>
             </Grid>
 
             <!-- Link Start! / 运行中：暂停 + 停止 -->
-            <Grid Margin="0,10,0,0" Height="46">
+            <Grid Margin="0,16,0,0" Height="46">
+                <!-- P6.19：主按钮改成中性色 —— 明色「白底黑字」、暗色「黑底白字」，靠一圈发丝描边
+                     和整页区分。原来那块实心强调蓝在浅色界面里是唯一的大色块，
+                     压得左栏别的东西都没了层次；参考图里也是一枚描边按钮。 -->
                 <Button services:GuideAnchor.Id="RunQueue"
-                        Content="Link Start!" FontSize="17" FontWeight="SemiBold"
+                        Content="Link Start!" FontSize="15.5" FontWeight="Normal"
+                        Height="46" Width="160" HorizontalAlignment="Center"
                         Command="{Binding RunQueueCommand}"
                         ToolTip="{l10n:Loc TasksView.Button1.ToolTip}">
                     <Button.Style>
                         <!-- BasedOn 必须有：内联 Style 会整块顶掉隐式样式，不继承就退回系统直角模板，
                              和旁边刚圆角化的按钮对不上（需求6）。 -->
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                            <Setter Property="BorderThickness" Value="1" />
                             <Setter Property="Visibility" Value="Visible" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsBusy}" Value="True">

@@ -46,4 +46,9 @@
 
     <!-- 区块描边（P6.6）：比 BorderBrush 淡一档，用来「圈出区域」但不制造色块感 -->
     <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#30303A" />
+
+    <!-- 任务行底色（P6.19）：与明色同一语义 —— 勾着的任务带一层淡淡的蓝，
+         未勾的留白。暗色下亮度只提两档，不然整列会像被选中了。 -->
+    <SolidColorBrush x:Key="TaskRowEnabledBrush" Color="#1D2A38" />
+    <SolidColorBrush x:Key="TaskRowHoverBrush" Color="#253546" />
 </ResourceDictionary>
