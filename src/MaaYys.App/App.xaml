@@ -149,8 +149,19 @@
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Padding" Value="10,7" />
+                <Setter Property="Padding" Value="12,9" />
                 <Setter Property="HasDropShadow" Value="False" />
+                <!-- P6.17：参数说明动辄两三行（「填写格式为正则,如 万刃|弥天 表示…」），
+                     默认 ToolTip 不换行，一整句会拉成几百像素宽的一条 —— 限宽并允许折行。
+                     只对字符串内容生效：齿轮提示塞的是 StackPanel，走不到这个模板。 -->
+                <Setter Property="MaxWidth" Value="440" />
+                <Setter Property="ContentTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" LineHeight="20" />
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ToolTip">

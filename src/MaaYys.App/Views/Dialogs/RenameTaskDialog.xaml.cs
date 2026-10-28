@@ -18,6 +18,9 @@ public partial class RenameTaskDialog : Window
     {
         InitializeComponent();
 
+        // 与确认框一样让系统标题栏跟随主题（暗色下否则是一条白边）
+        Themes.WindowThemeHelper.Attach(this);
+
         Title = string.Format(Strings.T("RenameDialog.Title"), currentName);
         NameBox.Text = currentName;
 

@@ -192,6 +192,19 @@ public partial class App : Application
                     DispatcherPriority.ApplicationIdle);
             }
 
+            // 调试：--confirm-demo 直接弹一次「确认删除」，用于无人值守截图核对对话框样式
+            // （点行内垃圾桶按钮再去截屏会因为 hover 提示挡住按钮而时灵时不灵）
+            if (e.Args.Contains("--confirm-demo"))
+            {
+                window.Dispatcher.InvokeAsync(
+                    async () =>
+                    {
+                        await Task.Delay(1500);
+                        Views.Dialogs.ConfirmDialog.ConfirmDelete(window, 5, "自动地鬼", "自动地鬼");
+                    },
+                    DispatcherPriority.ApplicationIdle);
+            }
+
             // 仅自动连接、程序保持运行：用于验证最小化/恢复等交互行为（无人值守诊断）。
             // 与真实操作路径一致：先切到实例页（预览泵只在实例页激活时跑）再连接。
             if (e.Args.Contains("--autoconnect"))

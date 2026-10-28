@@ -32,14 +32,14 @@ internal static class WindowThemeHelper
         EventHandler handler = (_, _) => Apply(window);
         ThemeManager.Changed += handler;
 
+        // 句柄只在 SourceInitialized 之后才存在，所以这个订阅是**无条件**的。
+        // 早先写成「已初始化就不订阅」的 if/else —— 对话框在构造函数里调用时 XAML 已经加载完
+        // （IsInitialized 为 true）但 HWND 还没建，于是 Apply 里 hwnd==0 直接返回，
+        // 之后再也没人调它，暗色下弹窗就顶着一条白标题栏。
+        window.SourceInitialized += (_, _) => Apply(window);
         if (window.IsInitialized)
         {
             Apply(window);
-        }
-        else
-        {
-            // 必须在 HWND 创建之后才能发 DWM 属性
-            window.SourceInitialized += (_, _) => Apply(window);
         }
 
         window.Closed += (_, _) => ThemeManager.Changed -= handler;

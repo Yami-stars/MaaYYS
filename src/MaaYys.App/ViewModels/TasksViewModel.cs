@@ -119,7 +119,11 @@ public sealed class InputRowViewModel : ViewModelBase
 
     public string Label => Field.Label;
 
-    public string Hint => string.IsNullOrWhiteSpace(Field.Description) ? Field.PipelineType : Field.Description!;
+    /// <summary>问号徽标 / 输入框的提示文字（P6.17）：没有说明就不弹提示。</summary>
+    public string? TooltipText => string.IsNullOrWhiteSpace(Field.Description) ? null : Field.Description;
+
+    /// <summary>有说明才显示问号（没说明时挂个问号反而让人以为漏了内容）。</summary>
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Field.Description);
 
     public string Value
     {
@@ -169,11 +173,11 @@ public sealed class OptionRowViewModel : ViewModelBase
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
-    /// <summary>悬浮提示：有说明时显示说明，否则回落类型解释（P6.5 悬浮提示）。</summary>
-    public string TooltipText
-        => string.IsNullOrWhiteSpace(Description)
-            ? $"选项类型：{TypeLabel}"
-            : Description;
+    /// <summary>
+    /// 悬浮提示（P6.17）：只承载 interface.json 里写的说明；没有说明时返回 null，
+    /// 行内控件也就不弹提示 —— 原来回落成「选项类型：单选」，对用户是噪音。
+    /// </summary>
+    public string? TooltipText => string.IsNullOrWhiteSpace(Description) ? null : Description;
 
     public int Indent => Definition.Indent;
 
@@ -193,9 +197,6 @@ public sealed class OptionRowViewModel : ViewModelBase
     /// <summary>非开关行才单独占一行显示标签。</summary>
     public bool ShowLabelRow => !IsSwitch;
 
-    /// <summary>说明文字的左缩进：开关行要和勾选框后的文字对齐，不顶到方框下面。</summary>
-    public System.Windows.Thickness DescriptionMargin => IsSwitch ? new(24, 2, 0, 0) : new(0, 2, 0, 0);
-
     /// <summary>
     /// 开关的勾选态（P6.15）：第一个 case 视为「开」。
     /// MAA 的 switch 固定是 <c>[Yes, No]</c> 两个 case，勾上 → 选 Yes，取消 → 选 No；
@@ -214,15 +215,6 @@ public sealed class OptionRowViewModel : ViewModelBase
             SelectedIndex = value ? 0 : RawChoices.Count > 1 ? 1 : -1;
         }
     }
-
-    public string TypeLabel => Definition.Type switch
-    {
-        "select" => "单选",
-        "switch" => "开关",
-        "checkbox" => "多选",
-        "input" => "输入",
-        _ => Definition.Type,
-    };
 
     public IReadOnlyList<OptionChoice> RawChoices => Definition.Choices;
 
@@ -271,6 +263,9 @@ public sealed class GlobalOptionSectionViewModel : ViewModelBase
     public string? Description { get; }
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+
+    /// <summary>分组标题后的问号提示（P6.17）。</summary>
+    public string? TooltipText => Description;
 
     public ObservableCollection<OptionRowViewModel> Rows { get; } = [];
 }
@@ -845,6 +840,14 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        // 删除确认（P6.17）：删任务会连带丢掉该实例的参数，误点一下无法撤销 ——
+        // 弹一次「确认删除」。回调由视图层注入（VM 不引用窗口类型）；没有界面时
+        // （单测 / 无头场景）不拦，保持原有「直接删」的行为。
+        if (ConfirmDelete is { } confirm && !confirm(vm))
+        {
+            return;
+        }
+
         string removedName = vm.DisplayName;
         group.RemoveById(id);
         Queue.Remove(vm);
@@ -921,6 +924,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// </para>
     /// </summary>
     public Func<string, string?>? RenamePrompt { get; set; }
+
+    /// <summary>
+    /// 删除确认（P6.17）：由视图层注入，参数是被删的队列项，返回 false 表示用户点了「否」。
+    /// 与 <see cref="RenamePrompt"/> 同理 —— VM 不引用窗口类型，无界面环境下保持直接删除。
+    /// </summary>
+    public Func<QueueItemViewModel, bool>? ConfirmDelete { get; set; }
 
     /// <summary>请求重命名（需求6）：弹对话框取名字，非空且确实变了才落盘 + 写日志。</summary>
     private void RequestRename(string id)

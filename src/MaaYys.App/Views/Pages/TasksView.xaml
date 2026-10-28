@@ -41,6 +41,30 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
+        <!-- 参数说明的问号徽标（P6.17）：MAA 的做法 —— 说明文字不占版面，
+             缩成标签后面的一个小问号，鼠标移上去才展开。说明动辄两行长
+             （「填写格式为正则,如 万刃|弥天 表示…」），摊在每行下面会把设置面板撑成一堵墙。
+             用 TextBlock 而不是 Button：不需要焦点、不参与 Tab 顺序，悬停就能出提示。
+             Padding + Transparent 背景是为了把命中区撑到 20×18 左右，
+             光一个「?」字符的命中区太小，鼠标很难停在上面。 -->
+        <Style x:Key="HelpBadge" TargetType="TextBlock">
+            <Setter Property="Text" Value="?" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="5,2,5,2" />
+            <Setter Property="Margin" Value="3,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Help" />
+            <Setter Property="ToolTip" Value="{Binding TooltipText}" />
+            <Setter Property="Visibility"
+                    Value="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+            <!-- 悬停 180ms 就出提示：默认 400ms 太迟钝，用户会以为没做这个功能 -->
+            <Setter Property="ToolTipService.InitialShowDelay" Value="180" />
+            <Setter Property="ToolTipService.ShowDuration" Value="30000" />
+        </Style>
+
         <!-- 内容区浮层（P6.10）：底色与整页完全一致（PanelBackgroundBrush），
              区块只靠 1 DIP 的常规描边圈出来，既没有色块差也没有阴影 ——
              一张纸上画三个框，而不是三张卡片摞在灰底上。
@@ -57,27 +81,33 @@
         <!-- 选项行模板（任务级与全局级共用）：select/switch/checkbox/input 四种渲染 -->
         <DataTemplate x:Key="OptionRowTemplate">
             <!-- P6.13：去掉行间发丝线（对齐参考图）—— 设置区一长串横线会读成表格，
-                 现在只用上下留白分组，和 MAA 的设置面板一致。 -->
+                 现在只用上下留白分组，和 MAA 的设置面板一致。
+                 P6.17：说明小字全部收进「?」徽标（见 HelpBadge），行高不再随说明长度浮动。 -->
             <Border Margin="{Binding IndentMargin}" Padding="0,7">
                 <StackPanel>
                     <!-- switch（P6.15，对齐参考图）：勾选框和标签同一行。
-                         原来是「任务名 + 开关小标签」一行、下面再挂一个「是/否」下拉框 ——
-                         只有两个取值的开关占一整行下拉，既费地方，也和其它多选项的勾选框
-                         长得不一样，用户得先读下拉框里写了什么才知道现在是开还是关。 -->
-                    <CheckBox Content="{Binding Label}" FontSize="12" FontWeight="SemiBold"
-                              IsChecked="{Binding SwitchChecked, Mode=TwoWay}"
-                              ToolTip="{Binding TooltipText}"
-                              Visibility="{Binding IsSwitch, Converter={StaticResource BoolToVisibility}}" />
+                         问号单独占一列，紧跟勾选框文字之后。 -->
+                    <Grid Visibility="{Binding IsSwitch, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Content="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                                  IsChecked="{Binding SwitchChecked, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}" HorizontalAlignment="Left" />
+                    </Grid>
 
                     <!-- select / checkbox / input：标签独立一行（类型小标签已去掉，
                          「单选 / 开关 / 多选 / 输入」是开发视角的分类，界面上看不看都一样） -->
-                    <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
-                               TextWrapping="Wrap" ToolTip="{Binding TooltipText}"
-                               Visibility="{Binding ShowLabelRow, Converter={StaticResource BoolToVisibility}}" />
-
-                    <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
-                               Margin="{Binding DescriptionMargin}"
-                               Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                    <Grid Visibility="{Binding ShowLabelRow, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}" HorizontalAlignment="Left" />
+                    </Grid>
 
                     <!-- select 下拉 -->
                     <Grid Margin="0,6,0,0" HorizontalAlignment="Left"
@@ -121,7 +151,7 @@
                                 <CheckBox Content="{Binding Label}" FontSize="12"
                                           Margin="0,0,16,6"
                                           IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                          ToolTip="{Binding TooltipText}" />
+                                          ToolTip="{Binding Description}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -136,15 +166,21 @@
                                         <ColumnDefinition Width="150" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                               FontSize="11" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBox Height="26" VerticalContentAlignment="Center"
-                                                 Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 ToolTip="{Binding TooltipText}" />
-                                        <TextBlock Text="{Binding Hint}" FontSize="10"
-                                                   Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                                    </StackPanel>
+                                    <!-- 标签 + 问号（P6.17）：原来标签下面还有一行灰字说明，
+                                         现在收进问号提示 -->
+                                    <Grid Grid.Column="0" VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                                   FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}"
+                                                   HorizontalAlignment="Left" />
+                                    </Grid>
+                                    <TextBox Grid.Column="1" Height="26" VerticalContentAlignment="Center"
+                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="{Binding TooltipText}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -356,8 +392,8 @@
                     <ItemsControl ItemsSource="{Binding OptionRows}"
                                   ItemTemplate="{StaticResource OptionRowTemplate}" />
 
-                    <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
-                               Text="{l10n:Loc TasksView.TextBlock16.Text}" />
+                    <!-- P6.17：底部那条「点任务行即可切换参数」的灰字提示已删除 ——
+                         设置面板里除了参数本身不该有别的小字，交互提示已挪到齿轮悬停。 -->
 
                     <!-- 需求3：这块「选项预览」直接摊开 pipeline_override 原始 JSON，
                          是给开发调参用的，普通用户看不懂也不需要 —— 已移除。
@@ -370,10 +406,16 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,4,0,10">
-                                    <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
-                                               Margin="0,0,0,4"
-                                               Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                                    <!-- 分组标题 + 问号（P6.17）：原来的灰字说明收进问号提示 -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}"
+                                                   HorizontalAlignment="Left" Margin="1,10,0,6" />
+                                    </Grid>
                                     <ItemsControl ItemsSource="{Binding Rows}"
                                                   ItemTemplate="{StaticResource OptionRowTemplate}" />
                                 </StackPanel>

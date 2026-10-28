@@ -80,6 +80,28 @@ public sealed class UiLayoutLocalizationTests
         Assert.Empty(offenders);
     }
 
+    /// <summary>
+    /// 参数说明只能用「?」徽标承载（P6.17）：interface.json 里的 description 有的长达两三行，
+    /// 摊在每一行下面会把设置面板撑成一堵字墙，也把同一屏能看到的参数挤少。
+    /// 静态扫描挡住「顺手把说明加回来」：选项行模板里不许再出现把 Description / Hint
+    /// 直接铺成正文的 TextBlock。
+    /// </summary>
+    [Fact]
+    public void TaskOptionRows_ShowDescriptionOnlyThroughHelpBadge()
+    {
+        string xaml = File.ReadAllText(Path.Combine(AppDir, "Views", "Pages", "TasksView.xaml"));
+
+        Match template = Regex.Match(
+            xaml,
+            @"<DataTemplate x:Key=""OptionRowTemplate"">(.*?)</DataTemplate>",
+            RegexOptions.Singleline);
+
+        Assert.True(template.Success, "TasksView.xaml 里找不到 OptionRowTemplate");
+        Assert.Contains("x:Key=\"HelpBadge\"", xaml);
+        Assert.DoesNotContain("{Binding Description}", template.Groups[1].Value);
+        Assert.DoesNotContain("{Binding Hint}", template.Groups[1].Value);
+    }
+
     private static string OneLine(string value)
     {
         string flat = Regex.Replace(value, @"\s+", " ");

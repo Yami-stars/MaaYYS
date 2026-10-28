@@ -19,7 +19,11 @@ public partial class TasksView : UserControl
         // P6.4 第三批：常规 / 高级两个二级页签之间切换时也走同一套淡入
         SubTabList.SelectionChanged += (_, _) => UiMotion.Enter(RightBody, fromX: -8);
 
-        DataContextChanged += (_, _) => AttachRenamePrompt();
+        DataContextChanged += (_, _) =>
+        {
+            AttachRenamePrompt();
+            AttachConfirmDelete();
+        };
     }
 
     /// <summary>
@@ -46,5 +50,20 @@ public partial class TasksView : UserControl
 
             return dialog.ShowDialog() == true ? dialog.Result : null;
         };
+    }
+
+    /// <summary>
+    /// 删除确认（P6.17）：删任务前弹 MAA 那套「确认删除」，删掉的是一条带参数的队列项，
+    /// 误点无法撤销 —— 所以要挡一下。同样由视图层提供，Owner 绑当前窗口。
+    /// </summary>
+    private void AttachConfirmDelete()
+    {
+        if (DataContext is not TasksViewModel vm || vm.ConfirmDelete is not null)
+        {
+            return;
+        }
+
+        vm.ConfirmDelete = item => ConfirmDialog.ConfirmDelete(
+            Window.GetWindow(this), item.Index + 1, item.DisplayName, item.Name);
     }
 }

@@ -1,0 +1,42 @@
+using System.Windows;
+using MaaYys.Engine.Localization;
+
+namespace MaaYys.App.Views.Dialogs;
+
+/// <summary>
+/// 通用确认框（P6.17）：<see cref="MessageBox"/> 的替身，样式跟随主题。
+/// </summary>
+public partial class ConfirmDialog : Window
+{
+    public ConfirmDialog(string title, string message)
+    {
+        InitializeComponent();
+
+        // 标题栏是 DWM 画的，不跟着主题走的话暗色下就是「白标题栏 + 黑内容」（P6.17）
+        Themes.WindowThemeHelper.Attach(this);
+
+        Title = title;
+        MessageText.Text = message;
+        YesButton.Content = Strings.T("ConfirmDialog.Yes");
+        NoButton.Content = Strings.T("ConfirmDialog.No");
+    }
+
+    /// <summary>「确认删除」这种删除确认框。</summary>
+    public static bool ConfirmDelete(Window? owner, int index, string displayName, string taskName)
+    {
+        var dialog = new ConfirmDialog(
+            Strings.T("DeleteDialog.Title"),
+            string.Format(Strings.T("DeleteDialog.Message"), index, displayName, taskName));
+
+        if (owner is not null && !ReferenceEquals(owner, dialog))
+        {
+            dialog.Owner = owner;
+        }
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private void Yes_Click(object sender, RoutedEventArgs e) => DialogResult = true;
+
+    private void No_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+}
