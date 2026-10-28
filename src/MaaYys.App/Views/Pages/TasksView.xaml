@@ -42,12 +42,15 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
-        <!-- 内容区浮层（需求7/8）：一档极淡的描边 + 与整页几乎同色的底。
-             区块之间的「割裂感」来自色块和阴影，这里两样都不给 —— 只留一条发丝线告诉用户
-             「这块是一体的」，视线不会被三道深浅不同的边框切断。 -->
+        <!-- 内容区浮层（P6.10）：底色与整页完全一致（PanelBackgroundBrush），
+             区块只靠 1 DIP 的常规描边圈出来，既没有色块差也没有阴影 ——
+             一张纸上画三个框，而不是三张卡片摞在灰底上。
+             描边用 BorderBrush（#D0D0D0 / 暗色 #3A3A44）而不是更淡的 SurfaceBorderBrush：
+             底色统一后发丝线在白底上几乎看不见，卡片就「消失」了；这一档刚好把框画清楚，
+             又不会像表格。 -->
         <Style x:Key="ContentSurface" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
         </Style>

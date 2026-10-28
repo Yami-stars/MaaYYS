@@ -11,7 +11,7 @@
         Height="780" Width="1320"
         MinWidth="1040" MinHeight="640"
         WindowStyle="None"
-        Background="{DynamicResource WindowBackgroundBrush}"
+        Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">
 
     <!--
