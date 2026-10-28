@@ -164,17 +164,16 @@
                 <Button Grid.Column="4" Style="{StaticResource GearButton}"
                         VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,4,0"
                         PreviewMouseRightButtonDown="Gear_PreviewRightDown"
+                        ToolTipOpening="Gear_ToolTipOpening"
                         Command="{Binding DataContext.EditItemCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                         CommandParameter="{Binding}">
                     <Button.ToolTip>
-                        <!-- 齿轮提示（需求2）：不再画鼠标图标 —— 小尺寸矢量鼠标在提示框里
-                             只能看出一团深色块，反而不如直接写字清楚。
-                             第一行左键、第二行右键，与「点哪颗键」一一对应。 -->
-                        <StackPanel>
-                            <TextBlock Text="{l10n:Loc TaskQueueView.GearTip.LeftClick}" FontSize="12" />
-                            <TextBlock Text="{l10n:Loc TaskQueueView.GearTip.RightClick}" FontSize="12"
-                                       Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="430" />
-                        </StackPanel>
+                        <!-- 齿轮提示（P6.9）：四行 —— 左键 / 任务设置 / 右键 / 单次运行…删除，键名加粗。
+                             内容不写在这里：这是 DataTemplate 里的内联元素，模板内的 {l10n:Loc}
+                             只在模板实例化那一刻取一次值，界面切成英文后它仍然留着中文（实测如此）。
+                             改为 ToolTipOpening 时按当前语言现搭（见 TaskQueueView.xaml.cs），
+                             运行中切语言也跟得上。 -->
+                        <ToolTip />
                     </Button.ToolTip>
                     <Path Data="{x:Static themes:AppIcons.Gear}" Width="14" Height="14" Stretch="Uniform"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -241,7 +240,9 @@
         <!-- ⊕ 弹出菜单里的任务项 -->
         <Style x:Key="CatalogItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
-            <Setter Property="Padding" Value="12,6" />
+            <!-- 行高从 12,6 收到 12,5：去掉英文分组那一行后每条只剩一行字，
+                 上下再各留 6 DIP 会在条目之间攒出半行空白，同高度里少看三四条任务。 -->
+            <Setter Property="Padding" Value="12,5" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -348,7 +349,7 @@
             <Border Background="{DynamicResource PanelBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                     CornerRadius="8" Padding="4" Margin="0,0,0,6"
-                    MinWidth="200" MaxWidth="280">
+                    MinWidth="220" MaxWidth="320">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35" />
                 </Border.Effect>
@@ -367,11 +368,11 @@
                              SelectionChanged="CatalogList_SelectionChanged">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" />
-                                    <TextBlock Text="{Binding GroupText}" FontSize="10"
-                                               Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                                </StackPanel>
+                                <!-- 需求3（P6.9）：只显示任务名。原来下面还有一行 daily / promotion /
+                                     standalone —— resource 里的英文分组标识，中文界面里既不认字也不成分类。
+                                     名字长了就折行，不截断：「活动爬塔-云华依言歌-神威破暗」这种长名
+                                     截成「活动爬塔-云华依言歌-…」等于没名字。 -->
+                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" TextWrapping="Wrap" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

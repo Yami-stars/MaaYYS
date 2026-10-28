@@ -129,6 +129,12 @@ public partial class App : Application
             ThemeManager.Apply(MaaYys.App.Themes.ThemeKind.Light);
         }
 
+        // 调试：--dark 强制暗色（配置里存的是浅色时，验收机器没法只靠 --light 反着验）
+        if (e.Args.Contains("--dark"))
+        {
+            ThemeManager.Apply(ThemeKind.Dark);
+        }
+
         // 调试：--lang en-US 强制用英文截图。语言默认来自配置（没配过就按系统语言猜），
         // 而验收机器的系统语言未必是想验的那门，所以给一个强开关。
         if (ReadOption(e.Args, "--lang") is { } forcedLanguage)

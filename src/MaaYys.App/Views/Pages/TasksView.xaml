@@ -5,12 +5,16 @@
              xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
              xmlns:vm="clr-namespace:MaaYys.App.ViewModels"
              xmlns:services="clr-namespace:MaaYys.App.Services"
-             Background="Transparent">
+             Background="{DynamicResource PanelBackgroundBrush}">
     <!--
         一键长草（P6.2 改版）：对齐 MAA 的主界面，三栏布局。
         左：任务卡（勾选 + 齿轮 + ⊕/全选/清空）→ 完成后动作 → Link Start!
         中：常规设置 / 高级设置（上半）+ 游戏信息区（下半，可滚动）
         右：运行日志列表（只显示任务流程，排除文件路径等内部细节）
+
+        P6.9 需求2：整页底色统一成「面板色」（与原实现改成透明不同）——
+        多实例 / 小工具 / 设置 这些页一直都是白底，只有这一页把窗口底色 #F3F3F3
+        从卡片缝里露出来，翻页时能看到整块背景忽白忽灰。
     -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -50,8 +54,10 @@
 
         <!-- 选项行模板（任务级与全局级共用）：select/switch/checkbox/input 四种渲染 -->
         <DataTemplate x:Key="OptionRowTemplate">
+            <!-- 行间分隔线用 SurfaceBorderBrush（#E6E6EA）而不是 BorderBrush（#D0D0D0）：
+                 设置区现在铺在白色浮层上，深一档的线会把每一行都框成表格，压过卡片本身的发丝边。 -->
             <Border Margin="{Binding IndentMargin}" Padding="0,6"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
                 <StackPanel>
                     <WrapPanel>
                         <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
@@ -306,15 +312,19 @@
         </Grid>
 
         <!-- ================= 中：常规/高级设置（上） + 游戏信息区（下，可滚动） ================= -->
-        <Grid Grid.Column="1" Margin="0,0,14,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="252" />
-            </Grid.RowDefinitions>
+        <!-- 需求2（P6.9）：中部也做成和左右两栏同款的浮层。
+             原实现这块是「透明」的 —— 设置区直接铺在窗口底色 #F3F3F3 上，两边是白卡片，
+             中间凹成一块灰，滚动条又浮在灰底上，整页看起来像少了张卡。
+             现在三栏同底同边，内部只用发丝线分区。 -->
+        <Border Grid.Column="1" Style="{StaticResource ContentSurface}" Margin="0,0,14,0" Padding="0,6,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="252" />
+                </Grid.RowDefinitions>
 
-            <!-- 常规 / 高级（实例/配置组选择已移至「多实例」页，本页默认使用当前实例） -->
-            <Border Grid.Row="0" Background="Transparent">
-                <Grid>
+                <!-- 常规 / 高级（实例/配置组选择已移至「多实例」页，本页默认使用当前实例） -->
+                <Grid Grid.Row="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -323,7 +333,7 @@
                     <ListBox x:Name="SubTabList" Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
                              SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
                              ItemContainerStyle="{StaticResource SubTabItemStyle}"
-                             Background="Transparent" BorderThickness="0" Margin="12,2,0,8"
+                             Background="Transparent" BorderThickness="0" Margin="16,2,2,8"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -333,7 +343,7 @@
                     </ListBox>
 
                     <!-- 常规设置：当前选中任务的参数 -->
-                    <ScrollViewer Grid.Row="1" Padding="18,4,18,12" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="1" Padding="18,4,10,12" VerticalScrollBarVisibility="Auto">
                         <Grid x:Name="RightBody">
                             <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
                                 <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
@@ -403,25 +413,27 @@
                         </Grid>
                     </ScrollViewer>
                 </Grid>
-            </Border>
 
-            <!-- 游戏信息区（需求3）：中间下半，可上下滑动（无边框、无卡片，融入整页底色） -->
-            <Border Grid.Row="1" Margin="0,10,0,0" Background="Transparent">
-                <Grid Margin="14,6,6,10">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
-                               Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
-                    <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
-                        <ItemsControl ItemsSource="{Binding GameInfoCards}"
-                                      ItemTemplate="{StaticResource GameInfoCardTemplate}" />
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-        </Grid>
+                <!-- 游戏信息区（需求3/P6.9）：同一张卡片的下半部分，用一条发丝线分区，
+                     不再单独浮一块（原来它和设置区各占一半高度，两块底不同色）。 -->
+                <Border Grid.Row="1"
+                        BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
+                    <Grid Margin="14,10,6,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                        <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
+                            <ItemsControl ItemsSource="{Binding GameInfoCards}"
+                                          ItemTemplate="{StaticResource GameInfoCardTemplate}" />
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
         <Border Grid.Column="2" Style="{StaticResource ContentSurface}">

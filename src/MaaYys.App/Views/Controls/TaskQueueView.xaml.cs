@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.App.ViewModels;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views.Controls;
 
@@ -294,7 +295,46 @@ public partial class TaskQueueView : UserControl
         CatalogPopup.IsOpen = false;
     }
 
-    // ---- 重命名提交 ----
+    // ---- 齿轮提示 ----
+
+    /// <summary>
+    /// 齿轮悬停提示（需求2/P6.9）：四行 —— 左键 / 任务设置 / 右键 / 单次运行…删除，键名加粗。
+    /// <para>
+    /// 内容在弹出前按**当前语言**现搭。写死在 DataTemplate 里是不行的：模板内的
+    /// <c>{l10n:Loc}</c> 只在模板实例化那一刻取一次值，界面切成英文后提示框仍然留着中文
+    /// （实测 en-US 下就是这样）。按语言缓存一次，语言没变就不重建。
+    /// </para>
+    /// </summary>
+    private void Gear_ToolTipOpening(object sender, ToolTipEventArgs e)
+    {
+        if (sender is not Button { ToolTip: ToolTip tip } || Equals(tip.Tag, Strings.Language))
+        {
+            return;
+        }
+
+        tip.Tag = Strings.Language;
+        tip.Content = BuildGearTipContent();
+    }
+
+    private static StackPanel BuildGearTipContent()
+    {
+        StackPanel panel = new();
+        panel.Children.Add(GearTipLine(Strings.T("TaskQueueView.RowTip.Left"), bold: true, new Thickness(0)));
+        panel.Children.Add(GearTipLine(Strings.T("TaskQueueView.RowTip.LeftDetail"), bold: false, new Thickness(0, 2, 0, 0)));
+        panel.Children.Add(GearTipLine(Strings.T("TaskQueueView.RowTip.Right"), bold: true, new Thickness(0, 8, 0, 0)));
+        panel.Children.Add(GearTipLine(Strings.T("TaskQueueView.RowTip.RightDetail"), bold: false, new Thickness(0, 2, 0, 0)));
+        return panel;
+    }
+
+    private static TextBlock GearTipLine(string text, bool bold, Thickness margin) => new()
+    {
+        Text = text,
+        FontSize = 12,
+        FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+        TextWrapping = TextWrapping.Wrap,
+        MaxWidth = 430,
+        Margin = margin,
+    };
 
     /// <summary>
     /// 右键齿轮：与左键一样直接打开该任务的设置面板（需求5：设定只从齿轮进，

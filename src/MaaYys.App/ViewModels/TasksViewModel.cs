@@ -18,18 +18,15 @@ namespace MaaYys.App.ViewModels;
 /// <summary>可用任务目录项（「添加任务」下拉用）。</summary>
 public sealed class TaskCatalogItem
 {
-    public TaskCatalogItem(string name, string displayName, IReadOnlyList<string>? group)
+    public TaskCatalogItem(string name, string displayName)
     {
         Name = name;
         DisplayName = displayName;
-        GroupText = group is { Count: > 0 } ? string.Join(" / ", group) : "未分组";
     }
 
     public string Name { get; }
 
     public string DisplayName { get; }
-
-    public string GroupText { get; }
 }
 
 /// <summary>中间信息区的一张卡片（需求3）：游戏版本 / 活动剩余时间等。先填测试数据。</summary>
@@ -629,7 +626,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         foreach (TaskConfig task in config.MergedTasks)
         {
-            AvailableTasks.Add(new TaskCatalogItem(task.Name, task.DisplayName, task.Group));
+            // 需求3（P6.9）：目录只留任务名 —— resource 里的分组名（daily / promotion / standalone）
+            // 是给开发者看的英文标识，混在中文界面里既看不懂也不像个分类。
+            AvailableTasks.Add(new TaskCatalogItem(task.Name, task.DisplayName));
         }
     }
 
@@ -725,6 +724,11 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         Queue.Add(vm);
         RefreshInstanceCounts(group);
         SaveGroup(group);
+
+        // 需求3（P6.9）：添加也要在右侧「运行日志」留痕 —— 复制 / 删除 / 重命名都写了，
+        // 唯独添加静默，用户点完 ⊕ 再看日志会以为「什么都没发生」。
+        _workspace?.Log.Info("Queue", string.Format(Strings.T("Queue.Log.Added"), vm.DisplayName), "queue");
+
         SelectedQueueItem = vm;
         RaiseCommandStates();
     }
