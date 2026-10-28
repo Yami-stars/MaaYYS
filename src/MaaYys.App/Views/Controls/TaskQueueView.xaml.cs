@@ -22,6 +22,8 @@ public partial class TaskQueueView : UserControl
     private string? _draggedId;
     private Point _dragStartPoint;
     private TasksViewModel? _viewModel;
+    /// <summary>齿轮右击标记：齿轮右击应只开设置面板，由 ContextMenuOpening 据此取消整行动作菜单。</summary>
+    private bool _gearRightClicked;
 
     public TaskQueueView()
     {
@@ -293,6 +295,38 @@ public partial class TaskQueueView : UserControl
     }
 
     // ---- 重命名提交 ----
+
+    /// <summary>
+    /// 右键齿轮：与左键一样直接打开该任务的设置面板（需求5：设定只从齿轮进，
+    /// 点任务所在的行只做高亮，不再顺手弹设置）。并记下标记，交给 ListBoxItem 的
+    /// ContextMenuOpening 据此取消整行动作菜单（ContextMenuService 即便事件被标记已处理
+    /// 仍会弹菜单，只能在这里拦截）。
+    /// </summary>
+    private void Gear_PreviewRightDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: QueueItemViewModel item }
+            && DataContext is TasksViewModel tasks)
+        {
+            _gearRightClicked = true;
+            // 保险：若 ContextMenuOpening 因故未触发，300ms 后复位，避免标志卡住后续行右击
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _gearRightClicked = false);
+            tasks.EditItemCommand.Execute(item);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// 整行右键菜单即将打开时：若本次右键来自齿轮，则取消菜单（齿轮右击只开设置面板）。
+    /// 行主体右击时 <see cref="_gearRightClicked"/> 为 false，菜单正常弹出。
+    /// </summary>
+    public void QueueItem_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (_gearRightClicked)
+        {
+            _gearRightClicked = false;
+            e.Handled = true;
+        }
+    }
 
     private void AliasBox_LostFocus(object sender, RoutedEventArgs e)
     {

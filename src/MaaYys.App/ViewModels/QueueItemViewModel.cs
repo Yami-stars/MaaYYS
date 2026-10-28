@@ -19,6 +19,8 @@ public sealed class QueueItemViewModel : ViewModelBase
     private readonly Action<string> _moveUp;
     private readonly Action<string> _moveDown;
     private readonly Action<string> _runFromHere;
+    private readonly Action<string> _duplicate;
+    private readonly Action<string> _runOnce;
     private readonly Action<string, string> _rename;
     private readonly Action<bool> _enabledChanged;
 
@@ -36,6 +38,8 @@ public sealed class QueueItemViewModel : ViewModelBase
         Action<string> moveUp,
         Action<string> moveDown,
         Action<string> runFromHere,
+        Action<string> duplicate,
+        Action<string> runOnce,
         Action<string, string> rename,
         Action<bool> enabledChanged)
     {
@@ -46,6 +50,8 @@ public sealed class QueueItemViewModel : ViewModelBase
         _moveUp = moveUp;
         _moveDown = moveDown;
         _runFromHere = runFromHere;
+        _duplicate = duplicate;
+        _runOnce = runOnce;
         _rename = rename;
         _enabledChanged = enabledChanged;
 
@@ -53,6 +59,8 @@ public sealed class QueueItemViewModel : ViewModelBase
         MoveUpCommand = new RelayCommand(_ => _moveUp(Id), _ => CanMoveUp);
         MoveDownCommand = new RelayCommand(_ => _moveDown(Id), _ => CanMoveDown);
         RunFromHereCommand = new RelayCommand(_ => _runFromHere(Id));
+        DuplicateCommand = new RelayCommand(_ => _duplicate(Id));
+        RunOnceCommand = new RelayCommand(_ => _runOnce(Id));
         BeginEditCommand = new RelayCommand(_ => IsEditing = true);
         CommitEditCommand = new RelayCommand(_ =>
         {
@@ -128,6 +136,8 @@ public sealed class QueueItemViewModel : ViewModelBase
     public ICommand MoveUpCommand { get; }
     public ICommand MoveDownCommand { get; }
     public ICommand RunFromHereCommand { get; }
+    public ICommand DuplicateCommand { get; }
+    public ICommand RunOnceCommand { get; }
     public ICommand BeginEditCommand { get; }
     public ICommand CommitEditCommand { get; }
 

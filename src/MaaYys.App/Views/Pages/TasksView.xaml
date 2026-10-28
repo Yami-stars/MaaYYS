@@ -7,9 +7,10 @@
              xmlns:services="clr-namespace:MaaYys.App.Services"
              Background="Transparent">
     <!--
-        一键长草（P6.2 改版）：对齐 MAA 的主界面。
+        一键长草（P6.2 改版）：对齐 MAA 的主界面，三栏布局。
         左：任务卡（勾选 + 齿轮 + ⊕/全选/清空）→ 完成后动作 → Link Start!
-        右：多任务共用（实例 / 配置组）+ 常规设置 / 高级设置
+        中：常规设置 / 高级设置（上半）+ 游戏信息区（下半，可滚动）
+        右：运行日志列表（只显示任务流程，排除文件路径等内部细节）
     -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -156,11 +157,67 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- 信息区卡片（需求3）：标题 + 主值 + 副说明，紧急卡片右上角红点 -->
+        <DataTemplate x:Key="GameInfoCardTemplate">
+            <Border Margin="0,0,0,10" Padding="12,10" CornerRadius="8"
+                    Background="{DynamicResource NavBackgroundBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding Title}" FontSize="11"
+                                   Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                        <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Margin="0,3,0,0"
+                                   Foreground="{DynamicResource ForegroundSecondaryBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" VerticalAlignment="Top"
+                            Margin="8,2,0,0" Background="{DynamicResource StatusDangerBrush}"
+                            Visibility="{Binding IsUrgent, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- 运行日志行（需求2）：左侧时间 + 右侧消息；警告/错误着色 -->
+        <DataTemplate x:Key="TaskLogRowTemplate">
+            <Grid Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="11"
+                           FontFamily="Consolas, Microsoft YaHei UI"
+                           Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                           Margin="0,0,10,0" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"
+                           VerticalAlignment="Top">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="286" />
+            <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -233,115 +290,157 @@
             </Grid>
         </Grid>
 
-        <!-- ================= 右：多任务共用 + 常规 / 高级 ================= -->
-        <Border Grid.Column="1" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
+        <!-- ================= 中：常规/高级设置（上） + 游戏信息区（下，可滚动） ================= -->
+        <Grid Grid.Column="1" Margin="0,0,14,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="230" />
+            </Grid.RowDefinitions>
+
+            <!-- 常规 / 高级（实例/配置组选择已移至「多实例」页，本页默认使用当前实例） -->
+            <Border Grid.Row="0" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <ListBox x:Name="SubTabList" Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
+                             SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource SubTabItemStyle}"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+
+                    <!-- 常规设置：当前选中任务的参数 -->
+                    <ScrollViewer Grid.Row="1" Padding="18,4,18,12" VerticalScrollBarVisibility="Auto">
+                        <Grid x:Name="RightBody">
+                            <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
+                                <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
+                                <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
+                                        Background="{DynamicResource StatusWarningBrush}" Opacity="0.16"
+                                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock22.Text}"
+                                               FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                                </Border>
+
+                                <Grid Margin="0,4,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <!-- 左列吃掉剩余宽度并允许折行：英文说明比中文长，
+                                         不给列的话文字会跑到右侧按钮下面被压住。 -->
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
+                                         而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
+                                    <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                                               VerticalAlignment="Center">
+                                        <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
+                                                FontSize="11" Command="{Binding ResetTaskCommand}" />
+                                        <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
+                                                FontSize="11" Command="{Binding ResetAllCommand}" />
+                                    </WrapPanel>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding OptionRows}"
+                                              ItemTemplate="{StaticResource OptionRowTemplate}" />
+
+                                <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
+                                           Text="{l10n:Loc TasksView.TextBlock16.Text}" />
+
+                                <!-- 选项预览（P6.5 对标 MXU showOptionPreview）：编辑即实时反映 -->
+                                <TextBlock Text="{l10n:Loc TasksView.TextBlock20.Text}"
+                                           Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                                <TextBlock Text="{l10n:Loc TasksView.TextBlock21.Text}" Style="{StaticResource HintText}"
+                                           Margin="0,0,0,4" />
+                                <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
+                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
+                                         Height="180" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         Background="{DynamicResource NavBackgroundBrush}"
+                                         Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                         BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
+                            </StackPanel>
+
+                            <!-- 高级设置：全局选项 + 编译预览 -->
+                            <StackPanel Visibility="{Binding IsAdvancedTab, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl ItemsSource="{Binding GlobalSections}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4,0,10">
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
+                                                           Margin="0,0,0,4"
+                                                           Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                                                <ItemsControl ItemsSource="{Binding Rows}"
+                                                              ItemTemplate="{StaticResource OptionRowTemplate}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{l10n:Loc TasksView.TextBlock19.Text}"
+                                           Style="{StaticResource SectionTitle}" />
+                                <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
+                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
+                                         Height="220" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         Background="{DynamicResource NavBackgroundBrush}"
+                                         Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                         BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- 游戏信息区（需求3）：中间下半，可上下滑动 -->
+            <Border Grid.Row="1" Margin="0,14,0,0" CornerRadius="10"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Grid Margin="14,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,8" />
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding GameInfoCards}"
+                                      ItemTemplate="{StaticResource GameInfoCardTemplate}" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
+        <Border Grid.Column="2" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-            <Grid>
+            <Grid Margin="14,10">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-
-                <!-- 常规 / 高级（实例/配置组选择已移至「多实例」页，本页默认使用当前实例） -->
-                <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <ListBox x:Name="SubTabList" Grid.Row="0" ItemsSource="{x:Static vm:TasksViewModel.SubTabs}"
-                                 SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
-                                 ItemContainerStyle="{StaticResource SubTabItemStyle}"
-                                 Background="Transparent" BorderThickness="0"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
-
-                        <!-- 常规设置：当前选中任务的参数 -->
-                        <ScrollViewer Grid.Row="1" Padding="18,4,18,12" VerticalScrollBarVisibility="Auto">
-                            <Grid x:Name="RightBody">
-                                <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
-                                    <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
-                                    <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
-                                            Background="{DynamicResource StatusWarningBrush}" Opacity="0.16"
-                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                                        <TextBlock Text="{l10n:Loc TasksView.TextBlock22.Text}"
-                                                   FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                                    </Border>
-
-                                    <Grid Margin="0,4,0,2">
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
-                                                       Margin="0,2,0,0" />
-                                        </StackPanel>
-                                        <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
-                                             而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
-                                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                                   VerticalAlignment="Center">
-                                            <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
-                                                    FontSize="11" Command="{Binding ResetTaskCommand}" />
-                                            <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
-                                                    FontSize="11" Command="{Binding ResetAllCommand}" />
-                                        </WrapPanel>
-                                    </Grid>
-
-                                    <ItemsControl ItemsSource="{Binding OptionRows}"
-                                                  ItemTemplate="{StaticResource OptionRowTemplate}" />
-
-                                    <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
-                                               Text="{l10n:Loc TasksView.TextBlock16.Text}" />
-
-                                    <!-- 选项预览（P6.5 对标 MXU showOptionPreview）：编辑即实时反映 -->
-                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock20.Text}"
-                                               Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
-                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock21.Text}" Style="{StaticResource HintText}"
-                                               Margin="0,0,0,4" />
-                                    <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
-                                             FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
-                                             Height="180" AcceptsReturn="True" TextWrapping="NoWrap"
-                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                             Background="{DynamicResource NavBackgroundBrush}"
-                                             Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                                             BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
-                                </StackPanel>
-
-                                <!-- 高级设置：全局选项 + 编译预览 -->
-                                <StackPanel Visibility="{Binding IsAdvancedTab, Converter={StaticResource BoolToVisibility}}">
-                                    <ItemsControl ItemsSource="{Binding GlobalSections}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Margin="0,4,0,10">
-                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
-                                                    <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
-                                                               Margin="0,0,0,4"
-                                                               Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
-                                                    <ItemsControl ItemsSource="{Binding Rows}"
-                                                                  ItemTemplate="{StaticResource OptionRowTemplate}" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <TextBlock Text="{l10n:Loc TasksView.TextBlock19.Text}"
-                                               Style="{StaticResource SectionTitle}" />
-                                    <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
-                                             FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
-                                             Height="220" AcceptsReturn="True" TextWrapping="NoWrap"
-                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                             Background="{DynamicResource NavBackgroundBrush}"
-                                             Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                                             BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
-                                </StackPanel>
-                            </Grid>
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,8" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                              services:AutoScrollToEnd.Source="{Binding TaskLog}">
+                    <ItemsControl ItemsSource="{Binding TaskLog.Rows}"
+                                  ItemTemplate="{StaticResource TaskLogRowTemplate}" />
+                </ScrollViewer>
             </Grid>
         </Border>
     </Grid>

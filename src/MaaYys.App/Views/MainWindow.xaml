@@ -77,6 +77,22 @@
         </Style>
     </Window.Resources>
 
+    <Window.Triggers>
+        <!-- 需求1：炫彩文字缓缓流动（平移渐变的两端，颜色停靠点跟着走） -->
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                    <PointAnimation Storyboard.TargetName="UpdateBanner"
+                                    Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.StartPoint)"
+                                    From="0,0" To="1,0" Duration="0:0:5" />
+                    <PointAnimation Storyboard.TargetName="UpdateBanner"
+                                    Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.EndPoint)"
+                                    From="1,1" To="2,1" Duration="0:0:5" />
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </Window.Triggers>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -90,11 +106,43 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
+                <!-- 品牌区（需求1）：检测到新资源/新版本时，程序名前面先亮一条炫彩渐变提示 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="20,0,14,0">
+                    <Button Command="{Binding OpenUpdateCommand}"
+                            Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="{l10n:Loc MainWindow.UpdateBanner.ToolTip}"
+                            Cursor="Hand" Focusable="False" Background="Transparent"
+                            BorderThickness="0" Padding="0" Margin="0,0,14,0">
+                        <TextBlock x:Name="UpdateBanner" Text="{Binding UpdateBannerText}"
+                                   FontSize="14" FontWeight="Bold" VerticalAlignment="Center">
+                            <TextBlock.Foreground>
+                                <!-- 炫彩渐变：多色停靠点 + 平移 StartPoint/EndPoint 做出流动感（见 Window.Triggers） -->
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1" SpreadMethod="Reflect">
+                                    <GradientStop Color="#FF2E63" Offset="0.00" />
+                                    <GradientStop Color="#FF9F1C" Offset="0.22" />
+                                    <GradientStop Color="#2EC4B6" Offset="0.44" />
+                                    <GradientStop Color="#3A86FF" Offset="0.66" />
+                                    <GradientStop Color="#9D4EDD" Offset="0.86" />
+                                    <GradientStop Color="#FF2E63" Offset="1.00" />
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#7C4DFF" BlurRadius="8" ShadowDepth="0" Opacity="0.35" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </Button>
+                    <TextBlock Text="MaaYys" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center"
+                               TextWrapping="NoWrap"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                </StackPanel>
+
                 <!-- 页签与下划线指示条叠在同一格里：指示条是共享的一块，切页签时滑过去 -->
-                <Grid Grid.Column="0">
+                <Grid Grid.Column="1">
                     <ListBox x:Name="TopTabs" services:GuideAnchor.Id="TopTabs"
                              ItemsSource="{Binding NavigationItems}"
                              SelectedItem="{Binding SelectedItem, Mode=TwoWay}"

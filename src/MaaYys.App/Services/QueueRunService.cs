@@ -93,6 +93,43 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     public async Task<ExecutionSummary> RunAsync(TaskConfiguration group, int startIndex = 0)
     {
         ArgumentNullException.ThrowIfNull(group);
+        EnsureRunnable();
+
+        List<ExecutionItem> items = BuildItems(group);
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationException("队列为空：先添加任务");
+        }
+
+        if (!items.Any(i => i.Enabled))
+        {
+            throw new InvalidOperationException("队列里没有启用的任务");
+        }
+
+        return await ExecuteAsync(items, startIndex, group.Name);
+    }
+
+    /// <summary>
+    /// 只跑给定的一批执行项（「单次运行」用：外部从配置组挑出单个任务后传入）。
+    /// 与 <see cref="RunAsync(TaskConfiguration,int)"/> 走完全相同的运行期包装
+    /// （引擎检查 / 防休眠 / 前置脚本 / 通知定时器 / 汇总 / 完成后动作）。
+    /// </summary>
+    public async Task<ExecutionSummary> RunItemsAsync(IReadOnlyList<ExecutionItem> items)
+       {
+        ArgumentNullException.ThrowIfNull(items);
+        EnsureRunnable();
+
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationException("队列为空：先添加任务");
+        }
+
+        return await ExecuteAsync([.. items], 0, "单次运行");
+    }
+
+    /// <summary>运行前置检查：未释放、未忙、当前实例已连且引擎就绪。</summary>
+    private void EnsureRunnable()
+    {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (IsBusy)
@@ -110,19 +147,12 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         {
             throw new InvalidOperationException("引擎未就绪：请先连接设备并完成资源加载");
         }
+    }
 
-        List<ExecutionItem> items = BuildItems(group);
-        if (items.Count == 0)
-        {
-            throw new InvalidOperationException("队列为空：先添加任务");
-        }
-
-        if (!items.Any(i => i.Enabled))
-        {
-            throw new InvalidOperationException("队列里没有启用的任务");
-        }
-
-        QueueExecutor executor = EnsureExecutor(engine);
+    /// <summary>运行期包装：准备执行器 → 通知定时器 → 防休眠 → 前置脚本 → 执行 → 汇总 / 收尾。</summary>
+    private async Task<ExecutionSummary> ExecuteAsync(List<ExecutionItem> items, int startIndex, string groupName)
+    {
+        QueueExecutor executor = EnsureExecutor(_workspace.Current!.Engine!);
         _starting = true;
         OnPropertyChanged(nameof(IsBusy));
 
@@ -148,7 +178,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         _workspace.Log.Write(
             LogLevel.Info,
             "Runner",
-            $"开始执行配置组「{group.Name}」：{items.Count(i => i.Enabled)} 项启用 / 共 {items.Count} 项"
+            $"开始执行{groupName}：{items.Count(i => i.Enabled)} 项启用 / 共 {items.Count} 项"
                 + (startIndex > 0 ? $"，从第 {startIndex + 1} 项开始" : string.Empty),
             "queue");
 
@@ -168,7 +198,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         }
 
         _ = task.ContinueWith(
-            t => LogSummary(group, t),
+            t => LogSummary(groupName, t),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
@@ -184,7 +214,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             TaskScheduler.Default);
 
         _ = task.ContinueWith(
-            t => FinishRun(run, group, t),
+            t => FinishRun(run, groupName, t),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
@@ -257,7 +287,9 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         switch (e.Status)
         {
             case TaskRunStatus.Running:
-                _workspace.Log.Debug("Runner", $"开始执行：{name}", "queue");
+                // Info 而不是 Debug：这是用户最关心的「现在在跑哪个任务」，
+                // 一键长草页右侧的运行日志只收 Info 及以上，降到 Debug 就看不见了。
+                _workspace.Log.Info("Runner", $"开始执行：{name}", "queue");
                 break;
             case TaskRunStatus.Done:
                 _workspace.Log.Info("Runner", $"完成：{name}{duration}", "queue");
@@ -281,7 +313,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     }
 
     /// <summary>整轮汇总（成功/失败/跳过 + 结束原因）。</summary>
-    private void LogSummary(TaskConfiguration group, Task<ExecutionSummary> task)
+    private void LogSummary(string groupName, Task<ExecutionSummary> task)
     {
         try
         {
@@ -290,13 +322,13 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             _workspace.Log.Write(
                 level,
                 "Runner",
-                $"配置组「{group.Name}」结束：{summary.Outcome} · 成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}"
+                $"{groupName}结束：{summary.Outcome} · 成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}"
                     + (string.IsNullOrWhiteSpace(summary.Message) ? string.Empty : $" · {summary.Message}"),
                 "queue");
         }
         catch (AggregateException ex)
         {
-            _workspace.Log.Error("Runner", $"配置组「{group.Name}」执行异常：{ex.InnerException?.Message ?? ex.Message}", "queue");
+            _workspace.Log.Error("Runner", $"{groupName}执行异常：{ex.InnerException?.Message ?? ex.Message}", "queue");
         }
     }
 
@@ -332,7 +364,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     }
 
     /// <summary>跑完一轮后的收尾：停通知定时器 → 后置脚本 → 释放防休眠 → 通知 → 完成后动作。</summary>
-    private void FinishRun(RunSettings run, TaskConfiguration group, Task<ExecutionSummary> task)
+    private void FinishRun(RunSettings run, string groupName, Task<ExecutionSummary> task)
     {
         StopNotifyTimer();
 
@@ -364,7 +396,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         }
 
         // P6.3：按结果发通知（应用内 Toast + 外部 Webhook），失败只记日志不阻断
-        NotifyFinish(group, outcome, failed);
+        NotifyFinish(groupName, outcome, failed);
 
         // 只有「正常跑完」才执行动作：失败 / 停止 / 暂停都不算
         if (outcome == ExecutionOutcome.Completed && !string.Equals(run.AfterCompletion, "none", StringComparison.Ordinal))
@@ -431,14 +463,14 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         }
     }
 
-    private void NotifyFinish(TaskConfiguration group, ExecutionOutcome outcome, int failed)
+    private void NotifyFinish(string groupName, ExecutionOutcome outcome, int failed)
     {
         if (_notifier is null)
         {
             return;
         }
 
-        string name = group.Name ?? "未命名配置组";
+        string name = string.IsNullOrWhiteSpace(groupName) ? "未命名配置组" : groupName;
         if (outcome == ExecutionOutcome.Completed)
         {
             FireNotify(NotificationTrigger.Completed, "队列完成", $"配置组「{name}」已正常跑完。");

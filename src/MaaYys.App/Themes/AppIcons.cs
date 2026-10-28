@@ -93,6 +93,18 @@ public static class AppIcons
     /// <summary>关闭：叉号。</summary>
     public static Geometry Close { get; } = Parse("M4.2,4.2 L11.8,11.8 M11.8,4.2 L4.2,11.8");
 
+    /// <summary>复制：两个错开叠放的方框（拷贝）。</summary>
+    public static Geometry Copy { get; } = Parse(
+        "M3,3 H9 V9 H3 Z M6,6 H12 V12 H6 Z");
+
+    /// <summary>重命名：铅笔。</summary>
+    public static Geometry Pencil { get; } = Parse(
+        "M11.4,3.6 L12.4,4.6 L6.1,10.9 L4.3,11.1 L4.5,9.3 Z M10.6,4.4 L11.6,5.4");
+
+    /// <summary>删除：垃圾桶。</summary>
+    public static Geometry Trash { get; } = Parse(
+        "M3,4 H13 M5.5,4 V2.6 H10.5 V4 M4,4 V13 H12 V4 M6.5,6.6 V11 M9.5,6.6 V11");
+
     /// <summary>
     /// 解析路径并冻结：图标要在多处共用同一个实例，冻结后可避免被某处的动画/绑定误改。
     /// </summary>

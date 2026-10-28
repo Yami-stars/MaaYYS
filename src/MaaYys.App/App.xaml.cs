@@ -10,6 +10,7 @@ using MaaYys.App.Views;
 using MaaYys.Engine.Cleanup;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Localization;
+using MaaYys.Engine.Logging;
 
 namespace MaaYys.App;
 
@@ -67,6 +68,21 @@ public partial class App : Application
             Strings.SetLanguage(string.IsNullOrWhiteSpace(appearance.Appearance.Language)
                 ? Strings.DetectFromSystem()
                 : appearance.Appearance.Language);
+        }
+
+        // 调试：--fake-update resource|version 模拟「检测到新资源 / 新版本」。
+        // 真实检测链路还没接通（也拿不到真资源），验收顶栏炫彩提示只能靠这个开关。
+        if (ReadOption(e.Args, "--fake-update") is { } fakeUpdate
+            && window.DataContext is MainViewModel updateHost)
+        {
+            updateHost.SimulateUpdate(fakeUpdate);
+        }
+
+        // 调试：--seed-logs 往日志缓冲注入几条任务流示例，供右侧「运行日志」列表验收。
+        // 夹带的系统消息与带路径的消息用于验证过滤规则确实把它们挡掉了。
+        if (e.Args.Contains("--seed-logs") && window.DataContext is MainViewModel logHost)
+        {
+            SeedTaskLogs(logHost);
         }
 
         // P6.2/P6.4：开机自启（--silent）不打断用户正在做的事。
@@ -374,6 +390,65 @@ public partial class App : Application
                 DiagLog($"热切换 → 「{target}」：{(ok ? "成功" : "失败")} | {message}");
             }
         }
+    }
+
+    /// <summary>
+    /// 调试用（<c>--seed-logs</c>）：往日志缓冲注入一批示例，让右侧「运行日志」列表
+    /// 在没有真实运行的情况下也能验收排版、着色与过滤规则。
+    /// <para>
+    /// 末尾两条是故意夹带的「噪音」：一条带 Windows 路径、一条是 System 生命周期，
+    /// 它们必须不出现在列表里 —— 出现了就说明 <c>TaskLogViewModel</c> 的过滤失效。
+    /// </para>
+    /// </summary>
+    private static void SeedTaskLogs(MainViewModel viewModel)
+    {
+        (LogLevel Level, string Message)[] samples =
+        [
+            (LogLevel.Info, "开始执行一键长草：5 项启用 / 共 5 项"),
+            (LogLevel.Info, "开始执行：开始唤醒"),
+            (LogLevel.Info, "完成：开始唤醒（3.2s）"),
+            (LogLevel.Info, "开始执行：收取信用及购物"),
+            (LogLevel.Info, "完成：收取信用及购物（6.5s）"),
+            (LogLevel.Info, "开始执行：自动公招"),
+            (LogLevel.Warn, "跳过：自动公招 · 公招标签未识别，本次已跳过"),
+            (LogLevel.Info, "开始执行：基建换班"),
+            (LogLevel.Error, "失败：基建换班（2.0s） · 截图超时 2000ms，正在重试（1/3）"),
+            (LogLevel.Info, "开始执行：基建换班"),
+            (LogLevel.Info, "完成：基建换班（12.8s）"),
+            (LogLevel.Info, "整轮完成：成功 4 · 失败 0 · 跳过 1"),
+        ];
+
+        LogBuffer log = viewModel.Workspace.Log;
+        DateTimeOffset start = DateTimeOffset.Now.AddSeconds(-samples.Length * 4);
+        for (int i = 0; i < samples.Length; i++)
+        {
+            log.Write(new LogEntry
+            {
+                Time = start.AddSeconds(i * 4),
+                Level = samples[i].Level,
+                Source = "Runner",
+                Category = "queue",
+                Message = samples[i].Message,
+            });
+        }
+
+        // 噪音样本：应被过滤掉
+        log.Write(new LogEntry
+        {
+            Time = DateTimeOffset.Now.AddSeconds(-3),
+            Level = LogLevel.Info,
+            Source = "Engine",
+            Category = string.Empty,
+            Message = @"资源清单已加载：D:\MaaYys\resources\interface.json",
+        });
+        log.Write(new LogEntry
+        {
+            Time = DateTimeOffset.Now.AddSeconds(-2),
+            Level = LogLevel.Info,
+            Source = "System",
+            Category = "lifecycle",
+            Message = "日志页已打开",
+        });
     }
 
     private static void DiagLog(string message) => AppendLog("autoconnect.log", message);

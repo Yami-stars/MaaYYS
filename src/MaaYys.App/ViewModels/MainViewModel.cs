@@ -51,7 +51,59 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     public ViewModelBase? CurrentPage => SelectedItem?.Page;
 
-    public string Title => SelectedItem is null ? "MaaYys" : $"MaaYys — {SelectedItem.Name}";
+    /// <summary>顶栏更新提示种类（需求1）：新资源 / 新版本 / 无。</summary>
+    public enum UpdateBannerKind
+    {
+        None,
+        Resource,
+        Version,
+    }
+
+    private UpdateBannerKind _updateBanner = UpdateBannerKind.None;
+
+    /// <summary>顶栏更新提示种类（需求1）。</summary>
+    public UpdateBannerKind UpdateBanner
+    {
+        get => _updateBanner;
+        set
+        {
+            if (SetProperty(ref _updateBanner, value))
+            {
+                OnPropertyChanged(nameof(ShowUpdateBanner));
+                OnPropertyChanged(nameof(UpdateBannerText));
+                OnPropertyChanged(nameof(Title));
+            }
+        }
+    }
+
+    /// <summary>是否显示更新提示（检测到新资源 / 新版本时为真）。</summary>
+    public bool ShowUpdateBanner => _updateBanner != UpdateBannerKind.None;
+
+    /// <summary>更新提示文字（炫彩渐变显示在前）：检测到新资源 / 检测到新版本。</summary>
+    public string UpdateBannerText => _updateBanner switch
+    {
+        UpdateBannerKind.Resource => Strings.T("MainWindow.UpdateBanner.Resource"),
+        UpdateBannerKind.Version => Strings.T("MainWindow.UpdateBanner.Version"),
+        _ => string.Empty,
+    };
+
+    /// <summary>模拟检测到更新（无真实资源时用于演示，CLI <c>--fake-update</c> 也走这里）。</summary>
+    public void SimulateUpdate(string kind)
+    {
+        UpdateBanner = kind.Trim().ToLowerInvariant() switch
+        {
+            "resource" or "res" => UpdateBannerKind.Resource,
+            "version" or "ver" => UpdateBannerKind.Version,
+            _ => UpdateBannerKind.None,
+        };
+    }
+
+    public string Title => _updateBanner switch
+    {
+        UpdateBannerKind.Resource => "[新资源] MaaYys" + (SelectedItem is null ? string.Empty : $" — {SelectedItem.Name}"),
+        UpdateBannerKind.Version => "[新版本] MaaYys" + (SelectedItem is null ? string.Empty : $" — {SelectedItem.Name}"),
+        _ => SelectedItem is null ? "MaaYys" : $"MaaYys — {SelectedItem.Name}",
+    };
 
     /// <summary>实例标签集合（P2.4；与实例页同一份数据源）。</summary>
     public ObservableCollection<InstanceViewModel> Instances => _workspace.Instances;
@@ -140,6 +192,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public ICommand CloseInstanceCommand { get; }
     public ICommand HideToastCommand { get; }
 
+    /// <summary>点击顶栏更新提示：跳到「设置 → 更新」页（需求1）。</summary>
+    public ICommand OpenUpdateCommand { get; }
+
     /// <summary>顶栏的「?」：随时重看一遍新手引导（遮罩挂在主窗口上，这里只发请求）。</summary>
     public ICommand StartGuideCommand { get; }
 
@@ -181,6 +236,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         });
         HideToastCommand = new RelayCommand(_ => HideToast());
         StartGuideCommand = new RelayCommand(_ => GuideHost.RequestStart(0));
+        OpenUpdateCommand = new RelayCommand(_ => OpenUpdatePage());
 
         // P5.4：定时调度随程序启动，不依赖「小工具」页是否被打开
         _workspace.Timers.Start();
@@ -194,6 +250,19 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         // P6.4：设置页改主题、跟随系统时 Windows 主题变了 —— 右上角按钮都要跟着变
         ThemeManager.Changed += OnThemeChanged;
         Strings.LanguageChanged += OnLanguageChanged;
+    }
+
+    /// <summary>点击顶栏更新提示：切到「设置」页并定位到「更新」分类（需求1）。</summary>
+    private void OpenUpdatePage()
+    {
+        NavigationItem? settings = NavigationItems.FirstOrDefault(i =>
+            string.Equals(i.NameKey, "Nav.Settings", StringComparison.Ordinal));
+        if (settings is not null)
+        {
+            SelectedItem = settings;
+        }
+
+        SettingsPage.Select("更新");
     }
 
     /// <summary>主题按钮：暗色 → 明色 → 跟随系统 → 暗色 循环（与设置页共用同一份配置）。</summary>
@@ -242,6 +311,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         OnPropertyChanged(nameof(ThemeLabel));
         OnPropertyChanged(nameof(ThemeToolTip));
+
+        // 顶栏更新提示是计算属性（取自 strings.json），换语言后必须显式通知一次
+        OnPropertyChanged(nameof(UpdateBannerText));
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)

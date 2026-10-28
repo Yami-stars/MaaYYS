@@ -30,6 +30,29 @@ public sealed class TaskCatalogItem
     public string GroupText { get; }
 }
 
+/// <summary>中间信息区的一张卡片（需求3）：游戏版本 / 活动剩余时间等。先填测试数据。</summary>
+public sealed class GameInfoCard
+{
+    public GameInfoCard(string title, string value, string? detail = null, bool urgent = false)
+    {
+        Title = title;
+        Value = value;
+        Detail = detail;
+        IsUrgent = urgent;
+    }
+
+    public string Title { get; }
+
+    public string Value { get; }
+
+    public string? Detail { get; }
+
+    /// <summary>是否紧急（剿灭未做 / 信用将满等），卡片右上角显示红色圆点提醒。</summary>
+    public bool IsUrgent { get; }
+
+    public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
+}
+
 /// <summary>选项面板里的一个可选项（select 的 case / checkbox 的一格）。</summary>
 public sealed class ChoiceItemViewModel : ViewModelBase
 {
@@ -228,6 +251,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
     private bool _loading;
     private QueueItemViewModel? _selectedQueueItem;
+    private QueueItemViewModel? _highlightedItem;
     private int _selectedRightTab;
 
     public TasksViewModel()
@@ -240,6 +264,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         _workspace = workspace;
         _runner = workspace?.Runner;
         _uiContext = SynchronizationContext.Current;
+
+        // 需求2：右侧运行日志列表（只显示任务流程），随页面生命周期轮询实例日志缓冲
+        TaskLog = new TaskLogViewModel(workspace);
 
         if (_runner is not null)
         {
@@ -266,6 +293,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             if (p is QueueItemViewModel item)
             {
+                // 齿轮点击：既高亮该行，也把右侧设置面板切到该项（与点击行体解耦）
+                HighlightedItem = item;
                 SelectedQueueItem = item;
             }
         });
@@ -283,6 +312,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         LoadCatalog();
         LoadQueue();
         RebuildGlobalOptionRows();
+        LoadGameInfo();
     }
 
     public ObservableCollection<string> ConfigurationNames { get; } = [];
@@ -309,6 +339,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
     /// <summary>任务队列（顺序即执行顺序，可拖拽重排）。</summary>
     public ObservableCollection<QueueItemViewModel> Queue { get; } = [];
+
+    /// <summary>中间信息区的卡片集合（需求3）：游戏版本 / 活动剩余时间等（当前为测试数据）。</summary>
+    public ObservableCollection<GameInfoCard> GameInfoCards { get; } = [];
+
+    /// <summary>右侧「运行日志」列表（需求2）：只显示任务流程，轮询实例日志缓冲。</summary>
+    public TaskLogViewModel TaskLog { get; }
 
     /// <summary>所有可加入队列的任务（「添加任务」来源）。</summary>
     public ObservableCollection<TaskCatalogItem> AvailableTasks { get; } = [];
@@ -398,6 +434,16 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(TaskHint));
             RaiseCommandStates();
         }
+    }
+
+    /// <summary>
+    /// 列表的视觉高亮项（P6.5）：与 <see cref="SelectedQueueItem"/> 解耦 —— 点击任务行只改这里（高亮），
+    /// 不会把右侧设置面板切到该项；只有齿轮（<see cref="EditItemCommand"/>）才会打开设置面板。
+    /// </summary>
+    public QueueItemViewModel? HighlightedItem
+    {
+        get => _highlightedItem;
+        set => SetProperty(ref _highlightedItem, value);
     }
 
     public string TaskHeader => SelectedQueueItem is null ? "选择一个队列任务" : SelectedQueueItem.DisplayName;
@@ -585,6 +631,21 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>
+    /// 中间信息区的测试数据（需求3）：游戏版本 / 活动剩余时间等。
+    /// 暂为硬编码，后续接真实公告 / 活动接口时替换此处即可。
+    /// </summary>
+    private void LoadGameInfo()
+    {
+        GameInfoCards.Clear();
+        GameInfoCards.Add(new GameInfoCard("程序版本", "MaaYys v5.16.5", "本测试构建"));
+        GameInfoCards.Add(new GameInfoCard("游戏版本", "明日方舟 1.0.0", "测试数据 · 实际版本以游戏内为准"));
+        GameInfoCards.Add(new GameInfoCard("当前活动", "SideStory「孤星」", "剩余 3 天 4 小时 12 分", urgent: true));
+        GameInfoCards.Add(new GameInfoCard("剿灭作战", "本周未完成", "建议今日内处理", urgent: true));
+        GameInfoCards.Add(new GameInfoCard("信用联络", "即将满", "请及时领取", urgent: true));
+        GameInfoCards.Add(new GameInfoCard("公告", "暂无新公告", "一切正常"));
+    }
+
     private void LoadQueue()
     {
         _loading = true;
@@ -607,12 +668,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
                 int instances = group.Tasks.Count(s => s.Name == sel.Name);
                 var vm = new QueueItemViewModel(
                     sel, instances,
-                    RemoveInstance, MoveUp, MoveDown, RunFromHere, RenameInstance, OnEnabledChanged);
+                    RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
                 vm.RefreshPosition(i, group.Tasks.Count);
                 Queue.Add(vm);
             }
 
             SelectedQueueItem = Queue.FirstOrDefault(q => q.Id == previous) ?? Queue.FirstOrDefault();
+            HighlightedItem = SelectedQueueItem;
         }
         finally
         {
@@ -654,7 +716,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         int instances = group.Tasks.Count(s => s.Name == name);
         var vm = new QueueItemViewModel(
             sel, instances,
-            RemoveInstance, MoveUp, MoveDown, RunFromHere, RenameInstance, OnEnabledChanged);
+            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
         vm.RefreshPosition(group.Tasks.Count - 1, group.Tasks.Count);
         Queue.Add(vm);
         RefreshInstanceCounts(group);
@@ -759,6 +821,63 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
 
         _ = RunQueueAsync(index);
+    }
+
+    /// <summary>复制队列项（保留选项与别名，插入到原项之后）。</summary>
+    private void DuplicateInstance(string id)
+    {
+        TaskConfiguration? group = CurrentGroup();
+        QueueItemViewModel? vm = Queue.FirstOrDefault(q => q.Id == id);
+        if (group is null || vm is null)
+        {
+            return;
+        }
+
+        int index = group.Tasks.FindIndex(t => t.Id == id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        TaskSelection clone = vm.Selection.Clone();
+        clone.EnsureId();
+        clone.Alias = string.IsNullOrWhiteSpace(vm.Alias) ? null : $"{vm.Alias} 副本";
+        group.Tasks.Insert(index + 1, clone);
+
+        int instances = group.Tasks.Count(s => s.Name == clone.Name);
+        var newVm = new QueueItemViewModel(
+            clone, instances,
+            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
+        newVm.RefreshPosition(index + 1, group.Tasks.Count);
+        Queue.Insert(index + 1, newVm);
+        RefreshInstanceCounts(group);
+        RefreshPositions();
+        SaveGroup(group);
+        RaiseCommandStates();
+    }
+
+    /// <summary>单次运行：只跑这一个队列项（P6.5 任务行右键「单次运行」）。</summary>
+    private void RunSingle(string id)
+    {
+        int index = Queue.ToList().FindIndex(q => q.Id == id);
+        if (index < 0 || _runner is null)
+        {
+            return;
+        }
+
+        TaskConfiguration? group = CurrentGroup();
+        if (group is null)
+        {
+            return;
+        }
+
+        List<ExecutionItem> items = _runner.BuildItems(group);
+        if (index >= items.Count)
+        {
+            return;
+        }
+
+        _ = _runner.RunItemsAsync([items[index]]);
     }
 
     /// <summary>勾选状态变化：<see cref="TaskSelection.Enabled"/> 已由 QueueItem 直接写回，这里只落盘。</summary>
@@ -1420,6 +1539,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             _runner.ItemStatusChanged -= OnItemStatusChanged;
             _runner.StateChanged -= OnExecutorStateChanged;
         }
+
+        TaskLog.Dispose();
 
         if (_workspace is not null)
         {
