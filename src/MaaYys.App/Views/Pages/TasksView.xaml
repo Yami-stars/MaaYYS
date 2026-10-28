@@ -60,23 +60,28 @@
                  现在只用上下留白分组，和 MAA 的设置面板一致。 -->
             <Border Margin="{Binding IndentMargin}" Padding="0,7">
                 <StackPanel>
-                    <WrapPanel>
-                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
-                                   ToolTip="{Binding TooltipText}" />
-                        <Border Margin="8,0,0,0" Padding="5,0" CornerRadius="3"
-                                Background="{DynamicResource NavBackgroundBrush}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TypeLabel}" FontSize="10"
-                                       Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                        </Border>
-                    </WrapPanel>
+                    <!-- switch（P6.15，对齐参考图）：勾选框和标签同一行。
+                         原来是「任务名 + 开关小标签」一行、下面再挂一个「是/否」下拉框 ——
+                         只有两个取值的开关占一整行下拉，既费地方，也和其它多选项的勾选框
+                         长得不一样，用户得先读下拉框里写了什么才知道现在是开还是关。 -->
+                    <CheckBox Content="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                              IsChecked="{Binding SwitchChecked, Mode=TwoWay}"
+                              ToolTip="{Binding TooltipText}"
+                              Visibility="{Binding IsSwitch, Converter={StaticResource BoolToVisibility}}" />
+
+                    <!-- select / checkbox / input：标签独立一行（类型小标签已去掉，
+                         「单选 / 开关 / 多选 / 输入」是开发视角的分类，界面上看不看都一样） -->
+                    <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                               TextWrapping="Wrap" ToolTip="{Binding TooltipText}"
+                               Visibility="{Binding ShowLabelRow, Converter={StaticResource BoolToVisibility}}" />
 
                     <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
-                               Margin="0,2,0,0"
+                               Margin="{Binding DescriptionMargin}"
                                Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
 
-                    <!-- select / switch -->
+                    <!-- select 下拉 -->
                     <Grid Margin="0,6,0,0" HorizontalAlignment="Left"
-                          Visibility="{Binding IsSingleChoice, Converter={StaticResource BoolToVisibility}}">
+                          Visibility="{Binding IsSelect, Converter={StaticResource BoolToVisibility}}">
                         <ComboBox Height="28" Width="240"
                                   ItemsSource="{Binding Choices}"
                                   SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
@@ -344,30 +349,10 @@
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
                     </Border>
 
-                    <Grid Margin="0,4,0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <!-- 左列吃掉剩余宽度并允许折行：英文说明比中文长，
-                             不给列的话文字会跑到右侧按钮下面被压住。 -->
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
-                                       Margin="0,2,0,0" />
-                        </StackPanel>
-                        <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
-                             而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
-                        <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
-                                   VerticalAlignment="Center">
-                            <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
-                                    FontSize="11" Command="{Binding ResetTaskCommand}" />
-                            <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
-                                    FontSize="11" Command="{Binding ResetAllCommand}" />
-                        </WrapPanel>
-                    </Grid>
-
+                    <!-- P6.15：这一块原来是「任务名 + N 项参数 · 改动即时保存到配置组 X」
+                         加「恢复默认 / 清空本组」两枚按钮。任务名在左侧队列里已经选中着，
+                         参数条数、保存到哪个配置组都是后台细节，两枚按钮又是低频操作 ——
+                         整块去掉，设置面板直接从参数开始。 -->
                     <ItemsControl ItemsSource="{Binding OptionRows}"
                                   ItemTemplate="{StaticResource OptionRowTemplate}" />
 

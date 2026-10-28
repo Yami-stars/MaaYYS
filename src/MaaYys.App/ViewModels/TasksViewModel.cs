@@ -186,7 +186,34 @@ public sealed class OptionRowViewModel : ViewModelBase
 
     public bool IsInput => Definition.IsInput;
 
+    public bool IsSwitch => Definition.IsSwitch;
+
     public bool IsSingleChoice => IsSelect || Definition.IsSwitch;
+
+    /// <summary>非开关行才单独占一行显示标签。</summary>
+    public bool ShowLabelRow => !IsSwitch;
+
+    /// <summary>说明文字的左缩进：开关行要和勾选框后的文字对齐，不顶到方框下面。</summary>
+    public System.Windows.Thickness DescriptionMargin => IsSwitch ? new(24, 2, 0, 0) : new(0, 2, 0, 0);
+
+    /// <summary>
+    /// 开关的勾选态（P6.15）：第一个 case 视为「开」。
+    /// MAA 的 switch 固定是 <c>[Yes, No]</c> 两个 case，勾上 → 选 Yes，取消 → 选 No；
+    /// 只有单个 case 的畸形定义取消时回落到 -1（跟随默认）。
+    /// </summary>
+    public bool SwitchChecked
+    {
+        get => SelectedIndex == 0;
+        set
+        {
+            if (value == SwitchChecked)
+            {
+                return;
+            }
+
+            SelectedIndex = value ? 0 : RawChoices.Count > 1 ? 1 : -1;
+        }
+    }
 
     public string TypeLabel => Definition.Type switch
     {
@@ -213,6 +240,9 @@ public sealed class OptionRowViewModel : ViewModelBase
             {
                 return;
             }
+
+            // 勾选框只认 SelectedIndex，值从别处（切页签 / 恢复默认）改回来时要跟着动
+            OnPropertyChanged(nameof(SwitchChecked));
 
             if (IsSingleChoice)
             {

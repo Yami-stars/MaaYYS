@@ -180,7 +180,10 @@
             </Style>
 
             <!-- CheckBox 的方框与文字：默认模板在暗色主题下是「白方块 + 黑字」（P5.5 只补了前景色，
-                 方框仍是系统白底）。P6.2 设置页铺开大量开关后自绘一个，顺便让勾选态用主题强调色。 -->
+                 方框仍是系统白底）。P6.2 设置页铺开大量开关后自绘一个。
+                 P6.15：勾选态改成「实心强调色方块 + 白钩」（对齐参考图）—— 原来是白底蓝钩，
+                 一排复选框扫下来只有一根细线在跳，选中与未选中几乎分不出来；
+                 未选中态也由浅灰底改回面板底色，白底背景上才是一个干净的方框。 -->
             <Style TargetType="CheckBox">
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -189,12 +192,12 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="CheckBox">
                             <StackPanel Orientation="Horizontal" Background="Transparent">
-                                <Border x:Name="Box" Width="15" Height="15" CornerRadius="3"
+                                <Border x:Name="Box" Width="16" Height="16" CornerRadius="3"
                                         Margin="0,0,8,0" VerticalAlignment="Center"
-                                        Background="{DynamicResource NavBackgroundBrush}"
+                                        Background="{DynamicResource PanelBackgroundBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                    <Path x:Name="Tick" Data="M1,4.5 L3.6,7 L8,1.6"
-                                          Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6"
+                                    <Path x:Name="Tick" Data="M3,8.2 L6.4,11.6 L12.6,4.6"
+                                          Stroke="#FFFFFF" StrokeThickness="1.8"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"
                                           Visibility="Collapsed" />
@@ -205,6 +208,7 @@
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentBrush}" />
                                     <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
