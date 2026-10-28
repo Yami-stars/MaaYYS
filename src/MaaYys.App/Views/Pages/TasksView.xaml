@@ -375,18 +375,9 @@
                                 <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
                                            Text="{l10n:Loc TasksView.TextBlock16.Text}" />
 
-                                <!-- 选项预览（P6.5 对标 MXU showOptionPreview）：编辑即实时反映 -->
-                                <TextBlock Text="{l10n:Loc TasksView.TextBlock20.Text}"
-                                           Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
-                                <TextBlock Text="{l10n:Loc TasksView.TextBlock21.Text}" Style="{StaticResource HintText}"
-                                           Margin="0,0,0,4" />
-                                <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
-                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
-                                         Height="180" AcceptsReturn="True" TextWrapping="NoWrap"
-                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                         Background="{DynamicResource NavBackgroundBrush}"
-                                         Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
+                                <!-- 需求3：这块「选项预览」直接摊开 pipeline_override 原始 JSON，
+                                     是给开发调参用的，普通用户看不懂也不需要 —— 已移除。
+                                     VM 上的 Preview 属性保留：投递任务时仍要拿编译结果。 -->
                             </StackPanel>
 
                             <!-- 高级设置：全局选项 + 编译预览 -->
@@ -406,15 +397,8 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="{l10n:Loc TasksView.TextBlock19.Text}"
-                                           Style="{StaticResource SectionTitle}" />
-                                <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True"
-                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"
-                                         Height="220" AcceptsReturn="True" TextWrapping="NoWrap"
-                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                         Background="{DynamicResource NavBackgroundBrush}"
-                                         Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}" Padding="8" />
+                                <!-- 需求3：编译后的 pipeline_override（含全局顶层）已从这里移除，
+                                     同属开发调试信息，不该出现在用户界面里。 -->
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

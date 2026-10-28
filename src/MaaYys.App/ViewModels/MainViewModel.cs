@@ -100,7 +100,12 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     // 标题栏（系统标题）保留程序名：应用内顶栏那个「MaaYys」大字已经按需求删掉了，
     // 这里再删任务栏/标题栏就成了「— 一键长草」，看不出是什么程序。更新提示只在应用内顶栏炫彩显示。
-    public string Title => SelectedItem?.Name is { Length: > 0 } name ? $"MaaYYS — {name}" : "MaaYYS";
+    /// <summary>
+    /// 窗口标题（系统标题栏已去掉，这段文字现在画在自绘标题栏里，同时仍是任务栏标题）。
+    /// 用 DisplayName 而不是 Name：Name 是稳定标识（恒为中文），英文界面下标题栏会冒出
+    /// 「MaaYYS — 一键长草」这种半中半英的组合。
+    /// </summary>
+    public string Title => SelectedItem?.DisplayName is { Length: > 0 } name ? $"MaaYYS — {name}" : "MaaYYS";
 
     /// <summary>实例标签集合（P2.4；与实例页同一份数据源）。</summary>
     public ObservableCollection<InstanceViewModel> Instances => _workspace.Instances;
@@ -311,6 +316,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // 顶栏更新提示是计算属性（取自 strings.json），换语言后必须显式通知一次
         OnPropertyChanged(nameof(UpdateBannerText));
+        OnPropertyChanged(nameof(Title));
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)

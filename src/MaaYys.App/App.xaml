@@ -167,7 +167,10 @@
             </Style>
 
             <Style TargetType="TextBox">
-                <Setter Property="Background" Value="{DynamicResource NavBackgroundBrush}" />
+                <!-- 需求4：输入框从「浅灰块」改成「白底 + 发丝边」。
+                     NavBackgroundBrush 是 #EAEAEA，铺在白卡片上就是一块洗不掉的脏灰；
+                     静态展示时最扎眼的就是这些方块，所以输入区一律用卡片色。 -->
+                <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -218,7 +221,7 @@
 
             <Style TargetType="ComboBox">
                 <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
-                <Setter Property="Background" Value="{DynamicResource NavBackgroundBrush}" />
+                <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Height" Value="30" />
@@ -232,7 +235,7 @@
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
                                             <Border x:Name="Bd" CornerRadius="4"
-                                                    Background="{DynamicResource NavBackgroundBrush}"
+                                                    Background="{DynamicResource PanelBackgroundBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1">
                                                 <Path Data="M0,0 L3.5,3.5 L7,0" Margin="0,0,9,0"

@@ -23,6 +23,7 @@ public sealed class QueueItemViewModel : ViewModelBase
     private readonly Action<string> _runOnce;
     private readonly Action<string, string> _rename;
     private readonly Action<bool> _enabledChanged;
+    private readonly Action<string>? _renameRequested;
 
     private string _alias;
     private bool _isEditing;
@@ -41,7 +42,8 @@ public sealed class QueueItemViewModel : ViewModelBase
         Action<string> duplicate,
         Action<string> runOnce,
         Action<string, string> rename,
-        Action<bool> enabledChanged)
+        Action<bool> enabledChanged,
+        Action<string>? renameRequested = null)
     {
         _selection = selection;
         _alias = selection.Alias ?? string.Empty;
@@ -54,6 +56,7 @@ public sealed class QueueItemViewModel : ViewModelBase
         _runOnce = runOnce;
         _rename = rename;
         _enabledChanged = enabledChanged;
+        _renameRequested = renameRequested;
 
         RemoveCommand = new RelayCommand(_ => _remove(Id));
         MoveUpCommand = new RelayCommand(_ => _moveUp(Id), _ => CanMoveUp);
@@ -61,7 +64,19 @@ public sealed class QueueItemViewModel : ViewModelBase
         RunFromHereCommand = new RelayCommand(_ => _runFromHere(Id));
         DuplicateCommand = new RelayCommand(_ => _duplicate(Id));
         RunOnceCommand = new RelayCommand(_ => _runOnce(Id));
-        BeginEditCommand = new RelayCommand(_ => IsEditing = true);
+        // 重命名（需求6）：走对话框而不是行内改字 —— 行内 TextBox 只有一行高，
+        // 长名字看不到全貌，也没有「取消」。回调为 null 时（单元测试/无界面场景）退回行内编辑。
+        BeginEditCommand = new RelayCommand(_ =>
+        {
+            if (_renameRequested is not null)
+            {
+                _renameRequested(Id);
+            }
+            else
+            {
+                IsEditing = true;
+            }
+        });
         CommitEditCommand = new RelayCommand(_ =>
         {
             _rename(Id, _alias);

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
@@ -9,6 +10,7 @@ using MaaYys.App.Services;
 using MaaYys.Engine;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Execution;
+using MaaYys.Engine.Localization;
 using MaaYys.Engine.Logging;
 
 namespace MaaYys.App.ViewModels;
@@ -668,7 +670,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
                 int instances = group.Tasks.Count(s => s.Name == sel.Name);
                 var vm = new QueueItemViewModel(
                     sel, instances,
-                    RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
+                    RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged,
+            RequestRename);
                 vm.RefreshPosition(i, group.Tasks.Count);
                 Queue.Add(vm);
             }
@@ -716,7 +719,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         int instances = group.Tasks.Count(s => s.Name == name);
         var vm = new QueueItemViewModel(
             sel, instances,
-            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
+            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged,
+            RequestRename);
         vm.RefreshPosition(group.Tasks.Count - 1, group.Tasks.Count);
         Queue.Add(vm);
         RefreshInstanceCounts(group);
@@ -734,11 +738,15 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        string removedName = vm.DisplayName;
         group.RemoveById(id);
         Queue.Remove(vm);
         RefreshInstanceCounts(group);
         RefreshPositions();
         SaveGroup(group);
+
+        // 需求5：队列编辑也要在右侧「运行日志」里留痕（此前复制/删除完全静默，用户看不出动过什么）
+        _workspace?.Log.Info("Queue", string.Format(Strings.T("Queue.Log.Removed"), removedName), "queue");
         if (ReferenceEquals(SelectedQueueItem, vm))
         {
             SelectedQueueItem = Queue.FirstOrDefault();
@@ -798,6 +806,56 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         RaiseCommandStates();
     }
 
+    /// <summary>
+    /// 重命名对话框（P6.8）：由视图层注入 —— 参数是当前名字，返回新名字，返回 null 表示取消。
+    /// <para>
+    /// 不直接在 VM 里 new Window：VM 层一旦引 WPF 窗口类型，这个类就没法在无界面环境里跑了，
+    /// 现有单测也全部要跟着改。
+    /// </para>
+    /// </summary>
+    public Func<string, string?>? RenamePrompt { get; set; }
+
+    /// <summary>请求重命名（需求6）：弹对话框取名字，非空且确实变了才落盘 + 写日志。</summary>
+    private void RequestRename(string id)
+    {
+        QueueItemViewModel? vm = Queue.FirstOrDefault(q => q.Id == id);
+        string? name = RenamePrompt?.Invoke(vm?.DisplayName ?? string.Empty)?.Trim();
+        if (vm is null || string.IsNullOrEmpty(name) || string.Equals(name, vm.DisplayName, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string oldName = vm.DisplayName;
+        RenameInstance(id, name);
+        _workspace?.Log.Info("Queue", string.Format(Strings.T("Queue.Log.Renamed"), oldName, name), "queue");
+    }
+
+    /// <summary>
+    /// 复制出来的任务叫什么（需求5）：按「原名 (2) / 原名 (3) …」递进。
+    /// 原实现是「原名 副本」，连按两次得到两个同名副本，队列里根本分不清谁是谁。
+    /// 已经带 (n) 的从根名字继续编号，避免「自动公招 (2) (2)」这种套娃。
+    /// </summary>
+    private static string NextDuplicateName(TaskConfiguration group, QueueItemViewModel source)
+    {
+        string root = DuplicateSuffix.Replace(source.DisplayName, string.Empty).TrimEnd();
+        HashSet<string> used = group.Tasks
+            .Select(t => string.IsNullOrWhiteSpace(t.Alias) ? t.Name : t.Alias)
+            .ToHashSet(StringComparer.Ordinal);
+
+        for (int i = 2; i < 1000; i++)
+        {
+            string candidate = $"{root} ({i})";
+            if (!used.Contains(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return $"{root} ({Guid.NewGuid():N})";
+    }
+
+    private static readonly Regex DuplicateSuffix = new(@"\s*\(\d+\)$", RegexOptions.Compiled);
+
     private void RenameInstance(string id, string alias)
     {
         TaskConfiguration? group = CurrentGroup();
@@ -841,18 +899,22 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         TaskSelection clone = vm.Selection.Clone();
         clone.EnsureId();
-        clone.Alias = string.IsNullOrWhiteSpace(vm.Alias) ? null : $"{vm.Alias} 副本";
+        clone.Alias = NextDuplicateName(group, vm);   // 「自动公招 (2)」，而不是「自动公招 副本」
         group.Tasks.Insert(index + 1, clone);
 
         int instances = group.Tasks.Count(s => s.Name == clone.Name);
         var newVm = new QueueItemViewModel(
             clone, instances,
-            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged);
+            RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged,
+            RequestRename);
         newVm.RefreshPosition(index + 1, group.Tasks.Count);
         Queue.Insert(index + 1, newVm);
         RefreshInstanceCounts(group);
         RefreshPositions();
         SaveGroup(group);
+
+        _workspace?.Log.Info("Queue", string.Format(Strings.T("Queue.Log.Duplicated"), newVm.DisplayName), "queue");
+
         RaiseCommandStates();
     }
 

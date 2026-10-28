@@ -328,35 +328,4 @@ public partial class TaskQueueView : UserControl
         }
     }
 
-    private void AliasBox_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement fe && fe.DataContext is QueueItemViewModel vm && vm.IsEditing)
-        {
-            vm.CommitEditCommand.Execute(null);
-        }
-    }
-
-    private void AliasBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (sender is not FrameworkElement fe || fe.DataContext is not QueueItemViewModel vm)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Enter)
-        {
-            if (sender is TextBox box)
-            {
-                box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            }
-
-            vm.CommitEditCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            vm.IsEditing = false;
-            e.Handled = true;
-        }
-    }
 }

@@ -60,6 +60,19 @@ public partial class MainWindow : Window
         AttachGuide();
 
         // P6.4：系统标题栏跟随主题（暗色下不再顶着一条白边）
+        // P6.8 起标题栏是自绘的，DWM 配色对客户区不起作用，但对无边框窗口的描边/圆角仍有效，保留。
         WindowThemeHelper.Attach(this);
     }
+
+    // ---- 自绘标题栏按钮（P6.8）----
+    // 不再用 SystemCommands：那套命令的可用态由系统判定，无边框窗口下会偶发「按钮灰着点不动」。
+    // 这里直接改 WindowState，行为可预测；关闭仍走 Close()，收托盘/退出确认照常生效。
+
+    private void CaptionMinimize_Click(object sender, RoutedEventArgs e)
+        => WindowState = WindowState.Minimized;
+
+    private void CaptionMaximize_Click(object sender, RoutedEventArgs e)
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CaptionClose_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -1,0 +1,63 @@
+using System.Windows;
+using System.Windows.Input;
+using MaaYys.Engine.Localization;
+
+namespace MaaYys.App.Views.Dialogs;
+
+/// <summary>
+/// 重命名任务对话框（需求6）。
+/// <para>
+/// 只负责「拿一个新名字」：预填当前名字并全选，回车确定、Esc 取消，
+/// 空名字直接忽略（不弹错误框 —— 用户按了确定但没写，把窗口留在原地最省事）。
+/// 落盘、写日志由 <c>TasksViewModel.RequestRename</c> 负责。
+/// </para>
+/// </summary>
+public partial class RenameTaskDialog : Window
+{
+    public RenameTaskDialog(string currentName)
+    {
+        InitializeComponent();
+
+        Title = string.Format(Strings.T("RenameDialog.Title"), currentName);
+        NameBox.Text = currentName;
+
+        // 打开即聚焦并全选：用户要做的第一件事就是「把旧名字改掉」
+        Loaded += (_, _) =>
+        {
+            NameBox.Focus();
+            NameBox.SelectAll();
+        };
+    }
+
+    /// <summary>用户确认后的新名字；点取消/关窗时为 null。</summary>
+    public string? Result { get; private set; }
+
+    private void Ok_Click(object sender, RoutedEventArgs e) => Commit();
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+    }
+
+    private void NameBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            Commit();
+            e.Handled = true;
+        }
+    }
+
+    private void Commit()
+    {
+        string name = NameBox.Text.Trim();
+        if (name.Length == 0)
+        {
+            NameBox.Focus();
+            return;
+        }
+
+        Result = name;
+        DialogResult = true;
+    }
+}
