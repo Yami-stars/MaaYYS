@@ -29,6 +29,22 @@ public sealed class TaskCatalogItem
     public string DisplayName { get; }
 }
 
+/// <summary>
+/// 底栏页签（常规设置 / 高级设置）的标题项。
+/// 单独包一层是为了「只换文字、不换对象」：切语言时若替换集合元素，ListBox 会重建容器，
+/// 选中项跟着被清成 -1，两块设置面板同时不可见 —— 页面看起来就是一片空白。
+/// </summary>
+public sealed class SubTabItem : ViewModelBase
+{
+    private string _title = string.Empty;
+
+    public string Title
+    {
+        get => _title;
+        set => SetProperty(ref _title, value);
+    }
+}
+
 /// <summary>中间信息区的一张卡片（需求3）：游戏版本 / 活动剩余时间等。先填测试数据。</summary>
 public sealed class GameInfoCard
 {
@@ -285,6 +301,10 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         StopRunCommand = new RelayCommand(_ => StopRun(), _ => IsBusy);
         PauseResumeCommand = new RelayCommand(_ => TogglePause(), _ => IsBusy);
 
+        // 底栏页签文案跟随语言：默认值先填好，之后由 LanguageChanged 就地换字
+        RefreshSubTabs();
+        Strings.LanguageChanged += OnLanguageChanged;
+
         // P6.2 前先把 MAA 式任务卡的三个动作补齐（齿轮只做「定位到该任务」）
         SelectAllCommand = new RelayCommand(_ => SetAllEnabled(true), _ => Queue.Count > 0);
         DeselectAllCommand = new RelayCommand(_ => SetAllEnabled(false), _ => Queue.Any(q => q.IsEnabled));
@@ -356,8 +376,29 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// </summary>
     public ObservableCollection<GlobalOptionSectionViewModel> GlobalSections { get; } = [];
 
-    /// <summary>右侧二级页签的标题（MAA 的「常规设置 / 高级设置」）。</summary>
-    public static IReadOnlyList<string> SubTabs { get; } = ["常规设置", "高级设置"];
+    /// <summary>
+    /// 底栏二级页签的标题（MAA 的「常规设置 / 高级设置」）。
+    /// 用集合而不是 static 数组：切到英文后要把这两条文字换掉。
+    /// </summary>
+    public ObservableCollection<SubTabItem> SubTabs { get; } = [];
+
+    private void RefreshSubTabs()
+    {
+        string regular = Strings.T("TasksView.SubTab.Regular");
+        string advanced = Strings.T("TasksView.SubTab.Advanced");
+
+        if (SubTabs.Count != 2)
+        {
+            SubTabs.Clear();
+            SubTabs.Add(new SubTabItem());
+            SubTabs.Add(new SubTabItem());
+        }
+
+        SubTabs[0].Title = regular;
+        SubTabs[1].Title = advanced;
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => RefreshSubTabs();
 
     /// <summary>右侧面板当前选中的页（0=常规设置，1=高级设置）。</summary>
     public int SelectedRightTab
@@ -365,6 +406,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         get => _selectedRightTab;
         set
         {
+            // ListBox 在 ItemsSource 还没接上时会把选中项重置成 -1 并回写。
+            // 接受这个值会让两块设置面板同时不可见 —— 中间栏看起来是一片空白。
+            if (value < 0)
+            {
+                return;
+            }
+
             if (SetProperty(ref _selectedRightTab, value))
             {
                 OnPropertyChanged(nameof(IsRegularTab));
@@ -1600,6 +1648,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        Strings.LanguageChanged -= OnLanguageChanged;
+
         if (_runner is not null)
         {
             _runner.ItemStatusChanged -= OnItemStatusChanged;
