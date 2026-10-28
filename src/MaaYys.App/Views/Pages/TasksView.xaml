@@ -56,10 +56,9 @@
 
         <!-- 选项行模板（任务级与全局级共用）：select/switch/checkbox/input 四种渲染 -->
         <DataTemplate x:Key="OptionRowTemplate">
-            <!-- 行间分隔线用 SurfaceBorderBrush（#E6E6EA）而不是 BorderBrush（#D0D0D0）：
-                 设置区现在铺在白色浮层上，深一档的线会把每一行都框成表格，压过卡片本身的发丝边。 -->
-            <Border Margin="{Binding IndentMargin}" Padding="0,6"
-                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
+            <!-- P6.13：去掉行间发丝线（对齐参考图）—— 设置区一长串横线会读成表格，
+                 现在只用上下留白分组，和 MAA 的设置面板一致。 -->
+            <Border Margin="{Binding IndentMargin}" Padding="0,7">
                 <StackPanel>
                     <WrapPanel>
                         <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
@@ -149,38 +148,38 @@
             </Border>
         </DataTemplate>
 
-        <!-- 底部页签（P6.12）：常规设置 / 高级设置 从中间栏顶部移到底部，两枚等分整条。
-             选中态 = 蓝色细框 + 蓝字（对齐参考图）；两个页签紧贴在一起，整条上下各一条 1 DIP 边框 ——
-             这条横带本身就是「上面设置区 / 下面游戏信息区」的分隔线，不必再单独画一条。 -->
+        <!-- 底部页签（P6.13，对齐参考图）：两枚拼成一条两段式按钮 ——
+             各画 1 DIP 边框、只在外侧圆角，相邻两枚重叠 1 DIP 共用一条中缝。
+             选中项要把自己的 z 序提到最上：否则「常规设置」选中时，它右侧那条蓝边会被
+             邻居的灰左边盖掉，中缝露出来是灰的（参考图里是蓝的）。
+             宽度按内容走（不再等分整条），和参考图一致。 -->
         <Style x:Key="BottomSubTabItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <!-- 中缝：只画在第二个页签上，读起来是「两块拼成一条」而不是两枚独立按钮 -->
-                            <Border x:Name="Divider" Width="1" HorizontalAlignment="Left"
-                                    Background="{DynamicResource BorderBrush}" Visibility="Collapsed" />
-                            <Border x:Name="Bd" Margin="8,6" CornerRadius="5"
-                                    Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
+                        <Border x:Name="Bd" Margin="-1,0,0,0" CornerRadius="0,4,4,0"
+                                Background="{DynamicResource PanelBackgroundBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <ContentPresenter Margin="26,7" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                <Setter TargetName="Divider" Property="Visibility" Value="Visible" />
+                            <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                <Setter TargetName="Bd" Property="Margin" Value="0" />
+                                <Setter TargetName="Bd" Property="CornerRadius" Value="4,0,0,4" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Panel.ZIndex" Value="1" />
+                                <!-- 背景要显式写回面板色：IsMouseOver 在后面被 IsSelected 覆盖之前
+                                     已经把它涂成 hover 灰，选中项一旦被悬停就像被禁用了一样。 -->
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -188,13 +187,11 @@
             </Setter>
         </Style>
 
-        <!-- 信息区条目（需求3/5）：无底色、无卡片，只有一条发丝分隔线（对齐参考图的信息列表）。
-             原实现给了 CornerRadius，又只画下边框 —— WPF 会把圆角切在一条边上，
-             渲染出两角翘起的半截圆角框，看着像框没画完。这里 CornerRadius 归零，
-             由 1px 分隔线承担区分；紧急项的小红点移到标题左侧，不再飘在滚动条边上。 -->
+        <!-- 信息区条目（P6.13）：P6.9 在这里画过一条下边框，去掉后整列才真的是「一张白纸上的
+             几段文字」。原来给 CornerRadius 只画下边框会被 WPF 切出两角翘起的半截框，
+             那次的解法是归零圆角 + 1px 线；这次线也去掉，靠留白分隔。 -->
         <DataTemplate x:Key="GameInfoCardTemplate">
-            <Border Padding="0,6" Background="Transparent"
-                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
+            <Border Padding="0,7" Background="Transparent">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
@@ -251,21 +248,25 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ================= 左：任务卡 + 完成后 + Link Start ================= -->
-        <Grid Grid.Column="0" Margin="0,0,14,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+        <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
+             与「常规设置 / 高级设置」齐平 —— 不写死任何高度，改字号、改文案都不会错位。
+             Row2 固定 252：中栏那里是游戏信息区，左栏放「完成后 / Link Start!」。 -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="252" />
+        </Grid.RowDefinitions>
 
-            <!-- 任务卡：列表吃满剩余高度，底部工具行贴卡片底边 -->
-            <Border Grid.Row="0" Style="{StaticResource ContentSurface}" Padding="0,6,0,0">
-                <controls:TaskQueueView />
-            </Border>
+        <!-- ================= 左：任务卡（跨两行） + 完成后 + Link Start ================= -->
+        <!-- 任务卡：列表吃满剩余高度，底部工具行贴卡片底边 -->
+        <Border Grid.Column="0" Grid.Row="0" Grid.RowSpan="2"
+                Style="{StaticResource ContentSurface}" Padding="0,6,0,0" Margin="0,0,14,0">
+            <controls:TaskQueueView />
+        </Border>
 
+        <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,12,14,0" VerticalAlignment="Top">
             <!-- 完成后 -->
-            <Grid Grid.Row="1" Margin="2,12,2,0">
+            <Grid Margin="2,0,2,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -281,7 +282,7 @@
             </Grid>
 
             <!-- Link Start! / 运行中：暂停 + 停止 -->
-            <Grid Grid.Row="2" Margin="0,10,0,0" Height="46">
+            <Grid Margin="0,10,0,0" Height="46">
                 <Button services:GuideAnchor.Id="RunQueue"
                         Content="Link Start!" FontSize="17" FontWeight="SemiBold"
                         Command="{Binding RunQueueCommand}"
@@ -319,137 +320,132 @@
                             Command="{Binding StopRunCommand}" />
                 </Grid>
             </Grid>
-        </Grid>
+        </StackPanel>
 
-        <!-- ================= 中：常规/高级设置（上） + 游戏信息区（下，可滚动） ================= -->
+        <!-- ================= 中：常规/高级设置（上） + 页签条 + 游戏信息区（下） ================= -->
         <!-- 需求2（P6.9）：中部也做成和左右两栏同款的浮层。
              原实现这块是「透明」的 —— 设置区直接铺在窗口底色 #F3F3F3 上，两边是白卡片，
              中间凹成一块灰，滚动条又浮在灰底上，整页看起来像少了张卡。
-             现在三栏同底同边，内部只用发丝线分区。 -->
-        <Border Grid.Column="1" Style="{StaticResource ContentSurface}" Margin="0,0,14,0" Padding="0,6,0,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="252" />
-                </Grid.RowDefinitions>
+             P6.13：外框改成单独一层垫在最底下（IsHitTestVisible=False），三块内容各自挂到
+             外层行上 —— 不能再用一个 Border 包住，跨行元素不参与 Auto 行测量，页签那行会塌成 0。 -->
+        <Border Grid.Column="1" Grid.Row="0" Grid.RowSpan="3" Margin="0,0,14,0"
+                Style="{StaticResource ContentSurface}" IsHitTestVisible="False" />
 
-                <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
-                <ScrollViewer Grid.Row="0" Padding="18,10,10,12" VerticalScrollBarVisibility="Auto">
-                    <Grid x:Name="RightBody">
-                        <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
-                            <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
-                            <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
-                                    Background="{DynamicResource StatusWarningBrush}" Opacity="0.16"
-                                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{l10n:Loc TasksView.TextBlock22.Text}"
-                                           FontSize="11" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                            </Border>
+        <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="18,16,10,12"
+                      VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="RightBody">
+                <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
+                    <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
+                    <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
+                            Background="{DynamicResource StatusWarningBrush}" Opacity="0.16"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{l10n:Loc TasksView.TextBlock22.Text}"
+                                   FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                    </Border>
 
-                            <Grid Margin="0,4,0,2">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <!-- 左列吃掉剩余宽度并允许折行：英文说明比中文长，
-                                     不给列的话文字会跑到右侧按钮下面被压住。 -->
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                                    <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold"
-                                               TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
-                                               Margin="0,2,0,0" />
-                                </StackPanel>
-                                <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
-                                     而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
-                                <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
-                                           VerticalAlignment="Center">
-                                    <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
-                                            FontSize="11" Command="{Binding ResetTaskCommand}" />
-                                    <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
-                                            FontSize="11" Command="{Binding ResetAllCommand}" />
-                                </WrapPanel>
-                            </Grid>
-
-                            <ItemsControl ItemsSource="{Binding OptionRows}"
-                                          ItemTemplate="{StaticResource OptionRowTemplate}" />
-
-                            <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
-                                       Text="{l10n:Loc TasksView.TextBlock16.Text}" />
-
-                            <!-- 需求3：这块「选项预览」直接摊开 pipeline_override 原始 JSON，
-                                 是给开发调参用的，普通用户看不懂也不需要 —— 已移除。
-                                 VM 上的 Preview 属性保留：投递任务时仍要拿编译结果。 -->
+                    <Grid Margin="0,4,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <!-- 左列吃掉剩余宽度并允许折行：英文说明比中文长，
+                             不给列的话文字会跑到右侧按钮下面被压住。 -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding TaskHeader}" FontSize="14" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding TaskHint}" Style="{StaticResource HintText}"
+                                       Margin="0,2,0,0" />
                         </StackPanel>
-
-                        <!-- 高级设置：全局选项 + 编译预览 -->
-                        <StackPanel Visibility="{Binding IsAdvancedTab, Converter={StaticResource BoolToVisibility}}">
-                            <ItemsControl ItemsSource="{Binding GlobalSections}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,4,0,10">
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
-                                            <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
-                                                       Margin="0,0,0,4"
-                                                       Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
-                                            <ItemsControl ItemsSource="{Binding Rows}"
-                                                          ItemTemplate="{StaticResource OptionRowTemplate}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <!-- 需求3：编译后的 pipeline_override（含全局顶层）已从这里移除，
-                                 同属开发调试信息，不该出现在用户界面里。 -->
-                        </StackPanel>
+                        <!-- 按钮组用 WrapPanel：英文比中文长，一行挤不下时整组换行，
+                             而不是把按钮压窄让文字被切（StackPanel 不会换行）。 -->
+                        <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center">
+                            <Button Content="{l10n:Loc TasksView.Button4.Content}" Height="26" Padding="10,0" Margin="0,0,6,0"
+                                    FontSize="11" Command="{Binding ResetTaskCommand}" />
+                            <Button Content="{l10n:Loc TasksView.Button5.Content}" Height="26" Padding="10,0"
+                                    FontSize="11" Command="{Binding ResetAllCommand}" />
+                        </WrapPanel>
                     </Grid>
-                </ScrollViewer>
 
-                <!-- 底部页签条（P6.12）：常规 / 高级从中间栏顶部移到这里，两枚等分整条。
-                     上下各一条 1 DIP 边框，正好把设置区与下面的游戏信息区分开 ——
-                     这条横带本身就是分隔线，不必再单独画一条。 -->
-                <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,1">
-                    <ListBox x:Name="SubTabList" ItemsSource="{Binding SubTabs}"
-                             SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
-                             ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
-                             AlternationCount="2" Height="42"
-                             Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemTemplate>
+                    <ItemsControl ItemsSource="{Binding OptionRows}"
+                                  ItemTemplate="{StaticResource OptionRowTemplate}" />
+
+                    <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0"
+                               Text="{l10n:Loc TasksView.TextBlock16.Text}" />
+
+                    <!-- 需求3：这块「选项预览」直接摊开 pipeline_override 原始 JSON，
+                         是给开发调参用的，普通用户看不懂也不需要 —— 已移除。
+                         VM 上的 Preview 属性保留：投递任务时仍要拿编译结果。 -->
+                </StackPanel>
+
+                <!-- 高级设置：全局选项 + 编译预览 -->
+                <StackPanel Visibility="{Binding IsAdvancedTab, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding GlobalSections}">
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <!-- 前景/字重由 ListBoxItem 的不透明样式决定，这里只管取标题 -->
-                                <TextBlock Text="{Binding Title}" />
+                                <StackPanel Margin="0,4,0,10">
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource HintText}"
+                                               Margin="0,0,0,4"
+                                               Visibility="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                                    <ItemsControl ItemsSource="{Binding Rows}"
+                                                  ItemTemplate="{StaticResource OptionRowTemplate}" />
+                                </StackPanel>
                             </DataTemplate>
-                        </ListBox.ItemTemplate>
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
-                </Border>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                <!-- 游戏信息区（需求3/P6.9）：页签条的下边框就是它的上边界，这里不再重复画线。 -->
-                <Border Grid.Row="2">
-                    <Grid Margin="14,10,6,10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
-                        <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
-                            <ItemsControl ItemsSource="{Binding GameInfoCards}"
-                                          ItemTemplate="{StaticResource GameInfoCardTemplate}" />
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
+                    <!-- 需求3：编译后的 pipeline_override（含全局顶层）已从这里移除，
+                         同属开发调试信息，不该出现在用户界面里。 -->
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- 底部页签条（P6.13）：去掉上下两条发丝线，两枚按内容宽拼成一条按钮、左对齐。
+             下边距写到 0 —— 这一行的下沿就是左栏任务卡的底边，两者必须严格齐平；
+             与下面游戏信息区的间隔放到游戏信息区自己的上内边距里。 -->
+        <ListBox x:Name="SubTabList" Grid.Column="1" Grid.Row="1"
+                 ItemsSource="{Binding SubTabs}"
+                 SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
+                 ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
+                 AlternationCount="2" HorizontalAlignment="Left"
+                 Margin="18,12,24,0"
+                 Background="Transparent" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <!-- 前景由 ListBoxItem 的不透明样式决定，这里只管取标题 -->
+                    <TextBlock Text="{Binding Title}" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
+
+        <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
+        <Border Grid.Column="1" Grid.Row="2">
+            <Grid Margin="14,16,6,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
+                    <ItemsControl ItemsSource="{Binding GameInfoCards}"
+                                  ItemTemplate="{StaticResource GameInfoCardTemplate}" />
+                </ScrollViewer>
             </Grid>
         </Border>
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
-        <Border Grid.Column="2" Style="{StaticResource ContentSurface}">
+        <Border Grid.Column="2" Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource ContentSurface}">
             <Grid Margin="12,10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
