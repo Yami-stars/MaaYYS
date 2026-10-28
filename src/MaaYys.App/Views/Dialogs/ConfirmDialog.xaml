@@ -4,7 +4,6 @@
         Width="440" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Icon="pack://application:,,,/Assets/MaaYys.ico"
         Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">
     <!--

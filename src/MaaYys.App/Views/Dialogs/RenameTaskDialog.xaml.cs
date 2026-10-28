@@ -21,6 +21,9 @@ public partial class RenameTaskDialog : Window
         // 与确认框一样让系统标题栏跟随主题（暗色下否则是一条白边）
         Themes.WindowThemeHelper.Attach(this);
 
+        // 标题栏不要图标（P6.18，同确认框：不给透明图的话会回落到 exe 图标）
+        Themes.WindowThemeHelper.HideTitleBarIcon(this);
+
         Title = string.Format(Strings.T("RenameDialog.Title"), currentName);
         NameBox.Text = currentName;
 

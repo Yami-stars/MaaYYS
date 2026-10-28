@@ -102,6 +102,32 @@ public sealed class UiLayoutLocalizationTests
         Assert.DoesNotContain("{Binding Hint}", template.Groups[1].Value);
     }
 
+    /// <summary>
+    /// 提示框的「限宽 + 折行」模板只能套在纯文本内容上（P6.18）。
+    /// <para>
+    /// <c>ContentTemplate</c> 一经设置就无视内容类型：齿轮提示、任务行提示塞的是 StackPanel，
+    /// 模板里的 <c>TextBlock Text="{Binding}"</c> 会把面板对象 <c>ToString()</c> 成
+    /// 「System.Windows.Controls.StackPanel」直接印在界面上（P6.17 的回归 bug）。
+    /// 这条用例盯住「按内容类型撤回模板」的那个触发器别被顺手删掉。
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void ToolTipWrappingTemplate_IsRemovedForNonTextContent()
+    {
+        string xaml = File.ReadAllText(Path.Combine(AppDir, "App.xaml"));
+
+        Match style = Regex.Match(
+            xaml,
+            @"<Style TargetType=""ToolTip"">(.*?)</Style>",
+            RegexOptions.Singleline);
+
+        Assert.True(style.Success, "App.xaml 里找不到 ToolTip 样式");
+
+        string body = style.Groups[1].Value;
+        Assert.Contains("Converter={StaticResource PlainTextContent}", body);
+        Assert.Contains("Property=\"ContentTemplate\" Value=\"{x:Null}\"", body);
+    }
+
     private static string OneLine(string value)
     {
         string flat = Regex.Replace(value, @"\s+", " ");

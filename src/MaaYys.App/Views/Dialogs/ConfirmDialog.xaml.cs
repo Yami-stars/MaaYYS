@@ -15,6 +15,9 @@ public partial class ConfirmDialog : Window
         // 标题栏是 DWM 画的，不跟着主题走的话暗色下就是「白标题栏 + 黑内容」（P6.17）
         Themes.WindowThemeHelper.Attach(this);
 
+        // 标题栏不要图标（P6.18）：不写 Icon 会回落到 exe 图标，得显式给一张透明图
+        Themes.WindowThemeHelper.HideTitleBarIcon(this);
+
         Title = title;
         MessageText.Text = message;
         YesButton.Content = Strings.T("ConfirmDialog.Yes");

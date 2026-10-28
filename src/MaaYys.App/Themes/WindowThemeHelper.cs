@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace MaaYys.App.Themes;
 
@@ -25,6 +26,17 @@ internal static class WindowThemeHelper
     private const int DwmwaBorderColor = 34;                 // Win11 22000+
     private const int DwmwaCaptionColor = 35;
     private const int DwmwaTextColor = 36;
+
+    /// <summary>
+    /// 去掉标题栏左上角那枚图标（P6.18）。
+    /// <para>
+    /// 对话框里不写 <c>Window.Icon</c> 并不等于「没有图标」：WPF 会回落到 exe 的图标
+    /// （csproj 里配了 <c>ApplicationIcon</c>），标题栏照样顶着那枚 MaaYys 图标。
+    /// 塞一张 1×1 全透明位图，图标位就真的空了。
+    /// </para>
+    /// </summary>
+    public static void HideTitleBarIcon(Window window)
+        => window.Icon = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
 
     /// <summary>挂到窗口上：初始化完成后应用一次，之后每次主题变化重新应用。</summary>
     public static void Attach(Window window)

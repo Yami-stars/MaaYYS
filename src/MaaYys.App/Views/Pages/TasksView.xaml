@@ -46,7 +46,9 @@
              （「填写格式为正则,如 万刃|弥天 表示…」），摊在每行下面会把设置面板撑成一堵墙。
              用 TextBlock 而不是 Button：不需要焦点、不参与 Tab 顺序，悬停就能出提示。
              Padding + Transparent 背景是为了把命中区撑到 20×18 左右，
-             光一个「?」字符的命中区太小，鼠标很难停在上面。 -->
+             光一个「?」字符的命中区太小，鼠标很难停在上面。
+             P6.18：只有格式说明才出问号（ShowHelp）。其余说明基本是标签的复述，
+             满屏问号等于没问号 —— 现在整个设置面板只剩「目标祝福」一个。 -->
         <Style x:Key="HelpBadge" TargetType="TextBlock">
             <Setter Property="Text" Value="?" />
             <Setter Property="FontSize" Value="12" />
@@ -59,7 +61,7 @@
             <Setter Property="Cursor" Value="Help" />
             <Setter Property="ToolTip" Value="{Binding TooltipText}" />
             <Setter Property="Visibility"
-                    Value="{Binding HasDescription, Converter={StaticResource BoolToVisibility}}" />
+                    Value="{Binding ShowHelp, Converter={StaticResource BoolToVisibility}}" />
             <!-- 悬停 180ms 就出提示：默认 400ms 太迟钝，用户会以为没做这个功能 -->
             <Setter Property="ToolTipService.InitialShowDelay" Value="180" />
             <Setter Property="ToolTipService.ShowDuration" Value="30000" />
@@ -114,8 +116,7 @@
                           Visibility="{Binding IsSelect, Converter={StaticResource BoolToVisibility}}">
                         <ComboBox Height="28" Width="240"
                                   ItemsSource="{Binding Choices}"
-                                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
-                                  ToolTip="{Binding TooltipText}">
+                                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Label}" />
@@ -150,8 +151,7 @@
                             <DataTemplate>
                                 <CheckBox Content="{Binding Label}" FontSize="12"
                                           Margin="0,0,16,6"
-                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                          ToolTip="{Binding Description}" />
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -179,8 +179,7 @@
                                                    HorizontalAlignment="Left" />
                                     </Grid>
                                     <TextBox Grid.Column="1" Height="26" VerticalContentAlignment="Center"
-                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="{Binding TooltipText}" />
+                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

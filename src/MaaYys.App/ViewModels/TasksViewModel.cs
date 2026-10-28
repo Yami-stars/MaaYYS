@@ -102,6 +102,26 @@ public sealed class ChoiceItemViewModel : ViewModelBase
     }
 }
 
+/// <summary>
+/// 参数说明「值不值得露出来」的判定（P6.18）。
+/// <para>
+/// interface.json 里几乎每个参数都带 description，但绝大多数只是把标签换个说法
+/// （「填写分组预设名称」「是否启用金币加成」）—— 逐个挂问号等于给设置面板撒了一遍麻子，
+/// 用户读到的信息量还是零。真正值得占一个问号的只有**填写格式**类说明：
+/// 像「目标祝福」那条正则写法，不点开根本猜不到怎么填。
+/// </para>
+/// <para>
+/// 判据放在这里而不是界面上：界面只负责「有就显示问号」，改判据不用碰 XAML。
+/// </para>
+/// </summary>
+internal static class OptionHelp
+{
+    /// <summary>说明里带「格式」二字才算格式说明（全量任务定义里目前只有「目标祝福」一处）。</summary>
+    public static bool IsWorthShowing(string? description)
+        => !string.IsNullOrWhiteSpace(description)
+           && description.Contains("格式", StringComparison.Ordinal);
+}
+
 /// <summary>input 类型的一行输入。</summary>
 public sealed class InputRowViewModel : ViewModelBase
 {
@@ -122,8 +142,8 @@ public sealed class InputRowViewModel : ViewModelBase
     /// <summary>问号徽标 / 输入框的提示文字（P6.17）：没有说明就不弹提示。</summary>
     public string? TooltipText => string.IsNullOrWhiteSpace(Field.Description) ? null : Field.Description;
 
-    /// <summary>有说明才显示问号（没说明时挂个问号反而让人以为漏了内容）。</summary>
-    public bool HasDescription => !string.IsNullOrWhiteSpace(Field.Description);
+    /// <summary>只有格式说明才显示问号（P6.18，判据见 <see cref="OptionHelp"/>）。</summary>
+    public bool ShowHelp => OptionHelp.IsWorthShowing(Field.Description);
 
     public string Value
     {
@@ -171,7 +191,8 @@ public sealed class OptionRowViewModel : ViewModelBase
 
     public string? Description => Definition.Description;
 
-    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+    /// <summary>只有格式说明才显示问号（P6.18，判据见 <see cref="OptionHelp"/>）。</summary>
+    public bool ShowHelp => OptionHelp.IsWorthShowing(Description);
 
     /// <summary>
     /// 悬浮提示（P6.17）：只承载 interface.json 里写的说明；没有说明时返回 null，
@@ -262,7 +283,8 @@ public sealed class GlobalOptionSectionViewModel : ViewModelBase
 
     public string? Description { get; }
 
-    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+    /// <summary>只有格式说明才显示问号（P6.18，判据见 <see cref="OptionHelp"/>）。</summary>
+    public bool ShowHelp => OptionHelp.IsWorthShowing(Description);
 
     /// <summary>分组标题后的问号提示（P6.17）。</summary>
     public string? TooltipText => Description;
