@@ -163,7 +163,9 @@
                         <Border x:Name="Bd" Margin="-1,0,0,0" CornerRadius="0,4,4,0"
                                 Background="{DynamicResource PanelBackgroundBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                            <ContentPresenter Margin="26,7" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <!-- 两枚现在等分整条（UniformGrid），内边距只做兜底：英文文案长到
+                                 撑满一格时不要让字贴到边框上。 -->
+                            <ContentPresenter Margin="8,7" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="ItemsControl.AlternationIndex" Value="0">
@@ -323,16 +325,13 @@
         </StackPanel>
 
         <!-- ================= 中：常规/高级设置（上） + 页签条 + 游戏信息区（下） ================= -->
-        <!-- 需求2（P6.9）：中部也做成和左右两栏同款的浮层。
-             原实现这块是「透明」的 —— 设置区直接铺在窗口底色 #F3F3F3 上，两边是白卡片，
-             中间凹成一块灰，滚动条又浮在灰底上，整页看起来像少了张卡。
-             P6.13：外框改成单独一层垫在最底下（IsHitTestVisible=False），三块内容各自挂到
-             外层行上 —— 不能再用一个 Border 包住，跨行元素不参与 Auto 行测量，页签那行会塌成 0。 -->
-        <Border Grid.Column="1" Grid.Row="0" Grid.RowSpan="3" Margin="0,0,14,0"
-                Style="{StaticResource ContentSurface}" IsHitTestVisible="False" />
+        <!-- P6.14：中列不再画外框（对齐参考图）—— 设置区直接铺在整页底色上，
+             与左任务卡 / 右日志卡之间只靠 14 DIP 的留白分开。
+             三块内容仍各自挂外层行：不能用一个大 Border 包住，跨行元素不参与 Auto 行测量，
+             页签那一行会塌成 0。 -->
 
         <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
-        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="18,16,10,12"
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="14,14,10,12"
                       VerticalScrollBarVisibility="Auto">
             <Grid x:Name="RightBody">
                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
@@ -406,26 +405,35 @@
         <!-- 底部页签条（P6.13）：去掉上下两条发丝线，两枚按内容宽拼成一条按钮、左对齐。
              下边距写到 0 —— 这一行的下沿就是左栏任务卡的底边，两者必须严格齐平；
              与下面游戏信息区的间隔放到游戏信息区自己的上内边距里。 -->
-        <ListBox x:Name="SubTabList" Grid.Column="1" Grid.Row="1"
-                 ItemsSource="{Binding SubTabs}"
-                 SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
-                 ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
-                 AlternationCount="2" HorizontalAlignment="Left"
-                 Margin="18,12,24,0"
-                 Background="Transparent" BorderThickness="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <!-- 前景由 ListBoxItem 的不透明样式决定，这里只管取标题 -->
-                    <TextBlock Text="{Binding Title}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-        </ListBox>
+        <!-- 底部页签条（P6.14）：整条居中、宽度取中列的 76%（两枚等分），对齐参考图。
+             12* / 76* / 12* 的三列把「左右留白 : 按钮条」写成比例，窗口拉宽拉窄时占比不变。 -->
+        <Grid Grid.Column="1" Grid.Row="1" Margin="0,12,14,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="12*" />
+                <ColumnDefinition Width="76*" />
+                <ColumnDefinition Width="12*" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="SubTabList" Grid.Column="1"
+                     ItemsSource="{Binding SubTabs}"
+                     SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
+                     AlternationCount="2"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <!-- 前景由 ListBoxItem 的不透明样式决定，这里只管取标题 -->
+                        <TextBlock Text="{Binding Title}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+        </Grid>
 
         <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
         <Border Grid.Column="1" Grid.Row="2">
