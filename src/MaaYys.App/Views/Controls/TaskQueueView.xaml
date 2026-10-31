@@ -109,13 +109,14 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
-                <!-- 顺序有意义：先给「勾上但还没结果」上灰，再让成功/失败把它盖掉 -->
+                <!-- 勾选＝参与本轮运行：用主题强调色（蓝），和普通 CheckBox 一致；
+                     跑完再让绿/红盖掉。顺序有意义：后面的触发器优先级更高。 -->
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
                     </MultiDataTrigger.Conditions>
-                    <Setter Property="Background" Value="{DynamicResource StatusIdleBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource StatusIdleBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
