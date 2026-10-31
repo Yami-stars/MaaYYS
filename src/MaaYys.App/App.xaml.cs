@@ -28,10 +28,31 @@ public partial class App : Application
     /// </summary>
     public static bool SilentStart { get; private set; }
 
+    /// <summary>单实例守卫（P6.20）。从实例在这里为空 —— 它连窗口都没建就退出了。</summary>
+    private SingleInstanceGuard? _singleInstance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // 必须先于任何窗口构造 —— MainWindow 构造期就会读它决定要不要接托盘
         ScreenshotMode = e.Args.Contains("--screenshot");
+
+        // 单实例（P6.20）：程序已经开着时不再开第二个 —— 把那个窗口提到最前就行。
+        // 两个实例会各跑一套引擎、抢同一份配置，谁最后保存谁赢，参数会莫名其妙回退。
+        // 截图 / 诊断进程不受约束：验收脚本要连着起多个进程，而且它们本来就不常驻。
+        if (!ScreenshotMode)
+        {
+            _singleInstance = SingleInstanceGuard.Acquire();
+            if (!_singleInstance.IsPrimary)
+            {
+                // 通知主实例「有人又点了一次图标」。对方刚好在退出时可能连不上，
+                // 那也不该在这里自己开一个窗口 —— 用户再点一次就成主实例了。
+                SingleInstanceGuard.SignalPrimary();
+                _singleInstance.Dispose();
+                _singleInstance = null;
+                Shutdown();
+                return;
+            }
+        }
 
         // 调试：--motion-scale 8 把动效时长成倍拉长。动效本身是瞬时的，不拉长的话
         // 「到底有没有动画」只能靠读代码判断 —— 截图永远只拍得到终态。
@@ -121,6 +142,12 @@ public partial class App : Application
         {
             window.WindowState = System.Windows.WindowState.Minimized;
         }
+
+        // P6.20：主实例开始监听「用户又双击了一次图标」。
+        // 最小化在任务栏、被收进托盘、被别的窗口盖住 —— 三种情况都拉回前台。
+        _singleInstance?.ListenForActivation(
+            window.Dispatcher,
+            () => SingleInstanceGuard.ActivateWindow(window));
 
         // P6.2：注册表里的启动命令与本程序实际路径对齐（程序被移到别的目录后能自愈）
         if (window.DataContext is MainViewModel main && main.SettingsPage is not null)
@@ -395,6 +422,17 @@ public partial class App : Application
                 Shutdown();
             },
             DispatcherPriority.ApplicationIdle);
+    }
+
+    /// <summary>
+    /// 退出时交还单实例所有权，让下一次启动能立刻成为主实例
+    /// （否则要等上一个进程的互斥体句柄真正回收，极端情况下表现为「双击图标没反应」）。
+    /// </summary>
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstance?.Dispose();
+        _singleInstance = null;
+        base.OnExit(e);
     }
 
     /// <summary>

@@ -300,6 +300,9 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
+        <!-- P6.20：列表左右各留 10 DIP —— 与底部工具条外框的 Margin 10 对齐。
+             任务行色块的左右边沿要压在 ⊕ 那组按钮的边框上；否则一列读下来，
+             色块比工具条突出一截，看上去像两套没对齐的缩进。 -->
         <ListBox x:Name="QueueList"
                  ItemsSource="{Binding Queue}"
                  SelectedItem="{Binding HighlightedItem, Mode=TwoWay}"
@@ -310,7 +313,7 @@
                  MouseMove="QueueList_MouseMove"
                  DragOver="QueueList_DragOver"
                  Drop="QueueList_Drop"
-                 Background="Transparent" BorderThickness="0" Padding="4,3,4,2"
+                 Background="Transparent" BorderThickness="0" Padding="10,3,10,2"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
 
             <!-- 空队列提示（ObservableCollection.Count 会通知，加/删任务后自动出现/消失） -->
