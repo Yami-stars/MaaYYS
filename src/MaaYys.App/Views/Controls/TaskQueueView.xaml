@@ -17,7 +17,8 @@
         </Style>
 
         <!-- 任务行容器：整行底色＝这条任务的运行结果（P6.21，对齐参考图）——
-             未运行灰、成功绿、失败红；未勾选的行不铺底色（不参与运行，谈不上结果）。
+             成功绿、失败红；还没跑过（Status=None）保持透明，跟随主题/系统底色。
+             未勾选的行同样不铺底色（不参与运行，谈不上结果）。
              <para>
              悬停/选中的「加深」不是再配一套颜色，而是在底色上叠一层极淡的 RowShadeBrush：
              状态色只有三档，用遮罩加深对任意底色都成立，也不必维护「绿/红/灰 × 悬停/选中」六种色值。
@@ -34,7 +35,7 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Grid>
                             <Border x:Name="Bd" CornerRadius="5"
-                                    Background="{DynamicResource TaskRowIdleBrush}" />
+                                    Background="Transparent" />
                             <Border x:Name="Shade" CornerRadius="5" Opacity="0" IsHitTestVisible="False"
                                     Background="{DynamicResource RowShadeBrush}" />
                             <ContentPresenter Margin="{TemplateBinding Padding}" />

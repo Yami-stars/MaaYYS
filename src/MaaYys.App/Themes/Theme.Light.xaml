@@ -49,10 +49,10 @@
     <!-- 任务行底色（P6.21）：整行的底色＝这条任务的运行结果，而不是「有没有勾」。
          未运行（含刚勾上还没跑）灰、跑完成功绿、失败红 —— 与右下角色条、
          勾选框同色，一眼扫下去就知道这一轮哪几条没成。
-         未勾选的行不铺底色（不参与运行，谈不上结果）。
+         未勾选的行不铺底色（不参与运行，谈不上结果）；没跑过的任务也不铺底色，
+         直接透出面板/系统底色，只有成功和失败才染色。
          悬停/选中的「加深」由行模板里叠一层 RowShadeBrush 完成，
-         这样状态色只需要三档，不必为每个状态再配一个 hover 色。 -->
-    <SolidColorBrush x:Key="TaskRowIdleBrush" Color="#F0F0F2" />
+         这样状态色只需要成功/失败两档，不必为每个状态再配一个 hover 色。 -->
     <SolidColorBrush x:Key="TaskRowDoneBrush" Color="#E6F4EA" />
     <SolidColorBrush x:Key="TaskRowFailedBrush" Color="#FBE9E9" />
     <SolidColorBrush x:Key="RowShadeBrush" Color="#12000000" />

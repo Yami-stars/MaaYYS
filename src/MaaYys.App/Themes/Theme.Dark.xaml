@@ -50,7 +50,6 @@
     <!-- 任务行底色（P6.21）：与明色同一语义 —— 灰＝未跑、绿＝成功、红＝失败。
          暗色下不能照搬浅色值（#E6F4EA 这种亮底会把整列照成灯箱），
          改用很低的饱和度 + 略高于卡片底色的亮度，只保证「色相可辨」。 -->
-    <SolidColorBrush x:Key="TaskRowIdleBrush" Color="#232329" />
     <SolidColorBrush x:Key="TaskRowDoneBrush" Color="#1B2E23" />
     <SolidColorBrush x:Key="TaskRowFailedBrush" Color="#332022" />
     <SolidColorBrush x:Key="RowShadeBrush" Color="#16FFFFFF" />
