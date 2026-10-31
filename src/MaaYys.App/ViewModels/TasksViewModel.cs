@@ -1158,14 +1158,18 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     private async Task HandleSummaryAsync(Task<ExecutionSummary> task)
     {
         RaiseRunStates();
+
+        ExecutionSummary? summary = null;
+        string? error = null;
         try
         {
-            ExecutionSummary summary = await task.ConfigureAwait(true);
+            summary = await task.ConfigureAwait(true);
             LastRunSummary = $"成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}";
             Message = summary.Message ?? LastRunSummary;
         }
         catch (Exception ex)
         {
+            error = ex.Message;
             Message = $"执行异常：{ex.Message}";
         }
         finally
@@ -1173,8 +1177,48 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             RaiseRunStates();
         }
 
+        // 整轮跑完的「人话」汇总（P6.21）：参考图里日志末尾会列出出错的任务和各自用时，
+        // 比「成功 5 · 失败 1」更容易顺着去看是哪一条挂了。
+        LogRunFinished(summary, error);
+
         // 「完成后动作」由 QueueRunService 统一执行（P6.2 起与定时触发共用同一条路径），
         // 页面只负责展示结果 —— 否则手动跑一次会执行两遍（关机可能被下发两次）。
+    }
+
+    /// <summary>
+    /// 队列结束时的汇总日志（P6.21，对齐参考图）：把失败任务逐条列出来，各带用时。
+    /// <para>文案在 <see cref="RunSummaryText"/> 里拼（可单测），这里只负责取队列状态并写日志。</para>
+    /// </summary>
+    private void LogRunFinished(ExecutionSummary? summary, string? error)
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
+        List<RunSummaryFailure> failures = Queue
+            .Where(q => q.Status == TaskRunStatus.Failed)
+            .Select(q => new RunSummaryFailure(q.DisplayName, q.LastDuration))
+            .ToList();
+
+        (LogLevel level, string message) = RunSummaryText.Build(
+            summary?.Outcome ?? ExecutionOutcome.Completed,
+            failures,
+            summary?.Succeeded ?? Queue.Count(q => q.Status == TaskRunStatus.Done),
+            summary?.Skipped ?? 0,
+            error);
+
+        _workspace.Log.Write(level, "Runner", message, "queue");
+    }
+
+    /// <summary>
+    /// 调试：伪装「整轮已结束」并写一条汇总日志（<c>--demo-run-end</c>）。
+    /// 真跑一轮要连设备、要等好几分钟，验收结束提示的样式不能靠碰运气。
+    /// </summary>
+    public void SimulateRunEnd()
+    {
+        LogRunFinished(null, null);
+        TaskLog.Refresh();
     }
 
     /// <summary>全选 / 清空：逐项写回 Enabled（每项都会走 OnEnabledChanged 落盘）。</summary>
@@ -1234,6 +1278,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         foreach (QueueItemViewModel item in Queue)
         {
             item.Status = TaskRunStatus.None;
+            item.LastDuration = null;
         }
     }
 
@@ -1246,6 +1291,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
 
         vm.Status = e.Status;
+
+        // 用时只在状态事件里出现一次（引擎侧的 TaskRun），界面要留到整轮结束写汇总，
+        // 所以每收到一次就存一份 —— 最后一次（Done/Failed）才是这条任务的最终耗时。
+        if (e.Run?.Duration is { } duration)
+        {
+            vm.LastDuration = duration;
+        }
 
         if (e.Status is TaskRunStatus.Running or TaskRunStatus.Done or TaskRunStatus.Failed or TaskRunStatus.Stopped)
         {

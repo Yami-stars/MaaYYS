@@ -46,9 +46,14 @@
     <!-- 区块描边（P6.6）：比 BorderBrush 淡一档，用来「圈出区域」但不制造色块感 -->
     <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#E6E6EA" />
 
-    <!-- 任务行底色（P6.19）：勾着的任务（会跑）整行铺一层极淡的强调色，未勾的留白 ——
-         一列扫下去就知道哪几条会执行，不用逐个去对勾选框。
-         参照 MAA 的做法，它按自己的绿色主题上色，这里跟着 AccentBrush 走蓝。 -->
-    <SolidColorBrush x:Key="TaskRowEnabledBrush" Color="#EAF3FC" />
-    <SolidColorBrush x:Key="TaskRowHoverBrush" Color="#DCEAF8" />
+    <!-- 任务行底色（P6.21）：整行的底色＝这条任务的运行结果，而不是「有没有勾」。
+         未运行（含刚勾上还没跑）灰、跑完成功绿、失败红 —— 与右下角色条、
+         勾选框同色，一眼扫下去就知道这一轮哪几条没成。
+         未勾选的行不铺底色（不参与运行，谈不上结果）。
+         悬停/选中的「加深」由行模板里叠一层 RowShadeBrush 完成，
+         这样状态色只需要三档，不必为每个状态再配一个 hover 色。 -->
+    <SolidColorBrush x:Key="TaskRowIdleBrush" Color="#F0F0F2" />
+    <SolidColorBrush x:Key="TaskRowDoneBrush" Color="#E6F4EA" />
+    <SolidColorBrush x:Key="TaskRowFailedBrush" Color="#FBE9E9" />
+    <SolidColorBrush x:Key="RowShadeBrush" Color="#12000000" />
 </ResourceDictionary>

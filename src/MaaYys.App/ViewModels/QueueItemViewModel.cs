@@ -28,6 +28,7 @@ public sealed class QueueItemViewModel : ViewModelBase
     private string _alias;
     private bool _isEditing;
     private TaskRunStatus _status;
+    private TimeSpan? _lastDuration;
     private int _instanceCount;
     private int _index;
     private int _count;
@@ -143,6 +144,17 @@ public sealed class QueueItemViewModel : ViewModelBase
     {
         get => _status;
         set => SetProperty(ref _status, value);
+    }
+
+    /// <summary>
+    /// 最近一次运行的耗时（P6.21）。队列跑完后要在日志里按任务列出用时，
+    /// 而引擎给的 <c>TaskRun.Duration</c> 只活在状态事件里，界面上没人接着，
+    /// 就在收到状态时存一份。
+    /// </summary>
+    public TimeSpan? LastDuration
+    {
+        get => _lastDuration;
+        set => SetProperty(ref _lastDuration, value);
     }
 
     public IReadOnlyDictionary<string, string> Options => _selection.Options;

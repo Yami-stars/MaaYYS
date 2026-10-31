@@ -16,9 +16,13 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
-        <!-- 任务行容器：勾着的行铺一层淡淡的强调色（P6.19），悬停/选中各自再深一档。
-             底色挂在整行的圆角 Border 上而不是让勾选框自己去表达「会不会跑」——
-             一列扫下去先看到的是色块，再才是勾，和人翻清单的习惯一致。 -->
+        <!-- 任务行容器：整行底色＝这条任务的运行结果（P6.21，对齐参考图）——
+             未运行灰、成功绿、失败红；未勾选的行不铺底色（不参与运行，谈不上结果）。
+             <para>
+             悬停/选中的「加深」不是再配一套颜色，而是在底色上叠一层极淡的 RowShadeBrush：
+             状态色只有三档，用遮罩加深对任意底色都成立，也不必维护「绿/红/灰 × 悬停/选中」六种色值。
+             遮罩夹在底色和内容之间，所以只会加深色块，不会把文字也蒙黑。
+             </para> -->
         <Style x:Key="TaskRowContainerStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
@@ -28,33 +32,107 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" CornerRadius="5" Padding="{TemplateBinding Padding}"
-                                Background="{TemplateBinding Background}">
-                            <ContentPresenter />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Bd" CornerRadius="5"
+                                    Background="{DynamicResource TaskRowIdleBrush}" />
+                            <Border x:Name="Shade" CornerRadius="5" Opacity="0" IsHitTestVisible="False"
+                                    Background="{DynamicResource RowShadeBrush}" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" />
+                        </Grid>
                         <ControlTemplate.Triggers>
-                            <!-- 勾上的任务：淡强调色底 -->
-                            <DataTrigger Binding="{Binding IsEnabled}" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowEnabledBrush}" />
+                            <!-- 未勾选：底色收掉，任务名也退成次要色 —— 参考图里「不会跑」的
+                                 那几条是灰字，和勾着的任务读起来不是一个层级 -->
+                            <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
                             </DataTrigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowHoverBrush}" />
-                            </Trigger>
-                            <!-- 未勾的行悬停不该泛蓝（那正是「会跑」的语义），退回中性灰 -->
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
-                                    <Condition Binding="{Binding IsEnabled}" Value="False" />
+                                    <Condition Binding="{Binding IsEnabled}" Value="True" />
+                                    <Condition Binding="{Binding Status}" Value="Done" />
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowDoneBrush}" />
                             </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEnabled}" Value="True" />
+                                    <Condition Binding="{Binding Status}" Value="Failed" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TaskRowFailedBrush}" />
+                            </MultiDataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shade" Property="Opacity" Value="1" />
+                            </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                <Setter TargetName="Shade" Property="Opacity" Value="1" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- 行内勾选框（P6.21）：方框颜色跟着运行结果走 —— 成功绿、失败红、未运行灰。
+             不能用全局 CheckBox 模板：那里勾选态写死了 AccentBrush，没法按状态换色；
+             这里把方框的填充/描边接到 CheckBox 自己的 Background / BorderBrush 上，
+             颜色由下面几个 DataTrigger 决定。勾选态只负责让白钩显形。 -->
+        <Style x:Key="QueueCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
+                                    Margin="0,0,8,0" VerticalAlignment="Center"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                <Path x:Name="Tick" Data="M3,8.2 L6.4,11.6 L12.6,4.6"
+                                      Stroke="#FFFFFF" StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Visibility="Collapsed" />
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- 顺序有意义：先给「勾上但还没结果」上灰，再让成功/失败把它盖掉 -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource StatusIdleBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusIdleBrush}" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding Status}" Value="Done" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource StatusSuccessBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusSuccessBrush}" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding Status}" Value="Failed" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource StatusDangerBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusDangerBrush}" />
+                </MultiDataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- 行内齿轮：默认几乎隐形，悬停才明显（MAA 同款观感）；尺寸与悬停动作图标一致 -->
@@ -139,8 +217,10 @@
 
                 <!-- P6.19：勾选框前面留出的这点空白是整行的「页边距」——
                      它和行底色之间那道缝让色块看起来是「包住这条任务」，
-                     而不是勾选框贴在卡片边上。 -->
-                <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                     而不是勾选框贴在卡片边上。
+                     P6.21：方框颜色跟着运行结果走（灰/绿/红），见 QueueCheckBox。 -->
+                <CheckBox Grid.Column="1" Style="{StaticResource QueueCheckBox}"
+                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                           VerticalAlignment="Center" Margin="4,0,9,0" />
 
                 <Grid Grid.Column="2" VerticalAlignment="Center" Background="Transparent">
@@ -214,23 +294,14 @@
             </Grid>
 
             <DataTemplate.Triggers>
+                <!-- 左侧色条只负责「现在跑到哪 / 马上轮到谁」——
+                     P6.21 起整行底色已经表达了成功/失败，Done、Failed、Skipped 再挂一条
+                     同色细线就是同一句话说两遍（第一版就是这样，绿行左边多出一条绿杠）。 -->
                 <DataTrigger Binding="{Binding Status}" Value="Running">
                     <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusRunningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Pending">
                     <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusRunningBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Done">
-                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusSuccessBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Skipped">
-                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusIdleBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Failed">
-                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusDangerBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Stopped">
-                    <Setter TargetName="StatusBar" Property="Background" Value="{DynamicResource StatusStoppedBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>

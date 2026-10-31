@@ -297,6 +297,36 @@ public partial class App : Application
                     await Task.Delay(400);
                 }
 
+                // 调试（P6.21）：--demo-status 给队列前几条灌「成功 / 失败」，验收三色行；
+                // --demo-run-end 再写一条结束汇总，验收日志末尾那条提示。
+                // 真跑一轮要连设备、要等好几分钟，状态着色和汇总文案不能靠碰运气验收。
+                if (e.Args.Contains("--demo-status") && viewModel?.Tasks is { } statusPage)
+                {
+                    for (int i = 0; i < statusPage.Queue.Count; i++)
+                    {
+                        statusPage.Queue[i].Status = i switch
+                        {
+                            0 or 1 => MaaYys.Engine.TaskRunStatus.Done,
+                            2 => MaaYys.Engine.TaskRunStatus.Failed,
+                            _ => MaaYys.Engine.TaskRunStatus.None,
+                        };
+
+                        if (i < 3)
+                        {
+                            statusPage.Queue[i].LastDuration =
+                                TimeSpan.FromMinutes((i * 3) + 1) + TimeSpan.FromSeconds(19);
+                        }
+                    }
+
+                    await Task.Delay(250);
+                }
+
+                if (e.Args.Contains("--demo-run-end") && viewModel?.Tasks is { } summaryPage)
+                {
+                    summaryPage.SimulateRunEnd();
+                    await Task.Delay(500);
+                }
+
                 // 可选：切到「高级设置」二级页（--right-tab 1），校验全局选项与编译预览
                 if (ReadOption(e.Args, "--right-tab") is { } rightTabRaw
                     && int.TryParse(rightTabRaw, out int rightTab)

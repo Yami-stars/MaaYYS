@@ -313,6 +313,11 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     }
 
     /// <summary>整轮汇总（成功/失败/跳过 + 结束原因）。</summary>
+    /// <remarks>
+    /// 分类用 <c>queue.detail</c> 而不是 <c>queue</c>：这条是写给日志文件的技术账
+    /// （带 ExecutionOutcome 英文枚举），界面上那一份由 TasksViewModel 的
+    /// <see cref="RunSummaryText"/> 汇总负责，两个都显示会把结束信息说两遍。
+    /// </remarks>
     private void LogSummary(string groupName, Task<ExecutionSummary> task)
     {
         try
@@ -324,7 +329,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
                 "Runner",
                 $"{groupName}结束：{summary.Outcome} · 成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}"
                     + (string.IsNullOrWhiteSpace(summary.Message) ? string.Empty : $" · {summary.Message}"),
-                "queue");
+                "queue.detail");
         }
         catch (AggregateException ex)
         {
