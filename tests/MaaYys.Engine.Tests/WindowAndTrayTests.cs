@@ -179,6 +179,25 @@ public sealed class WindowAndTrayTests
     }
 
     [Fact]
+    public void WindowSettings_OldEpochMemory_IsIgnored()
+    {
+        // P6.28 回归：默认尺寸从 1320×780 改小后，配置里躺着的老记忆不能把窗口撑回去。
+        // 判据是「HasPosition 为 false」——RestorePlacement 见到它就直接走居中默认尺寸。
+        var stale = new WindowSettings { Left = 100, Top = 80, Width = 1226, Height = 841, LayoutEpoch = 0 };
+        stale.Sanitize();
+
+        Assert.False(stale.HasPosition);
+
+        // 本代写下的记忆照常生效
+        var fresh = new WindowSettings();
+        fresh.Remember(100, 80, 900, 650, maximized: false);
+        fresh.Sanitize();
+
+        Assert.True(fresh.HasPosition);
+        Assert.Equal(WindowSettings.CurrentLayoutEpoch, fresh.LayoutEpoch);
+    }
+
+    [Fact]
     public void TraySettings_Default_AsksOnClose()
     {
         var tray = new TraySettings();

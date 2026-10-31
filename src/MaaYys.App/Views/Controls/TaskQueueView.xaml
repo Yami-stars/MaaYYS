@@ -204,12 +204,11 @@
 
         <!-- 任务行模板 -->
         <DataTemplate x:Key="QueueItemTemplate">
-            <Grid Height="34">
+            <Grid Height="27">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -242,8 +241,9 @@
                 <!-- 悬停才显形的三个动作图标：复制 / 重命名 / 删除（MAA 同款）。
                      注意 Opacity 的默认值必须写在 Style 里：写在元素上的局部值优先级高于
                      Style 的 Setter，那样 DataTrigger 把它改成 1 也不会生效（图标永远不出现）。 -->
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="2,0,2,0">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                            HorizontalAlignment="Right" Margin="2,0,2,0"
+                            Panel.ZIndex="1">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
                             <Setter Property="Opacity" Value="0" />
@@ -275,7 +275,7 @@
                     </Button>
                 </StackPanel>
 
-                <Button Grid.Column="4" Style="{StaticResource GearButton}"
+                <Button Grid.Column="3" Style="{StaticResource GearButton}"
                         VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,4,0"
                         PreviewMouseRightButtonDown="Gear_PreviewRightDown"
                         ToolTipOpening="Gear_ToolTipOpening"

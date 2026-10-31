@@ -103,6 +103,16 @@ public sealed class TraySettings
 /// </summary>
 public sealed class WindowSettings
 {
+    /// <summary>
+    /// 窗口默认尺寸的「代」（P6.28）。
+    /// <para>
+    /// 记忆的宽高是绝对像素：程序把默认尺寸从 1320×780 改到 720×520 之后，
+    /// 老记忆会把窗口重新撑回旧的大家伙——用户看到的现象就是「改小的默认值根本没生效」。
+    /// 因此每次调整默认尺寸就把这个数 +1，旧记忆自动作废，回到「居中 + XAML 默认尺寸」。
+    /// </para>
+    /// </summary>
+    public const int CurrentLayoutEpoch = 2;
+
     /// <summary>存下来的宽高下限（仅用于挡住 0 / 负数这类垃圾值，真正的可用下限由摆放逻辑按 DPI 换算）。</summary>
     public const double SanityMinSize = 320;
 
@@ -128,9 +138,14 @@ public sealed class WindowSettings
     [JsonPropertyName("maximized")]
     public bool Maximized { get; set; }
 
+    /// <summary>写下这条记忆时的默认尺寸代（见 <see cref="CurrentLayoutEpoch"/>）。</summary>
+    [JsonPropertyName("layout_epoch")]
+    public int LayoutEpoch { get; set; }
+
     /// <summary>是否已记录过位置（决定启动时是居中还是按记忆摆放）。</summary>
+    /// <remarks>默认尺寸换代后旧记忆一律作废，否则改小的默认值会被老尺寸盖掉。</remarks>
     [JsonIgnore]
-    public bool HasPosition => Left.HasValue && Top.HasValue;
+    public bool HasPosition => Left.HasValue && Top.HasValue && LayoutEpoch == CurrentLayoutEpoch;
 
     public void Sanitize()
     {
@@ -159,6 +174,7 @@ public sealed class WindowSettings
         Left = other.Left;
         Top = other.Top;
         Maximized = other.Maximized;
+        LayoutEpoch = other.LayoutEpoch;
     }
 
     /// <summary>记录一次窗口几何（要求值来自真实的还原矩形，不是最大化后的外框）。</summary>
@@ -169,6 +185,7 @@ public sealed class WindowSettings
         Left = double.IsFinite(left) && left > -32000 && left < 32000 ? left : null;
         Top = double.IsFinite(top) && top > -32000 && top < 32000 ? top : null;
         Maximized = maximized;
+        LayoutEpoch = CurrentLayoutEpoch;
     }
 
     /// <summary>清空记忆（下次启动回到默认尺寸并居中）。</summary>
@@ -179,6 +196,7 @@ public sealed class WindowSettings
         Left = null;
         Top = null;
         Maximized = false;
+        LayoutEpoch = CurrentLayoutEpoch;
     }
 
     private static double ClampOr(double value, double min, double max, double fallback)

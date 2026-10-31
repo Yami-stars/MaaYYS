@@ -361,9 +361,9 @@
              日志栏固定 296 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
              左列 262 是「寮三十捐材料」这类 6 字任务名不省略的下限，别再往下压。 -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="204" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="224" MinWidth="214" />
+            <ColumnDefinition Width="176" MinWidth="166" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
@@ -372,7 +372,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="168" />
+            <RowDefinition Height="150" />
         </Grid.RowDefinitions>
 
         <!-- ================= 左：任务卡（跨两行） + 完成后 + Link Start ================= -->

@@ -8,8 +8,9 @@
         xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
         xmlns:services="clr-namespace:MaaYys.App.Services"
         Title="{Binding Title}"
-        Height="580" Width="820"
-        MinWidth="760" MinHeight="540"
+        Height="520" Width="720"
+        MinWidth="660" MinHeight="470"
+        WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">

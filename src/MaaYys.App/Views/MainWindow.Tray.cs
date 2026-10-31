@@ -250,8 +250,11 @@ public partial class MainWindow
             memory.Width,
             memory.Height,
             WindowNative.WorkAreas(),
-            Math.Max(960 * scale, WindowPlacement.MinUsableWidth),
-            Math.Max(600 * scale, WindowPlacement.MinUsableHeight));
+            // P6.28：可用下限跟窗口的 MinWidth/MinHeight 对齐（660×470 DIP）。
+            // 原来写死 960×600，把默认 720×520 的窗口硬撑回 1200×750 物理，
+            // 用户看到的就是「改成小窗了，打开还是大家伙」。
+            Math.Max(660 * scale, WindowPlacement.MinUsableWidth),
+            Math.Max(470 * scale, WindowPlacement.MinUsableHeight));
 
         WindowNative.SetPlacement(handle, area);
 
