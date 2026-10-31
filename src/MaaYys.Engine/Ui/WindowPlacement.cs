@@ -44,10 +44,14 @@ public static class WindowPlacement
 
     public const double DefaultHeight = 780;
 
-    /// <summary>可用下限的默认值（物理像素）。调用方应按当前 DPI 换算：960 DIP × 缩放。</summary>
-    public const double MinUsableWidth = 640;
+    /// <summary>
+    /// 可用下限的默认值（DIP）。取 MAA v5.16.5 的窗口下限 —— 它的 RootView 是
+    /// <c>MinWidth="800" MinHeight="600"</c>，即窗口不允许被拖到比这更小；
+    /// 我们照抄这个下限，界面在三栏布局下才不会被挤到截断。
+    /// </summary>
+    public const double MinUsableWidth = 800;
 
-    public const double MinUsableHeight = 480;
+    public const double MinUsableHeight = 600;
 
     /// <summary>
     /// 计算本次应当使用的窗口矩形。

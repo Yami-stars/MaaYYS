@@ -25,6 +25,12 @@ public partial class App : Application
     public static bool ScreenshotMode { get; private set; }
 
     /// <summary>
+    /// 命令行是否用 <c>--size</c> 指定了窗口尺寸（调试用）。
+    /// 指定了就以它为准：位置/尺寸的记忆不许再盖回来，否则调尺寸永远调不动。
+    /// </summary>
+    public static bool HasForcedSize { get; private set; }
+
+    /// <summary>
     /// 是否静默启动（<c>--silent</c>，开机自启）：窗口不显示，因此引导也不能自动弹。
     /// </summary>
     public static bool SilentStart { get; private set; }
@@ -124,6 +130,21 @@ public partial class App : Application
             SeedTaskLogs(logHost);
         }
 
+        // 调试：--size 1280x720 指定窗口尺寸（P6.1 的验收条件就是「1280×720 布局无截断」，
+        // 靠默认尺寸截图无法证明这一点）。
+        // 必须赶在 Show() 之前设：Show 之后的首次布局已经按 XAML 尺寸定下来了，
+        // 再改 Width 会被忽略（实测 720×520 照样出 800×600 的图）。
+        // 同时把下限放开 —— 窗口 MinWidth/MinHeight 已经是 800×600，不让开的话
+        // 更小的调试尺寸会被夹回去，「窄窗口下会不会截断」就再也验不了。
+        if (ReadOption(e.Args, "--size") is { } size && TryParseSize(size, out double requestedWidth, out double requestedHeight))
+        {
+            HasForcedSize = true;
+            window.MinWidth = 0;
+            window.MinHeight = 0;
+            window.Width = requestedWidth;
+            window.Height = requestedHeight;
+        }
+
         // P6.2/P6.4：开机自启（--silent）不打断用户正在做的事。
         // 有托盘图标时**根本不显示窗口**（不是先弹出来再最小化，那样任务栏会闪一下）；
         // 托盘图标被关掉时退回「最小化到任务栏」——否则程序启动后没有任何入口。
@@ -184,14 +205,6 @@ public partial class App : Application
             {
                 AutoStartService.Sync(appSettings.Startup.SilentStart);
             }
-        }
-
-        // 调试：--size 1280x720 指定窗口尺寸（P6.1 的验收条件就是「1280×720 布局无截断」，
-        // 靠默认尺寸截图无法证明这一点）
-        if (ReadOption(e.Args, "--size") is { } size && TryParseSize(size, out double requestedWidth, out double requestedHeight))
-        {
-            window.Width = requestedWidth;
-            window.Height = requestedHeight;
         }
 
         // 调试：--light 以浅色主题截图，校验两套主题下新版布局都不漏字
@@ -786,7 +799,11 @@ public partial class App : Application
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
-    /// <summary>解析 <c>1280x720</c> 形式的窗口尺寸。</summary>
+    /// <summary>
+    /// 解析 <c>1280x720</c> 形式的窗口尺寸。
+    /// 下限只挡住明显的笔误（0 或负数）：调试要验的就是「窄窗口下会不会截断」，
+    /// 门槛卡在 800×560 的话，比最小尺寸小的尺寸永远试不出来。
+    /// </summary>
     private static bool TryParseSize(string raw, out double width, out double height)
     {
         width = 0;
@@ -795,8 +812,8 @@ public partial class App : Application
         return parts.Length == 2
                && double.TryParse(parts[0], out width)
                && double.TryParse(parts[1], out height)
-               && width >= 800
-               && height >= 560;
+               && width >= 320
+               && height >= 240;
     }
 
     /// <summary>读取可重复出现的选项（<c>--set-option a --set-option b</c>）。</summary>

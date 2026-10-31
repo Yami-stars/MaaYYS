@@ -19,6 +19,8 @@
     <SolidColorBrush x:Key="NavHoverBrush" Color="#2E2E36" />
     <SolidColorBrush x:Key="NavSelectedBrush" Color="#33465C" />
     <SolidColorBrush x:Key="BorderBrush" Color="#3A3A44" />
+    <!-- 窗口最外圈那条线（P6.32）：深色下要稍亮才看得见，不然和 #1B1B1F 桌面糊在一起 -->
+    <SolidColorBrush x:Key="WindowBorderBrush" Color="#4A4A56" />
     <SolidColorBrush x:Key="ForegroundPrimaryBrush" Color="#ECECEC" />
     <SolidColorBrush x:Key="ForegroundSecondaryBrush" Color="#9C9CAC" />
     <SolidColorBrush x:Key="AccentBrush" Color="#4CA6FF" />

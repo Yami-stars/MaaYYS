@@ -231,8 +231,9 @@ public partial class MainWindow
     private void RestorePlacement()
     {
         WindowSettings memory = Settings.Window;
-        if (!memory.HasPosition)
+        if (!memory.HasPosition || App.HasForcedSize)
         {
+            // --size 指定过尺寸：以命令行为准，别让记忆把窗口摆回原来的大小/位置
             return;
         }
 
@@ -250,11 +251,11 @@ public partial class MainWindow
             memory.Width,
             memory.Height,
             WindowNative.WorkAreas(),
-            // P6.28：可用下限跟窗口的 MinWidth/MinHeight 对齐（660×470 DIP）。
-            // 原来写死 960×600，把默认 720×520 的窗口硬撑回 1200×750 物理，
-            // 用户看到的就是「改成小窗了，打开还是大家伙」。
-            Math.Max(660 * scale, WindowPlacement.MinUsableWidth),
-            Math.Max(470 * scale, WindowPlacement.MinUsableHeight));
+            // 可用下限跟窗口的 MinWidth/MinHeight 对齐（800×600 DIP，与 MAA v5.16.5 的窗口下限同值）。
+            // 常量是 DIP，这里要换算成物理像素再交给 Fit；原来写死 960×600 物理，
+            // 把默认窗口硬撑回 1200×750，用户看到的就是「明明是小窗，打开还是大家伙」。
+            WindowPlacement.MinUsableWidth * scale,
+            WindowPlacement.MinUsableHeight * scale);
 
         WindowNative.SetPlacement(handle, area);
 
@@ -267,7 +268,8 @@ public partial class MainWindow
     /// <summary>记下当前窗口的「还原矩形」（最大化时不是铺满屏幕的那个尺寸）。</summary>
     private void SavePlacement()
     {
-        if (App.ScreenshotMode)
+        // --size 的尺寸是调试验收用的，写进记忆会污染用户下次打开的窗口
+        if (App.ScreenshotMode || App.HasForcedSize)
         {
             return;
         }
