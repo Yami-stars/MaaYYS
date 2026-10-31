@@ -250,7 +250,8 @@
                                         <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}"
                                                    HorizontalAlignment="Left" />
                                     </Grid>
-                                    <TextBox Grid.Column="1" Height="26" VerticalContentAlignment="Center"
+                                    <TextBox Grid.Column="1" Height="26" MaxWidth="320" HorizontalAlignment="Left"
+                                             VerticalContentAlignment="Center"
                                              Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
                             </DataTemplate>
@@ -356,10 +357,13 @@
     </UserControl.Resources>
 
     <Grid>
+        <!-- P6.26：三栏不再「中/右平分」。参考 MAA 的观感：任务列表只占一窄条、参数区最宽，
+             日志栏固定 296 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
+             左列 262 是「寮三十捐材料」这类 6 字任务名不省略的下限，别再往下压。 -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="262" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="296" MinWidth="280" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
@@ -465,9 +469,11 @@
         <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
         <!-- P6.24：左内边距 14→28。中列内容原来紧贴左任务卡，视觉重心压在左半边；
              多给一条呼吸缝之后设置区整体往页面中间靠，右内边距同步收到 16 保持大致对称。 -->
-        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,12,0" Padding="24,12,14,10"
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,12,0" Padding="12,12,12,10"
                       VerticalScrollBarVisibility="Auto">
-            <Grid x:Name="RightBody">
+            <!-- P6.26：内容限宽 560 并居中。中栏拿掉了日志的一半宽度后变宽，
+                 若继续拉满，单个开关会横着占掉 600 DIP，右侧全是空白。 -->
+            <Grid x:Name="RightBody" MaxWidth="560">
                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
                     <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
                     <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
@@ -557,7 +563,7 @@
 
         <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
         <Border Grid.Column="1" Grid.Row="2">
-            <Grid Margin="24,14,10,8">
+            <Grid Margin="12,14,12,8" MaxWidth="560">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
