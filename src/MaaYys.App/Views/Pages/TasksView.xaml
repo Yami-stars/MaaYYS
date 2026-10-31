@@ -370,12 +370,14 @@
 
     <Grid>
         <!-- P6.26：三栏不再「中/右平分」。参考 MAA 的观感：任务列表只占一窄条、参数区最宽，
-             日志栏固定 296 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
-             左列 262 是「寮三十捐材料」这类 6 字任务名不省略的下限，别再往下压。 -->
+             日志栏固定 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
+             P6.33：按 MAA 实测重排三栏（MAA 在 984 宽的窗口里任务卡是 264 固定宽）——
+             左 264（6 字任务名 + 齿轮 + 动作按钮都放得开）、右 208（日志栏只留够一行进度折两行），
+             余下的全给中间参数区，窗口拉宽时也只长中间那一栏。 -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="204" />
+            <ColumnDefinition Width="264" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="216" MinWidth="200" />
+            <ColumnDefinition Width="208" MinWidth="196" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
@@ -543,16 +545,13 @@
         <!-- 底部页签条（P6.13）：去掉上下两条发丝线，两枚按内容宽拼成一条按钮、左对齐。
              下边距写到 0 —— 这一行的下沿就是左栏任务卡的底边，两者必须严格齐平；
              与下面游戏信息区的间隔放到游戏信息区自己的上内边距里。 -->
-        <!-- 底部页签条（P6.14）：整条居中、宽度取中列的 76%（两枚等分），对齐参考图。
-             12* / 76* / 12* 的三列把「左右留白 : 按钮条」写成比例，窗口拉宽拉窄时占比不变。 -->
-        <Grid Grid.Column="1" Grid.Row="1" Margin="0,8,10,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="12*" />
-                <ColumnDefinition Width="76*" />
-                <ColumnDefinition Width="12*" />
-            </Grid.ColumnDefinitions>
-
-            <ListBox x:Name="SubTabList" Grid.Column="1"
+        <!-- 底部页签条（P6.14）：对齐参考图 —— MAA 那对「常规设置 / 高级设置」是**左对齐、
+             固定宽度**的一组窄按钮（实测约 245 宽），并不是随窗口伸缩的横条。
+             P6.33：因此改成左对齐 + 固定 240（两枚等分 120），左边距与上面设置内容对齐；
+             窗口拉到 1200 时也不会被撑成两条长条。 -->
+        <Grid Grid.Column="1" Grid.Row="1" Margin="10,8,10,0">
+            <ListBox x:Name="SubTabList" Width="240" MaxWidth="340"
+                     HorizontalAlignment="Left"
                      ItemsSource="{Binding SubTabs}"
                      SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
                      ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
