@@ -225,8 +225,12 @@
                           VerticalAlignment="Center" Margin="3,0,7,0" />
 
                 <Grid Grid.Column="2" VerticalAlignment="Center" Background="Transparent">
-                    <!-- 双击也能改名：和小铅笔按钮走同一条命令（都会弹对话框，见需求6） -->
+                    <!-- P6.35：右侧 58 = 三枚动作按钮的宽度（3×18 + 4 内边距）。
+                         原来是「文字铺满 + 按钮浮在上面」，名字一长就压到复制/编辑/删除图标上；
+                         留出这段空隙，超长名字会在按钮左边收成省略号，和 MAA 一样。
+                         双击也能改名：和小铅笔按钮走同一条命令。 -->
                     <TextBlock Text="{Binding DisplayName}" FontSize="12"
+                               Margin="0,0,58,0"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                         <TextBlock.InputBindings>
                             <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding BeginEditCommand}" />
@@ -238,15 +242,17 @@
                 <!-- ×N 徽标已移除（P6.8）：复制出来的任务现在会带上 (2)(3) 的独立名字，
                      再叠一个「×2」会让人以为「一条任务跑两遍」，与实际模型（两条独立队列项）不符。 -->
 
-                <!-- 悬停才显形的三个动作图标：复制 / 重命名 / 删除（MAA 同款）。
-                     注意 Opacity 的默认值必须写在 Style 里：写在元素上的局部值优先级高于
-                     Style 的 Setter，那样 DataTrigger 把它改成 1 也不会生效（图标永远不出现）。 -->
+                <!-- 动作图标：复制 / 重命名 / 删除（MAA 同款）。
+                     P6.35：改成常显 + 半透明（原来悬停才从 0 淡入）。因为名字现在恒定给它们
+                     让出 58 DIP，若按钮平时不可见，那 58 DIP 就是一块「不知道为什么空着」的留白；
+                     常显后既看得见按钮在哪，hover 全亮又保留了「安静」的观感。
+                     注意 Opacity 必须写在 Style 里：写在元素上的局部值优先级更高，触发器改不动它。 -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
                             HorizontalAlignment="Right" Margin="2,0,2,0"
                             Panel.ZIndex="1">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
-                            <Setter Property="Opacity" Value="0" />
+                            <Setter Property="Opacity" Value="0.45" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                     <Setter Property="Opacity" Value="1" />
@@ -257,21 +263,18 @@
 
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.CopyButton.ToolTip}"
                             Command="{Binding DuplicateCommand}">
-                        <Path Data="{x:Static themes:AppIcons.Copy}" Width="13" Height="13" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.3" StrokeLineJoin="Round" />
+                        <Path Data="{x:Static themes:AppIcons.MdiCopy}" Width="14" Height="14" Stretch="Uniform"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.RenameButton.ToolTip}"
                             Command="{Binding BeginEditCommand}">
-                        <Path Data="{x:Static themes:AppIcons.Pencil}" Width="13" Height="13" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.3" StrokeLineJoin="Round" />
+                        <Path Data="{x:Static themes:AppIcons.MdiEdit}" Width="14" Height="14" Stretch="Uniform"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.DeleteButton.ToolTip}"
                             Command="{Binding RemoveCommand}">
-                        <Path Data="{x:Static themes:AppIcons.Trash}" Width="13" Height="13" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.3" StrokeLineJoin="Round" />
+                        <Path Data="{x:Static themes:AppIcons.MdiTrash}" Width="14" Height="14" Stretch="Uniform"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
                 </StackPanel>
 
@@ -289,9 +292,8 @@
                              运行中切语言也跟得上。 -->
                         <ToolTip />
                     </Button.ToolTip>
-                    <Path Data="{x:Static themes:AppIcons.Gear}" Width="14" Height="14" Stretch="Uniform"
-                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="1.3" StrokeLineJoin="Round" />
+                    <Path Data="{x:Static themes:AppIcons.MdiGear}" Width="15" Height="15" Stretch="Uniform"
+                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                 </Button>
             </Grid>
 

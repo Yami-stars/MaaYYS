@@ -425,9 +425,9 @@
                         VerticalAlignment="Center" Margin="4,0,0,0"
                         Click="AfterCompletionGear_Click"
                         ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}">
-                    <Path Data="{x:Static themes:AppIcons.Gear}" Width="15" Height="15" Stretch="Uniform"
-                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="1.3" StrokeLineJoin="Round" />
+                    <!-- P6.35：与任务行同一套 Fluent 齿轮（填充路径，所以用 Fill） -->
+                    <Path Data="{x:Static themes:AppIcons.MdiGear}" Width="15" Height="15" Stretch="Uniform"
+                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                 </Button>
             </Grid>
 

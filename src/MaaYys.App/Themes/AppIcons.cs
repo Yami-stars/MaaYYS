@@ -98,17 +98,49 @@ public static class AppIcons
     /// <summary>关闭：叉号。</summary>
     public static Geometry Close { get; } = Parse("M4.2,4.2 L11.8,11.8 M11.8,4.2 L4.2,11.8");
 
-    /// <summary>复制：两个错开叠放的方框（拷贝）。</summary>
-    public static Geometry Copy { get; } = Parse(
-        "M3,3 H9 V9 H3 Z M6,6 H12 V12 H6 Z");
+    // ---- 任务行图标（P6.35）：MAA 任务列表上那四枚按钮用的其实是 Material Design Icons
+    //      的 outline 系列（双框复制 / 方框内铅笔 / 带盖垃圾桶 / 宽齿齿轮），不是 Fluent 那套 ——
+    //      照 MAA 的观感对过形状后按 MDI 的几何重画。这几个都是「填充路径」，
+    //      引用处的 Path 要写 Fill，写 Stroke 只会得到一条空心轮廓。
 
-    /// <summary>重命名：铅笔。</summary>
-    public static Geometry Pencil { get; } = Parse(
-        "M11.4,3.6 L12.4,4.6 L6.1,10.9 L4.3,11.1 L4.5,9.3 Z M10.6,4.4 L11.6,5.4");
+    /// <summary>复制：两个叠放方框（MAA 任务行同款）。</summary>
+    public static Geometry MdiCopy { get; } = ParseFill(
+        "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 " +
+        "19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z");
 
-    /// <summary>删除：垃圾桶。</summary>
-    public static Geometry Trash { get; } = Parse(
-        "M3,4 H13 M5.5,4 V2.6 H10.5 V4 M4,4 V13 H12 V4 M6.5,6.6 V11 M9.5,6.6 V11");
+    /// <summary>重命名：方框内一支铅笔。</summary>
+    public static Geometry MdiEdit { get; } = ParseFill(
+        "M5,3C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 " +
+        "21,19V12H19V19H5V5H12V3H5M17.78,4C17.61,4 17.43,4.07 " +
+        "17.3,4.2L16.08,5.41L18.58,7.91L19.8,6.7C20.06,6.44 20.06,6 " +
+        "19.8,5.75L18.25,4.2C18.12,4.07 17.95,4 " +
+        "17.78,4M15.37,6.12L8,13.5V16H10.5L17.87,8.62L15.37,6.12Z");
+
+    /// <summary>删除：带盖垃圾桶，桶身两道竖线（MAA 任务行同款）。</summary>
+    public static Geometry MdiTrash { get; } = ParseFill(
+        "M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z");
+
+    /// <summary>齿轮：宽齿圆环（MAA 任务行同款）。</summary>
+    public static Geometry MdiGear { get; } = ParseFill(
+        "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 " +
+        "10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 " +
+        "9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 " +
+        "4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 " +
+        "2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 " +
+        "2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 " +
+        "9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 " +
+        "14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 " +
+        "19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 " +
+        "21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 " +
+        "21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 " +
+        "15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 " +
+        "14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 " +
+        "7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 " +
+        "6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 " +
+        "10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 " +
+        "16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 " +
+        "17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 " +
+        "13.12,6.62L12.75,4H11.25Z");
 
     /// <summary>最小化：一条横线。</summary>
     public static Geometry Minimize { get; } = Parse("M3.6,8 H12.4");
@@ -119,6 +151,18 @@ public static class AppIcons
     /// <summary>还原：两个错开叠放的方框（最大化状态下使用）。</summary>
     public static Geometry Restore { get; } = Parse(
         "M5.6,5.6 H12.2 V12.2 H5.6 Z M3.8,10.4 V3.8 H10.4");
+
+    /// <summary>
+    /// 解析「填充型」路径并冻结。SVG 的默认填充规则是 nonzero，而 WPF 的解析器默认 even-odd ——
+    /// 齿轮中间的孔、垃圾桶内壁这类镂空在 even-odd 下会翻过来（实心变空、空变实心），必须显式指定。
+    /// </summary>
+    private static Geometry ParseFill(string path)
+    {
+        PathGeometry source = Geometry.Parse(path).GetFlattenedPathGeometry();
+        var filled = new PathGeometry(source.Figures, FillRule.Nonzero, source.Transform);
+        filled.Freeze();
+        return filled;
+    }
 
     /// <summary>
     /// 解析路径并冻结：图标要在多处共用同一个实例，冻结后可避免被某处的动画/绑定误改。
