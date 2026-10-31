@@ -141,6 +141,15 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
+                <!-- P6.39：未勾选时方框那圈描边跟任务名同深。
+                     原来取的是 BorderBrush（浅色 #D0D0D0），可未勾选行整体又被压到 0.66，
+                     落到屏幕上只剩 #E0E0E0，几乎看不出还有个框；参考图里那圈线是和文字一个灰度的。
+                     这里直接借文字用的次要色（#5A5A5A），压完约 #929292，与参考图取样的 #909090 对得上。
+                     写在这组触发器最前面：勾选时的蓝/绿/红在后面，会把它盖掉。 -->
+                <Trigger Property="IsChecked" Value="False">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ForegroundSecondaryBrush}" />
+                </Trigger>
+
                 <!-- 勾选＝参与本轮运行：用主题强调色（蓝），和普通 CheckBox 一致；
                      跑完再让绿/红盖掉。顺序有意义：后面的触发器优先级更高。 -->
                 <MultiDataTrigger>
