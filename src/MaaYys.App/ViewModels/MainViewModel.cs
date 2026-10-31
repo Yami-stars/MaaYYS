@@ -156,7 +156,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private string _toastTitle = string.Empty;
     private string _toastMessage = string.Empty;
     private bool _toastVisible;
-    private bool _toastNotice;
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
 
     public string ToastTitle
@@ -177,28 +176,13 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _toastVisible, value);
     }
 
-    /// <summary>
-    /// 这条提示是「游戏资源已更新。」那类通知（P6.30）：左侧显示信息图标、
-    /// 第二行是时刻而不是正文 —— 对齐 MAA 的系统通知样式。
-    /// </summary>
-    public bool ToastIsNotice
-    {
-        get => _toastNotice;
-        private set => SetProperty(ref _toastNotice, value);
-    }
-
     /// <summary>弹一条应用内提示，4 秒后自动消失。</summary>
-    public void ShowToast(string title, string message) => ShowToast(title, message, notice: false);
-
-    /// <summary>弹一条应用内提示；<paramref name="notice"/> 为真时用通知样式并停留 8 秒。</summary>
-    public void ShowToast(string title, string message, bool notice)
+    public void ShowToast(string title, string message)
     {
-        ToastIsNotice = notice;
         ToastTitle = title ?? string.Empty;
         ToastMessage = message ?? string.Empty;
         ToastVisible = true;
         _toastTimer.Stop();
-        _toastTimer.Interval = TimeSpan.FromSeconds(notice ? 8 : 4);
         _toastTimer.Start();
     }
 
@@ -208,54 +192,57 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         ToastVisible = false;
     }
 
-    // ---- P6.29 更新提示卡片（右上角常驻，直到更新结束或用户关闭）----
+    // ---- P6.29/P6.30 游戏资源卡片（右上角常驻，直到用户点 × 收掉）----
 
     private bool _updateCardVisible;
-    private string _updateCardTitle = string.Empty;
-    private string _updateCardDetail = string.Empty;
+    private string _updateCardText = string.Empty;
     private string _updateCardTime = string.Empty;
     private bool _updateCardError;
-    private double _updateCardPercent;
 
-    /// <summary>是否显示右上角的更新提示卡片。</summary>
+    /// <summary>
+    /// 「已完成」卡片 10 秒后自己收掉：它盖在运行日志右上方，一直挂着会长期压住最新几行。
+    /// 进行中的卡片不走这个计时器 —— 那是状态，得一直显示到装完。
+    /// </summary>
+    private readonly DispatcherTimer _updateCardTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+
+    /// <summary>是否显示右上角的资源卡片。</summary>
     public bool UpdateCardVisible
     {
         get => _updateCardVisible;
         private set => SetProperty(ref _updateCardVisible, value);
     }
 
-    public string UpdateCardTitle
+    /// <summary>
+    /// 卡片上唯一那句话：更新中是「游戏资源正在更新」，完成后是「游戏资源已更新。」。
+    /// 不再有标题/明细两层 —— 卡片只回答「现在是什么状态」。
+    /// </summary>
+    public string UpdateCardText
     {
-        get => _updateCardTitle;
-        private set => SetProperty(ref _updateCardTitle, value);
+        get => _updateCardText;
+        private set => SetProperty(ref _updateCardText, value);
     }
 
-    /// <summary>卡片第二行：进度明细（下载中）或提示语（完成/失败）。</summary>
-    public string UpdateCardDetail
-    {
-        get => _updateCardDetail;
-        private set => SetProperty(ref _updateCardDetail, value);
-    }
-
-    /// <summary>卡片的时刻（与 MAA 的提示一致：让人知道这条提示是什么时候弹的）。</summary>
+    /// <summary>卡片的时刻（只有「已完成」才有；进行中这一行为空且隐藏）。</summary>
     public string UpdateCardTime
     {
         get => _updateCardTime;
-        private set => SetProperty(ref _updateCardTime, value);
+        private set
+        {
+            if (SetProperty(ref _updateCardTime, value))
+            {
+                OnPropertyChanged(nameof(UpdateCardHasTime));
+            }
+        }
     }
+
+    /// <summary>时刻是否显示（空白串时不占位，卡片就只剩一行字）。</summary>
+    public bool UpdateCardHasTime => !string.IsNullOrEmpty(_updateCardTime);
 
     /// <summary>失败时整张卡片转成危险色。</summary>
     public bool UpdateCardIsError
     {
         get => _updateCardError;
         private set => SetProperty(ref _updateCardError, value);
-    }
-
-    /// <summary>0~100，卡片下方细进度条用。</summary>
-    public double UpdateCardPercent
-    {
-        get => _updateCardPercent;
-        private set => SetProperty(ref _updateCardPercent, value);
     }
 
     public ICommand ToggleThemeCommand { get; }
@@ -285,6 +272,11 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _workspace.Instances.CollectionChanged += OnInstancesChanged;
         _workspace.Notifier.ToastRequested += OnToastRequested;
         _toastTimer.Tick += (_, _) => HideToast();
+        _updateCardTimer.Tick += (_, _) =>
+        {
+            _updateCardTimer.Stop();
+            UpdateCardVisible = false;
+        };
 
         Tasks = new TasksViewModel(_workspace);
         InstancePage = new InstancesViewModel(_workspace);
@@ -312,7 +304,11 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             }
         });
         HideToastCommand = new RelayCommand(_ => HideToast());
-        HideUpdateCardCommand = new RelayCommand(_ => UpdateCardVisible = false);
+        HideUpdateCardCommand = new RelayCommand(_ =>
+        {
+            _updateCardTimer.Stop();
+            UpdateCardVisible = false;
+        });
         StartGuideCommand = new RelayCommand(_ => GuideHost.RequestStart(0));
         OpenUpdateCommand = new RelayCommand(_ => OpenUpdatePage());
 
@@ -419,35 +415,37 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// 把一次进度落到右上角的卡片上（演示开关也走这里，保证两条路径长得一模一样）。
+    /// <para>
+    /// 卡片只显示状态那一句「游戏资源正在更新」：进度细节在运行日志里（那行会原地刷新），
+    /// 卡片再排一遍「已下载 / 总量 / 速度 / 百分比」只会把两处都说一遍。
+    /// </para>
     /// </summary>
     public void ApplyUpdateProgress(UpdateProgressEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
 
-        UpdateCardTitle = e.Title;
-        UpdateCardDetail = e.Detail;
-        UpdateCardTime = DateTime.Now.ToString("yyyy/M/d HH:mm:ss");
+        UpdateCardText = e.Title;
+        UpdateCardTime = string.Empty;   // 进行中不给时刻，卡片就一行字
         UpdateCardIsError = e.IsError;
-        UpdateCardPercent = e.Percent;
         UpdateCardVisible = true;
+
+        // 进行中是「状态」：不自动收，装完或失败前一直挂着
+        _updateCardTimer.Stop();
     }
 
     /// <summary>
     /// 「游戏资源已更新。」（P6.30）：更新重启后的第一条提示。
     /// <para>
-    /// 两件事一起做 —— 右上角弹一条通知样式的提示（带完成时刻），运行日志追加一行
-    /// 强调色的可点链接（点它跳到「设置 → 更新」）。这与 MAA 更新完的表现一致：
-    /// 通知负责「告诉你」，日志负责「留档」。
+    /// 卡片就留在更新时那个位置，只把文案换成完成态并补上时刻 —— 用户看到的是
+    /// 「同一个东西换了状态」，而不是右下角又冒出另一种通知。日志同时追加一行
+    /// 强调色的可点链接（点它跳到「设置 → 更新」）。
     /// </para>
     /// </summary>
     /// <param name="completion">完成记录（版本 + 时刻）。</param>
-    /// <param name="writeLog">是否同时写日志（演示只想要通知时可关掉）。</param>
+    /// <param name="writeLog">是否同时写日志（演示只想要提示时可关掉）。</param>
     public void NotifyUpdateFinished(UpdateCompletion completion, bool writeLog = true)
     {
         ArgumentNullException.ThrowIfNull(completion);
-
-        // 更新既然已经装完，右上角那张「正在更新」的卡片就该收了，别和新通知同时挂两块
-        UpdateCardVisible = false;
 
         if (writeLog)
         {
@@ -462,7 +460,14 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             });
         }
 
-        ShowToast("游戏资源已更新。", completion.TimeText, notice: true);
+        UpdateCardText = "游戏资源已更新。";
+        UpdateCardTime = completion.TimeText;
+        UpdateCardIsError = false;
+        UpdateCardVisible = true;
+
+        // 完成是「事件」：像系统通知那样停一会儿就收，别长期压在日志头上
+        _updateCardTimer.Stop();
+        _updateCardTimer.Start();
     }
 
     /// <summary>
@@ -568,6 +573,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _workspace.Updater.ProgressChanged -= OnUpdateProgressChanged;
         ThemeManager.Changed -= OnThemeChanged;
         _toastTimer.Stop();
+        _updateCardTimer.Stop();
 
         // 常驻页面可能既被导航项持有、又被字段持有，用引用相等去重，避免同一 VM 释放两次
         HashSet<IDisposable> released = new(ReferenceEqualityComparer.Instance);

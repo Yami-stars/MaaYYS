@@ -301,40 +301,16 @@
             </Border.Effect>
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-
-                <!-- P6.30：「游戏资源已更新。」走通知样式 —— 左侧一枚青色信息图标，
-                     与 MAA 的系统通知一致；普通排队提示没有这枚图标。 -->
-                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="17"
-                        Margin="0,0,12,0" VerticalAlignment="Top" Background="#0FA9C4"
-                        Visibility="{Binding ToastIsNotice, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="i" FontFamily="Segoe UI" FontSize="19" FontWeight="Bold"
-                               FontStyle="Italic" Foreground="White" Margin="0,0,0,1"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-
-                <StackPanel Grid.Column="1">
+                <StackPanel>
                     <TextBlock Text="{Binding ToastTitle}" FontWeight="SemiBold" FontSize="13"
                                Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                    <TextBlock Text="{Binding ToastMessage}" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource ForegroundSecondaryBrush}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="12" />
-                                <!-- 通知的第二行是时刻：比正文小一档，看着才像「附注」 -->
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ToastIsNotice}" Value="True">
-                                        <Setter Property="FontSize" Value="11.5" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <TextBlock Text="{Binding ToastMessage}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                 </StackPanel>
-                <Button Grid.Column="2" Width="24" Height="24" Margin="10,0,0,0"
+                <Button Grid.Column="1" Width="24" Height="24" Margin="10,0,0,0"
                         Background="Transparent" BorderThickness="0"
                         Foreground="{DynamicResource ForegroundSecondaryBrush}"
                         Command="{Binding HideToastCommand}" ToolTip="{l10n:Loc MainWindow.Button3.ToolTip}">
@@ -345,11 +321,12 @@
             </Grid>
         </Border>
 
-        <!-- ============ 更新提示卡片（P6.29，对齐 MAA 的右上角浮层） ============
-             与上面的 Toast 分开：Toast 是 4 秒自隐的「事件」，这张卡片是「状态」——
-             下载进行时一直挂着，显示进度与开始时刻，用户自己点 × 才收。 -->
+        <!-- ============ 游戏资源卡片（P6.29 / P6.30） ============
+             更新中与更新完成共用这一张卡片、同一个位置：
+             进行中显示「游戏资源正在更新」，完成后在同一处换成「游戏资源已更新。」+ 时刻。
+             卡片只放一句话，不再分「标题 / 明细 / 时刻」三层。 -->
         <Border Grid.Row="2" VerticalAlignment="Top" HorizontalAlignment="Right"
-                Margin="0,10,10,0" Width="308" Padding="13,11"
+                Margin="0,10,10,0" Width="300" Padding="12,10"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
                 CornerRadius="10"
@@ -364,11 +341,11 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 图标：正常是强调色圆 + i，失败时转红 -->
-                <Border Width="24" Height="24" CornerRadius="12" VerticalAlignment="Top">
+                <!-- 图标：与 MAA 的系统通知同一套 —— 青色圆 + 白色 i，失败时整枚转红 -->
+                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="Background" Value="#0FA9C4" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding UpdateCardIsError}" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource StatusDangerBrush}" />
@@ -376,18 +353,18 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <Path Data="{x:Static themes:AppIcons.Info}" Width="14" Height="14"
-                          Stretch="Uniform" Stroke="White" StrokeThickness="1.3"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <TextBlock Text="i" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" FontStyle="Italic"
+                               Foreground="White" Margin="0,0,0,1"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
-                <StackPanel Grid.Column="1" Margin="10,0,8,0">
-                    <TextBlock Text="{Binding UpdateCardTitle}" FontSize="12.5" FontWeight="SemiBold"
-                               TextWrapping="Wrap" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                    <TextBlock Text="{Binding UpdateCardDetail}" FontSize="11.5" Margin="0,3,0,0"
-                               TextWrapping="Wrap" Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                    <TextBlock Text="{Binding UpdateCardTime}" FontSize="10.5" Margin="0,3,0,0"
-                               Foreground="{DynamicResource ForegroundSecondaryBrush}" Opacity="0.85" />
+                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding UpdateCardText}" FontSize="12.5" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                    <!-- 时刻只在「已完成」时出现：进行中写一个开始时间没有意义 -->
+                    <TextBlock Text="{Binding UpdateCardTime}" FontSize="11" Margin="0,2,0,0"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                               Visibility="{Binding UpdateCardHasTime, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
 
                 <Button Grid.Column="2" Width="18" Height="18" Padding="0"

@@ -757,14 +757,7 @@ public partial class App : Application
                 Message = MaaYys.Engine.Update.UpdateProgressText.Format("GitHub", received, total, speed),
             });
 
-            vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
-                "downloading",
-                "游戏资源正在更新",
-                $"{MaaYys.Engine.Update.UpdateProgressText.Size(received, total)}"
-                + $" / {MaaYys.Engine.Update.UpdateProgressText.Size(total, total)}"
-                + $" · {MaaYys.Engine.Update.UpdateProgressText.Percent(received, total)}"
-                + $" · {MaaYys.Engine.Update.UpdateProgressText.Rate(speed)}",
-                received * 100d / total));
+            vm.ApplyUpdateProgress(new UpdateProgressEventArgs("downloading", "游戏资源正在更新"));
 
             await Task.Delay(420);
         }
@@ -776,8 +769,7 @@ public partial class App : Application
 
         // 非截图：把整条链路走完 —— 安装包就绪 → 重启后由新进程补的「已更新」提示。
         // 这里不重启，直接用完成通知表现那一刻，界面与实际更新后看到的一致。
-        vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
-            "ready", "游戏资源正在更新", "更新包已下载完成，正在准备安装…", 100));
+        vm.ApplyUpdateProgress(new UpdateProgressEventArgs("ready", "游戏资源正在更新"));
         vm.Workspace.Log.Info("Updater", "更新包已就绪，准备重启以完成安装。", "update");
         await Task.Delay(1200);
 

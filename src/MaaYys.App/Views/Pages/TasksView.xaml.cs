@@ -93,16 +93,4 @@ public partial class TasksView : UserControl
             vm.OpenUpdatePage?.Invoke();
         }
     }
-
-    /// <summary>日志标题右侧的 ▶：用户往上翻过日志之后，一键回到最新一条。</summary>
-    private void OnLogFollowClick(object sender, RoutedEventArgs e) => LogScroll.ScrollToEnd();
-
-    /// <summary>日志标题右侧的 ⟳：重新读一遍缓冲（页签切回来、或日志被外部清空后重新对齐）。</summary>
-    private void OnLogRefreshClick(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is TasksViewModel vm)
-        {
-            vm.TaskLog.Rebuild();
-        }
-    }
 }

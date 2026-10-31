@@ -22,27 +22,23 @@ namespace MaaYys.App.Services;
 /// （排除 <c>config</c> / <c>logs</c>，保护用户设置与日志），再拉起新程序。非 Windows 平台只检查不安装。
 /// </para>
 /// </summary>
-/// <summary>更新过程中的进度快照（P6.29：界面右上角的提示卡片据此刷新）。</summary>
+/// <summary>更新过程中的状态快照（P6.29：界面右上角的卡片据此刷新）。</summary>
 public sealed class UpdateProgressEventArgs : EventArgs
 {
-    public UpdateProgressEventArgs(string phase, string title, string detail, double percent, bool isError = false)
+    public UpdateProgressEventArgs(string phase, string title, bool isError = false)
     {
         Phase = phase;
         Title = title;
-        Detail = detail;
-        Percent = percent;
         IsError = isError;
     }
 
     /// <summary>阶段：downloading（下载中）/ ready（包就绪待安装）/ failed（失败）。</summary>
     public string Phase { get; }
 
+    /// <summary>
+    /// 卡片上唯一那句话（P6.30：卡片不再分标题/明细，进度细节在运行日志里）。
+    /// </summary>
     public string Title { get; }
-
-    public string Detail { get; }
-
-    /// <summary>0~100；未知为 0。</summary>
-    public double Percent { get; }
 
     public bool IsError { get; }
 }
@@ -188,11 +184,10 @@ public sealed class UpdaterService : IDisposable
         string stage = Path.Combine(Path.GetTempPath(), "MaaYysUpdater", SanitizeDir(ver));
         string source = UpdateProgressText.SourceName(result.Asset!.BrowserDownloadUrl);
 
-        // P6.30：卡片标题对齐 MAA 的说法「游戏资源正在更新」。
-        // 版本号放明细行 —— 标题在 300 DIP 的卡片里只放得下一句短话。
+        // P6.30：卡片只显示「游戏资源正在更新」一句话；下载了多少、多快，看运行日志里那行。
         const string title = "游戏资源正在更新";
 
-        RaiseProgress("downloading", title, $"正在使用「{source}」下载 {ver}…", 0);
+        RaiseProgress("downloading", title);
 
         // 节流到 ~4 次/秒：HTTP 分块回调非常密集，直接刷会同时拖慢日志与界面
         var clock = Stopwatch.StartNew();
@@ -224,15 +219,7 @@ public sealed class UpdaterService : IDisposable
                 Message = message,
             });
 
-            double percent = sample.Total > 0 ? Math.Clamp(sample.Received * 100d / sample.Total, 0d, 100d) : 0;
-
-            // 卡片上的进度用短版：日志行那句带「正在使用…下载.....」的措辞在 300 DIP 的卡片里会折三行
-            string detail = sample.Total > 0
-                ? $"{UpdateProgressText.Size(sample.Received, sample.Total)} / {UpdateProgressText.Size(sample.Total, sample.Total)}"
-                  + $" · {UpdateProgressText.Percent(sample.Received, sample.Total)} · {UpdateProgressText.Rate(speed)}"
-                : $"已下载 {UpdateProgressText.Size(sample.Received, sample.Received)} · {UpdateProgressText.Rate(speed)}";
-
-            RaiseProgress("downloading", title, detail, percent);
+            // 卡片文案整个下载期间不变，因此这里不再逐帧抛事件 —— 日志才是进度的落点
         });
 
         string zip;
@@ -245,17 +232,17 @@ public sealed class UpdaterService : IDisposable
         catch (OperationCanceledException)
         {
             _workspace.Log.Write(LogLevel.Warn, "Updater", "更新下载已取消。", "update");
-            RaiseProgress("failed", "更新已取消。", "下载被中断，可稍后重试。", 0, isError: true);
+            RaiseProgress("failed", "更新已取消。", isError: true);
             return;
         }
         catch (Exception ex)
         {
             _workspace.Log.Write(LogLevel.Error, "Updater", $"更新包下载失败：{ex.Message}", "update");
-            RaiseProgress("failed", "更新失败。", ex.Message, 0, isError: true);
+            RaiseProgress("failed", "更新失败。", isError: true);
             return;
         }
 
-        RaiseProgress("ready", title, "更新包已下载完成，正在准备安装…", 100);
+        RaiseProgress("ready", title);
 
         string extracted = Path.Combine(stage, "extracted");
         UpdateDownloader.ExtractZip(zip, extracted);
@@ -298,8 +285,8 @@ public sealed class UpdaterService : IDisposable
         _restartAction?.Invoke();
     }
 
-    private void RaiseProgress(string phase, string title, string detail, double percent, bool isError = false)
-        => ProgressChanged?.Invoke(this, new UpdateProgressEventArgs(phase, title, detail, percent, isError));
+    private void RaiseProgress(string phase, string title, bool isError = false)
+        => ProgressChanged?.Invoke(this, new UpdateProgressEventArgs(phase, title, isError));
 
     private UpdateCheckResult Complete(UpdateCheckResult result)
     {

@@ -597,30 +597,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- P6.30：标题右侧两枚小按钮，对齐 MAA 日志面板的按钮组 ——
-                     ▶ 跳到最新一条（日志一直自滚，但用户往上翻过之后要能一键回到最新），
-                     ⟳ 重新读取日志缓冲。 -->
-                <Grid Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="12.5" FontWeight="SemiBold"
-                               Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                               VerticalAlignment="Center" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="LogFollowButton" Width="20" Height="20" Padding="0"
-                                Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="False"
-                                ToolTip="跳到最新一条" Click="OnLogFollowClick">
-                            <Path Data="{x:Static themes:AppIcons.Play}" Width="10" Height="10" Stretch="Uniform"
-                                  Fill="{DynamicResource ForegroundSecondaryBrush}" />
-                        </Button>
-                        <Button x:Name="LogRefreshButton" Width="20" Height="20" Padding="0" Margin="2,0,0,0"
-                                Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="False"
-                                ToolTip="刷新日志" Click="OnLogRefreshClick">
-                            <Path Data="{x:Static themes:AppIcons.Sync}" Width="12" Height="12" Stretch="Uniform"
-                                  Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.2"
-                                  StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
-                        </Button>
-                    </StackPanel>
-                </Grid>
-                <ScrollViewer x:Name="LogScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10"
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="12.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10"
                               services:AutoScrollToEnd.Source="{Binding TaskLog}">
                     <ItemsControl ItemsSource="{Binding TaskLog.Rows}"
                                   ItemTemplate="{StaticResource TaskLogRowTemplate}" />
