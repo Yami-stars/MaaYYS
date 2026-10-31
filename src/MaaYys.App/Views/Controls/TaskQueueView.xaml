@@ -38,7 +38,7 @@
                                     Background="Transparent" />
                             <Border x:Name="Shade" CornerRadius="5" Opacity="0" IsHitTestVisible="False"
                                     Background="{DynamicResource RowShadeBrush}" />
-                            <ContentPresenter Margin="{TemplateBinding Padding}" />
+                            <ContentPresenter x:Name="Content" Margin="{TemplateBinding Padding}" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <!-- 未勾选：底色收掉，任务名也退成次要色 —— 参考图里「不会跑」的
@@ -67,6 +67,25 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Shade" Property="Opacity" Value="1" />
                             </Trigger>
+                            <!-- 蒙版（P6.36，对齐参考图里「每周剿灭」那一行）：未勾选的任务不参与这轮运行，
+                                 一旦鼠标压上去或者点了它，整行内容压到 45% —— 文字、方框、四枚图标一起退成
+                                 半透明，看上去像隔了一层纱。选它只是想看/改参数，不表示它会被跑。
+                                 底色那块仍然交给 Shade：RowShadeBrush 在浅色主题是极淡的灰、深色主题是极淡的白，
+                                 两者叠出来正好是参考图里那种「有底但很虚」的一条。 -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEnabled}" Value="False" />
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Content" Property="Opacity" Value="0.45" />
+                            </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEnabled}" Value="False" />
+                                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Content" Property="Opacity" Value="0.45" />
+                            </MultiDataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -137,7 +156,13 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 行内齿轮：默认几乎隐形，悬停才明显（MAA 同款观感）；尺寸与悬停动作图标一致 -->
+        <!-- 行内齿轮（P6.36 对齐参考图的三种状态）：
+             ① 平时：描边齿轮，次要色 —— 和 MAA 一样「一直在」，不是悬停才冒出来的；
+             ② 鼠标移到齿轮上：变强调蓝；
+             ③ 这一行正被打开设置（选中 + 勾着）：换成实心齿轮、整颗蓝。
+             形状靠两枚 Path 叠在同一格、按状态切 Visibility 实现 —— 原来那条
+             「改 Path.Data」的路子走不通：Data 和 Fill 在元素上是局部值，
+             优先级高于模板触发器，切不动。 -->
         <Style x:Key="GearButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Width" Value="18" />
             <Setter Property="Height" Value="18" />
@@ -147,12 +172,36 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
-            <Setter Property="Opacity" Value="0.45" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Opacity" Value="1" />
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Path x:Name="Outline" Width="15" Height="15" Stretch="Uniform"
+                                  Data="{x:Static themes:AppIcons.MdiGear}"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Path x:Name="Filled" Width="15" Height="15" Stretch="Uniform" Visibility="Collapsed"
+                                  Data="{x:Static themes:AppIcons.MdiCog}"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <!-- 只对「勾着的」行点亮：未勾选＝不参与这轮运行，
+                                 这时该显示的是蒙版（见 TaskRowContainerStyle），不是蓝齿轮。 -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                                    <Condition Binding="{Binding IsEnabled}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Outline" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Filled" Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- 行内悬停动作图标（复制 / 重命名 / 删除） -->
@@ -243,19 +292,21 @@
                      再叠一个「×2」会让人以为「一条任务跑两遍」，与实际模型（两条独立队列项）不符。 -->
 
                 <!-- 动作图标：复制 / 重命名 / 删除（MAA 同款）。
-                     P6.35：改成常显 + 半透明（原来悬停才从 0 淡入）。因为名字现在恒定给它们
-                     让出 58 DIP，若按钮平时不可见，那 58 DIP 就是一块「不知道为什么空着」的留白；
-                     常显后既看得见按钮在哪，hover 全亮又保留了「安静」的观感。
-                     注意 Opacity 必须写在 Style 里：写在元素上的局部值优先级更高，触发器改不动它。 -->
+                     P6.36：按参考图改回「默认不显示，鼠标进到这一行才整组出现」。
+                     那 58 DIP 的位置一直留着（名字的右缩进没动），所以图标显隐不会让
+                     任务名跟着伸缩 —— 出现时正好落在预留的空档里。
+                     IsHitTestVisible 一起切：藏起来的时候不该还能被点到、也不该弹提示框。 -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
                             HorizontalAlignment="Right" Margin="2,0,2,0"
                             Panel.ZIndex="1">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
-                            <Setter Property="Opacity" Value="0.45" />
+                            <Setter Property="Opacity" Value="0" />
+                            <Setter Property="IsHitTestVisible" Value="False" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                     <Setter Property="Opacity" Value="1" />
+                                    <Setter Property="IsHitTestVisible" Value="True" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -292,8 +343,6 @@
                              运行中切语言也跟得上。 -->
                         <ToolTip />
                     </Button.ToolTip>
-                    <Path Data="{x:Static themes:AppIcons.MdiGear}" Width="15" Height="15" Stretch="Uniform"
-                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                 </Button>
             </Grid>
 
