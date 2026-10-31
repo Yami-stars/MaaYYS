@@ -18,6 +18,22 @@ public sealed record LogThumbnail(byte[] Pixels, int Width, int Height, int Chan
 }
 
 /// <summary>
+/// 日志分类（<see cref="LogEntry.Category"/> 的约定值）。
+/// <para>
+/// 同一个字符串只在这一处定义：界面靠它决定「这条要不要原地刷新」，
+/// 引擎靠它决定「这条要不要替换上一条」——两边写错一个字就会变成刷屏。
+/// </para>
+/// </summary>
+public static class LogCategories
+{
+    /// <summary>
+    /// 可原地刷新的进度行（下载/安装进度）。
+    /// 命中这个分类的写入不会追加新行，而是覆盖缓冲末尾同分类的那一条。
+    /// </summary>
+    public const string UpdateProgress = "progress.update";
+}
+
+/// <summary>
 /// 一条日志。设计为「构造后不再修改」（<see cref="Seq"/> 由 <see cref="LogBuffer"/> 分配），
 /// 这样界面可以安全地跨线程持有引用。
 /// </summary>

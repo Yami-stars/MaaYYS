@@ -24,6 +24,9 @@ public sealed class TaskLogRow
     public bool IsWarning => Level == LogLevel.Warn;
 
     public bool IsError => Level == LogLevel.Error;
+
+    /// <summary>是否是可原地刷新的进度行（更新下载），界面上用强调色显示。</summary>
+    public bool IsProgress { get; init; }
 }
 
 /// <summary>
@@ -99,10 +102,24 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
 
         foreach (LogEntry entry in fresh)
         {
-            if (IsTaskFlow(entry))
+            if (!IsTaskFlow(entry))
             {
-                Rows.Add(new TaskLogRow(entry));
+                continue;
             }
+
+            // 进度行在缓冲里是「替换上一条」，界面也要替换，否则一次下载会刷满整栏
+            if (string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal)
+                && Rows.Count > 0
+                && Rows[^1].IsProgress)
+            {
+                Rows[^1] = new TaskLogRow(entry) { IsProgress = true };
+                continue;
+            }
+
+            Rows.Add(new TaskLogRow(entry)
+            {
+                IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
+            });
         }
 
         TrimRows();
@@ -123,7 +140,10 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
         {
             if (IsTaskFlow(entry))
             {
-                Rows.Add(new TaskLogRow(entry));
+                Rows.Add(new TaskLogRow(entry)
+                {
+                    IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
+                });
             }
         }
 
@@ -152,8 +172,12 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
     /// </summary>
     private static bool IsTaskFlow(LogEntry e)
     {
+        // P6.29：更新下载进度也要进来看得见 —— 它和任务流程一样是「用户此刻在等的事」，
+        // 而且下载期间队列通常正停着，日志栏全靠这行显示「程序还活着」。
         bool isTaskFlow = e.Category.StartsWith("Tasker.Task", StringComparison.Ordinal)
-                          || string.Equals(e.Category, "queue", StringComparison.Ordinal);
+                          || string.Equals(e.Category, "queue", StringComparison.Ordinal)
+                          || e.Category.StartsWith("update", StringComparison.Ordinal)
+                          || string.Equals(e.Category, LogCategories.UpdateProgress, StringComparison.Ordinal);
         if (!isTaskFlow || e.Level < LogLevel.Info)
         {
             return false;

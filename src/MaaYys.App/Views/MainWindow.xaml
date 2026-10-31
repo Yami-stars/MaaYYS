@@ -321,6 +321,62 @@
             </Grid>
         </Border>
 
+        <!-- ============ 更新提示卡片（P6.29，对齐 MAA 的右上角浮层） ============
+             与上面的 Toast 分开：Toast 是 4 秒自隐的「事件」，这张卡片是「状态」——
+             下载进行时一直挂着，显示进度与开始时刻，用户自己点 × 才收。 -->
+        <Border Grid.Row="2" VerticalAlignment="Top" HorizontalAlignment="Right"
+                Margin="0,10,10,0" Width="308" Padding="13,11"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
+                CornerRadius="10"
+                Visibility="{Binding UpdateCardVisible, Converter={StaticResource BoolToVisibility}}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.26" />
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 图标：正常是强调色圆 + i，失败时转红 -->
+                <Border Width="24" Height="24" CornerRadius="12" VerticalAlignment="Top">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding UpdateCardIsError}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource StatusDangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Path Data="{x:Static themes:AppIcons.Info}" Width="14" Height="14"
+                          Stretch="Uniform" Stroke="White" StrokeThickness="1.3"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="10,0,8,0">
+                    <TextBlock Text="{Binding UpdateCardTitle}" FontSize="12.5" FontWeight="SemiBold"
+                               TextWrapping="Wrap" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                    <TextBlock Text="{Binding UpdateCardDetail}" FontSize="11.5" Margin="0,3,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                    <TextBlock Text="{Binding UpdateCardTime}" FontSize="10.5" Margin="0,3,0,0"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}" Opacity="0.85" />
+                </StackPanel>
+
+                <Button Grid.Column="2" Width="18" Height="18" Padding="0"
+                        VerticalAlignment="Top" Background="Transparent" BorderThickness="0"
+                        Cursor="Hand" Focusable="False"
+                        Command="{Binding HideUpdateCardCommand}" ToolTip="关闭提示">
+                    <Path Data="{x:Static themes:AppIcons.Close}" Width="9" Height="9" Stretch="Uniform"
+                          Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
+                          StrokeEndLineCap="Round" />
+                </Button>
+            </Grid>
+        </Border>
+
         <!-- ============ 状态栏 ============ -->
         <Border Grid.Row="3" Padding="10,4" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">

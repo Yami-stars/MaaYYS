@@ -143,6 +143,14 @@ public partial class App : Application
             window.WindowState = System.Windows.WindowState.Minimized;
         }
 
+        // 调试（P6.29）：--demo-update 演示「更新进行中」——右上角提示卡片 +
+        // 运行日志里那行可原地刷新的下载进度。放在这里是因为截图分支与交互分支
+        // 从这里之后就分叉了：写在任一支里，另一支就看不到效果。
+        if (e.Args.Contains("--demo-update") && window.DataContext is MainViewModel updateDemo)
+        {
+            _ = RunUpdateDemoAsync(updateDemo);
+        }
+
         // P6.20：主实例开始监听「用户又双击了一次图标」。
         // 最小化在任务栏、被收进托盘、被别的窗口盖住 —— 三种情况都拉回前台。
         _singleInstance?.ListenForActivation(
@@ -325,6 +333,13 @@ public partial class App : Application
                 {
                     summaryPage.SimulateRunEnd();
                     await Task.Delay(500);
+                }
+
+                // 调试（P6.29）：--demo-update 的演示由窗口显示后统一启动（见上方），
+                // 这里只等它跑到中途，截图才截得到「下载中」而不是 0%。
+                if (e.Args.Contains("--demo-update"))
+                {
+                    await Task.Delay(2600);
                 }
 
                 // 可选：切到「高级设置」二级页（--right-tab 1），校验全局选项与编译预览
@@ -686,6 +701,56 @@ public partial class App : Application
             ? raw
             : Convert.ChangeType(raw, info.PropertyType, System.Globalization.CultureInfo.InvariantCulture);
         info.SetValue(page, converted);
+    }
+
+    /// <summary>
+    /// 演示一次「正在更新」：卡片与日志进度走的是和真实更新完全相同的两个入口
+    /// （<see cref="MainViewModel.ApplyUpdateProgress"/> + <c>LogBuffer.WriteReplaceable</c>），
+    /// 区别只是数据由这里编出来。
+    /// </summary>
+    private static async Task RunUpdateDemoAsync(MainViewModel vm)
+    {
+        const long total = 13_632_000;   // 13.632 MiB —— 与 MAA 那张图同一量级，宽度观感可比
+
+        // 截图验收时停在半路：跑完整轮的话，截到的是「已完成」，看不到下载速度
+        const int totalSteps = 12;
+        int steps = ScreenshotMode ? 6 : totalSteps;
+
+        vm.Workspace.Log.Info("Updater", "检测到新版本且已开启自动更新，开始后台下载并安装…", "update");
+
+        for (int step = 1; step <= steps; step++)
+        {
+            long received = total * step / totalSteps;
+            double speed = 23_224 + (step * 1_837);
+
+            vm.Workspace.Log.WriteReplaceable(new LogEntry
+            {
+                Level = LogLevel.Info,
+                Source = "Updater",
+                Category = LogCategories.UpdateProgress,
+                Message = MaaYys.Engine.Update.UpdateProgressText.Format("GitHub", received, total, speed),
+            });
+
+            vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
+                "downloading",
+                "正在下载更新 v6.20.1。",
+                $"{MaaYys.Engine.Update.UpdateProgressText.Size(received, total)}"
+                + $" / {MaaYys.Engine.Update.UpdateProgressText.Size(total, total)}"
+                + $" · {MaaYys.Engine.Update.UpdateProgressText.Percent(received, total)}"
+                + $" · {MaaYys.Engine.Update.UpdateProgressText.Rate(speed)}",
+                received * 100d / total));
+
+            await Task.Delay(420);
+        }
+
+        if (ScreenshotMode)
+        {
+            return;
+        }
+
+        vm.Workspace.Log.Info("Updater", "更新包已就绪，准备重启以完成安装。", "update");
+        vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
+            "ready", "更新包已下载完成。", "正在解压并准备安装…", 100));
     }
 
     private static string? ReadOption(string[] args, string name)

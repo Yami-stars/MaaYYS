@@ -189,10 +189,63 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         ToastVisible = false;
     }
 
+    // ---- P6.29 更新提示卡片（右上角常驻，直到更新结束或用户关闭）----
+
+    private bool _updateCardVisible;
+    private string _updateCardTitle = string.Empty;
+    private string _updateCardDetail = string.Empty;
+    private string _updateCardTime = string.Empty;
+    private bool _updateCardError;
+    private double _updateCardPercent;
+
+    /// <summary>是否显示右上角的更新提示卡片。</summary>
+    public bool UpdateCardVisible
+    {
+        get => _updateCardVisible;
+        private set => SetProperty(ref _updateCardVisible, value);
+    }
+
+    public string UpdateCardTitle
+    {
+        get => _updateCardTitle;
+        private set => SetProperty(ref _updateCardTitle, value);
+    }
+
+    /// <summary>卡片第二行：进度明细（下载中）或提示语（完成/失败）。</summary>
+    public string UpdateCardDetail
+    {
+        get => _updateCardDetail;
+        private set => SetProperty(ref _updateCardDetail, value);
+    }
+
+    /// <summary>卡片的时刻（与 MAA 的提示一致：让人知道这条提示是什么时候弹的）。</summary>
+    public string UpdateCardTime
+    {
+        get => _updateCardTime;
+        private set => SetProperty(ref _updateCardTime, value);
+    }
+
+    /// <summary>失败时整张卡片转成危险色。</summary>
+    public bool UpdateCardIsError
+    {
+        get => _updateCardError;
+        private set => SetProperty(ref _updateCardError, value);
+    }
+
+    /// <summary>0~100，卡片下方细进度条用。</summary>
+    public double UpdateCardPercent
+    {
+        get => _updateCardPercent;
+        private set => SetProperty(ref _updateCardPercent, value);
+    }
+
     public ICommand ToggleThemeCommand { get; }
     public ICommand AddInstanceCommand { get; }
     public ICommand CloseInstanceCommand { get; }
     public ICommand HideToastCommand { get; }
+
+    /// <summary>关掉右上角的更新提示卡片（不打断更新本身）。</summary>
+    public ICommand HideUpdateCardCommand { get; }
 
     /// <summary>点击顶栏更新提示：跳到「设置 → 更新」页（需求1）。</summary>
     public ICommand OpenUpdateCommand { get; }
@@ -237,11 +290,15 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             }
         });
         HideToastCommand = new RelayCommand(_ => HideToast());
+        HideUpdateCardCommand = new RelayCommand(_ => UpdateCardVisible = false);
         StartGuideCommand = new RelayCommand(_ => GuideHost.RequestStart(0));
         OpenUpdateCommand = new RelayCommand(_ => OpenUpdatePage());
 
         // P5.4：定时调度随程序启动，不依赖「小工具」页是否被打开
         _workspace.Timers.Start();
+
+        // P6.29：更新进度（下载百分比 / 速度）在后台线程来，切回 UI 线程再改属性
+        _workspace.Updater.ProgressChanged += OnUpdateProgressChanged;
 
         // P6.3 子系统：启动后后台检查更新（可用且自动则静默更新；否则仅弹提示）
         _ = _workspace.Updater.CheckAndAutoUpdateAsync();
@@ -325,6 +382,34 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ThemeToolTip));
     }
 
+    /// <summary>更新进度来自后台下载线程，切回 UI 线程再改属性。</summary>
+    private void OnUpdateProgressChanged(object? sender, UpdateProgressEventArgs e)
+    {
+        System.Windows.Threading.Dispatcher? dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            ApplyUpdateProgress(e);
+            return;
+        }
+
+        dispatcher.BeginInvoke(() => ApplyUpdateProgress(e));
+    }
+
+    /// <summary>
+    /// 把一次进度落到右上角的卡片上（演示开关也走这里，保证两条路径长得一模一样）。
+    /// </summary>
+    public void ApplyUpdateProgress(UpdateProgressEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        UpdateCardTitle = e.Title;
+        UpdateCardDetail = e.Detail;
+        UpdateCardTime = DateTime.Now.ToString("yyyy/M/d HH:mm:ss");
+        UpdateCardIsError = e.IsError;
+        UpdateCardPercent = e.Percent;
+        UpdateCardVisible = true;
+    }
+
     /// <summary>实例清单路径（设置页 / 调试输出用）。</summary>
     public string InstanceStorePath => _workspace.Store.Path;
 
@@ -403,6 +488,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _workspace.Instances.CollectionChanged -= OnInstancesChanged;
         _workspace.Notifier.ToastRequested -= OnToastRequested;
+        _workspace.Updater.ProgressChanged -= OnUpdateProgressChanged;
         ThemeManager.Changed -= OnThemeChanged;
         _toastTimer.Stop();
 

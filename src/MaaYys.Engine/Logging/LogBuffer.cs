@@ -251,6 +251,41 @@ public sealed class LogBuffer : ILogSink
         }
     }
 
+    /// <summary>
+    /// 写入一条「可被下一行覆盖」的日志（P6.29：更新进度）。
+    /// <para>
+    /// 命中 <see cref="LogCategories.UpdateProgress"/> 时，若缓冲末尾正好也是同分类的进度行，
+    /// 就替换它（序号前进、条数不变），而不是再追加一行 —— 否则一次下载会刷出上百条
+    /// 几乎相同的记录，把真正有用的日志挤出窗口。镜像（文件落盘）不写进度，避免日志文件被灌满。
+    /// </para>
+    /// </summary>
+    public void WriteReplaceable(LogEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        lock (_gate)
+        {
+            entry.Seq = ++_seq;
+
+            bool canReplace = entry.Category.Length > 0
+                              && _entries.Count > _head
+                              && string.Equals(_entries[^1].Category, entry.Category, StringComparison.Ordinal);
+
+            if (canReplace)
+            {
+                _entries[^1] = entry;
+            }
+            else
+            {
+                _entries.Add(entry);
+                _appended++;
+            }
+
+            _version++;
+            Trim();
+        }
+    }
+
     /// <summary>增量 + 过滤（界面轮询用）。</summary>
     public LogEntry[] QuerySince(long afterSeq, LogLevel minLevel, string? source = null, string? keyword = null, int max = 0)
     {

@@ -342,6 +342,12 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
                             <Style.Triggers>
+                                <!-- 更新下载进度：强调色 + 小一号字。这句正文本身就长（源 / 已下载 / 总量 /
+                                     百分比 / 速度），在 176 DIP 的日志栏里必然折行，字小一点才不至于糊成一团。 -->
+                                <DataTrigger Binding="{Binding IsProgress}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="FontSize" Value="11" />
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding IsWarning}" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
                                 </DataTrigger>
@@ -363,7 +369,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="204" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="176" MinWidth="166" />
+            <ColumnDefinition Width="216" MinWidth="200" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，

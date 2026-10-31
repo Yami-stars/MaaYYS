@@ -22,6 +22,31 @@ namespace MaaYys.App.Services;
 /// （排除 <c>config</c> / <c>logs</c>，保护用户设置与日志），再拉起新程序。非 Windows 平台只检查不安装。
 /// </para>
 /// </summary>
+/// <summary>更新过程中的进度快照（P6.29：界面右上角的提示卡片据此刷新）。</summary>
+public sealed class UpdateProgressEventArgs : EventArgs
+{
+    public UpdateProgressEventArgs(string phase, string title, string detail, double percent, bool isError = false)
+    {
+        Phase = phase;
+        Title = title;
+        Detail = detail;
+        Percent = percent;
+        IsError = isError;
+    }
+
+    /// <summary>阶段：downloading（下载中）/ ready（包就绪待安装）/ failed（失败）。</summary>
+    public string Phase { get; }
+
+    public string Title { get; }
+
+    public string Detail { get; }
+
+    /// <summary>0~100；未知为 0。</summary>
+    public double Percent { get; }
+
+    public bool IsError { get; }
+}
+
 public sealed class UpdaterService : IDisposable
 {
     private readonly InstanceWorkspace _workspace;
@@ -45,6 +70,12 @@ public sealed class UpdaterService : IDisposable
 
     /// <summary>检查完成事件（UI 据此刷新「最新版本 / 状态」）。</summary>
     public event EventHandler<UpdateCheckResult>? CheckCompleted;
+
+    /// <summary>
+    /// 下载/安装进度（P6.29）。在后台线程触发，订阅方要自己切回 UI 线程。
+    /// 触发频率已被节流到约 4 次/秒，可以放心直接刷新界面。
+    /// </summary>
+    public event EventHandler<UpdateProgressEventArgs>? ProgressChanged;
 
     /// <summary>当前运行版本（取 MaaYys.App 程序集版本三段）。</summary>
     public SemanticVersion CurrentVersion
@@ -155,9 +186,74 @@ public sealed class UpdaterService : IDisposable
 
         string ver = result.LatestRaw ?? result.Latest?.ToString() ?? "latest";
         string stage = Path.Combine(Path.GetTempPath(), "MaaYysUpdater", SanitizeDir(ver));
-        string zip = await _downloader
-            .DownloadAsync(result.Asset!.BrowserDownloadUrl, stage, progress: null, cancellationToken)
-            .ConfigureAwait(false);
+        string source = UpdateProgressText.SourceName(result.Asset!.BrowserDownloadUrl);
+        string title = $"正在下载更新 {ver}。";
+
+        RaiseProgress("downloading", title, $"正在使用「{source}」下载…", 0);
+
+        // 节流到 ~4 次/秒：HTTP 分块回调非常密集，直接刷会同时拖慢日志与界面
+        var clock = Stopwatch.StartNew();
+        long lastBytes = 0;
+        TimeSpan lastTick = TimeSpan.Zero;
+
+        var progress = new Progress<(long Received, long Total)>(sample =>
+        {
+            TimeSpan now = clock.Elapsed;
+            TimeSpan gap = now - lastTick;
+            if (gap < TimeSpan.FromMilliseconds(250))
+            {
+                return;
+            }
+
+            double seconds = gap.TotalSeconds;
+            double speed = seconds > 0 ? Math.Max(0, sample.Received - lastBytes) / seconds : 0;
+            lastBytes = sample.Received;
+            lastTick = now;
+
+            string message = UpdateProgressText.Format(source, sample.Received, sample.Total, speed);
+
+            // 原地刷新同一行：进度不是「事件」而是「状态」，刷成上百行只会把有用的日志挤走
+            _workspace.Log.WriteReplaceable(new LogEntry
+            {
+                Level = LogLevel.Info,
+                Source = "Updater",
+                Category = LogCategories.UpdateProgress,
+                Message = message,
+            });
+
+            double percent = sample.Total > 0 ? Math.Clamp(sample.Received * 100d / sample.Total, 0d, 100d) : 0;
+
+            // 卡片上的进度用短版：日志行那句带「正在使用…下载.....」的措辞在 300 DIP 的卡片里会折三行
+            string detail = sample.Total > 0
+                ? $"{UpdateProgressText.Size(sample.Received, sample.Total)} / {UpdateProgressText.Size(sample.Total, sample.Total)}"
+                  + $" · {UpdateProgressText.Percent(sample.Received, sample.Total)} · {UpdateProgressText.Rate(speed)}"
+                : $"已下载 {UpdateProgressText.Size(sample.Received, sample.Received)} · {UpdateProgressText.Rate(speed)}";
+
+            RaiseProgress("downloading", title, detail, percent);
+        });
+
+        string zip;
+        try
+        {
+            zip = await _downloader
+                .DownloadAsync(result.Asset.BrowserDownloadUrl, stage, progress, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            _workspace.Log.Write(LogLevel.Warn, "Updater", "更新下载已取消。", "update");
+            RaiseProgress("failed", "更新已取消。", "下载被中断，可稍后重试。", 0, isError: true);
+            return;
+        }
+        catch (Exception ex)
+        {
+            _workspace.Log.Write(LogLevel.Error, "Updater", $"更新包下载失败：{ex.Message}", "update");
+            RaiseProgress("failed", "更新失败。", ex.Message, 0, isError: true);
+            return;
+        }
+
+        RaiseProgress("ready", "更新包已下载完成。", "正在解压并准备安装…", 100);
+
         string extracted = Path.Combine(stage, "extracted");
         UpdateDownloader.ExtractZip(zip, extracted);
 
@@ -198,6 +294,9 @@ public sealed class UpdaterService : IDisposable
         // 给脚本一点时间 attach 到本进程，再退出让出文件锁
         _restartAction?.Invoke();
     }
+
+    private void RaiseProgress(string phase, string title, string detail, double percent, bool isError = false)
+        => ProgressChanged?.Invoke(this, new UpdateProgressEventArgs(phase, title, detail, percent, isError));
 
     private UpdateCheckResult Complete(UpdateCheckResult result)
     {

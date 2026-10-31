@@ -66,6 +66,9 @@ public sealed class LogRowViewModel
     public bool HasThumbnail => Thumbnail is not null;
 
     public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
+
+    /// <summary>是否是可原地刷新的进度行（下载/安装进度，界面上用强调色显示）。</summary>
+    public bool IsProgress => string.Equals(Entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -306,6 +309,17 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
 
         foreach (LogEntry entry in fresh)
         {
+            // 进度行在缓冲里是「替换上一条」，界面也必须替换 —— 否则每刷新一次就多一行，
+            // 一次下载能把整个日志窗口刷满（P6.29）。
+            if (entry.Category.Length > 0
+                && string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal)
+                && Rows.Count > 0
+                && Rows[^1].IsProgress)
+            {
+                Rows[^1] = new LogRowViewModel(entry, FormatOptions());
+                continue;
+            }
+
             Rows.Add(new LogRowViewModel(entry, FormatOptions()));
         }
 
