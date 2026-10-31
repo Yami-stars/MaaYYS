@@ -11,6 +11,7 @@ using MaaYys.Engine.Cleanup;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Localization;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Update;
 
 namespace MaaYys.App;
 
@@ -149,6 +150,24 @@ public partial class App : Application
         if (e.Args.Contains("--demo-update") && window.DataContext is MainViewModel updateDemo)
         {
             _ = RunUpdateDemoAsync(updateDemo);
+        }
+
+        // P6.30：上次自动更新的收尾。覆盖安装发生在进程已退出之后，脚本只能写一个标记；
+        // 「游戏资源已更新。」这句话得由**新进程**在启动时补上：弹通知 + 日志写一行。
+        if (!silentStart && window.DataContext is MainViewModel finishedHost)
+        {
+            finishedHost.TryShowPendingUpdateCompletion();
+        }
+
+        // 调试（P6.30）：--demo-update-done 直接停在「更新已完成」——通知 + 日志那行可点链接。
+        // 与 --demo-update 分开：那个演示的是下载中，截图两者不能同时要。
+        if (e.Args.Contains("--demo-update-done") && window.DataContext is MainViewModel doneDemo)
+        {
+            doneDemo.NotifyUpdateFinished(new UpdateCompletion
+            {
+                Version = "v6.20.1",
+                Time = DateTimeOffset.Now,
+            });
         }
 
         // P6.20：主实例开始监听「用户又双击了一次图标」。
@@ -340,6 +359,13 @@ public partial class App : Application
                 if (e.Args.Contains("--demo-update"))
                 {
                     await Task.Delay(2600);
+                }
+
+                // 调试（P6.30）：--demo-update-done 的通知在窗口显示时已弹出，
+                // 稍等一下让日志行也轮询进来（200ms 一次），截图才两处都有。
+                if (e.Args.Contains("--demo-update-done"))
+                {
+                    await Task.Delay(700);
                 }
 
                 // 可选：切到「高级设置」二级页（--right-tab 1），校验全局选项与编译预览
@@ -733,7 +759,7 @@ public partial class App : Application
 
             vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
                 "downloading",
-                "正在下载更新 v6.20.1。",
+                "游戏资源正在更新",
                 $"{MaaYys.Engine.Update.UpdateProgressText.Size(received, total)}"
                 + $" / {MaaYys.Engine.Update.UpdateProgressText.Size(total, total)}"
                 + $" · {MaaYys.Engine.Update.UpdateProgressText.Percent(received, total)}"
@@ -748,9 +774,18 @@ public partial class App : Application
             return;
         }
 
-        vm.Workspace.Log.Info("Updater", "更新包已就绪，准备重启以完成安装。", "update");
+        // 非截图：把整条链路走完 —— 安装包就绪 → 重启后由新进程补的「已更新」提示。
+        // 这里不重启，直接用完成通知表现那一刻，界面与实际更新后看到的一致。
         vm.ApplyUpdateProgress(new UpdateProgressEventArgs(
-            "ready", "更新包已下载完成。", "正在解压并准备安装…", 100));
+            "ready", "游戏资源正在更新", "更新包已下载完成，正在准备安装…", 100));
+        vm.Workspace.Log.Info("Updater", "更新包已就绪，准备重启以完成安装。", "update");
+        await Task.Delay(1200);
+
+        vm.NotifyUpdateFinished(new UpdateCompletion
+        {
+            Version = "v6.20.1",
+            Time = DateTimeOffset.Now,
+        });
     }
 
     private static string? ReadOption(string[] args, string name)

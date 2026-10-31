@@ -62,6 +62,11 @@ public static class AppIcons
     /// <summary>更新：下载箭头（更新就是「拉一个新版本下来」）。</summary>
     public static Geometry Refresh { get; } = Parse("M8,2.4 V10.2 M5,7.2 L8,10.2 L11,7.2 M3,12.6 H13");
 
+    /// <summary>刷新日志：两段圆弧 + 折角箭头（P6.30 运行日志标题右侧那枚按钮）。</summary>
+    public static Geometry Sync { get; } = Parse(
+        "M3,6.1 A5.2,5.2 0 0 1 12.5,6.3 M12.5,6.3 V3.3 M12.5,6.3 H9.5 " +
+        "M13,9.9 A5.2,5.2 0 0 1 3.5,9.7 M3.5,9.7 V12.7 M3.5,9.7 H6.5");
+
     /// <summary>远程控制：地球（外部接入）。</summary>
     public static Geometry Globe { get; } = Parse(
         "M2.7,8 A5.3,5.3 0 1 1 13.3,8 A5.3,5.3 0 1 1 2.7,8 M2.7,8 H13.3 " +

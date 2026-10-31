@@ -953,6 +953,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// </summary>
     public Func<QueueItemViewModel, bool>? ConfirmDelete { get; set; }
 
+    /// <summary>
+    /// 跳到「设置 → 更新」（P6.30）：日志里那行「游戏资源已更新。」是可点的，
+    /// 点它就是想去看看更新到哪一版了。导航属于主窗口，由 <see cref="MainViewModel"/> 注入。
+    /// </summary>
+    public Action? OpenUpdatePage { get; set; }
+
     /// <summary>请求重命名（需求6）：弹对话框取名字，非空且确实变了才落盘 + 写日志。</summary>
     private void RequestRename(string id)
     {

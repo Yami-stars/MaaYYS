@@ -31,6 +31,12 @@ public static class LogCategories
     /// 命中这个分类的写入不会追加新行，而是覆盖缓冲末尾同分类的那一条。
     /// </summary>
     public const string UpdateProgress = "progress.update";
+
+    /// <summary>
+    /// 「游戏资源已更新。」这一条（P6.30）：界面上显示成强调色的可点链接，
+    /// 点击跳到「设置 → 更新」，和顶栏的更新提示同一个去处。
+    /// </summary>
+    public const string UpdateDone = "update.done";
 }
 
 /// <summary>

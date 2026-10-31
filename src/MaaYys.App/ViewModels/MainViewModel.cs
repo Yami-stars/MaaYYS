@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.App.Themes;
 using MaaYys.Engine.Localization;
+using MaaYys.Engine.Logging;
+using MaaYys.Engine.Update;
 
 namespace MaaYys.App.ViewModels;
 
@@ -153,6 +156,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private string _toastTitle = string.Empty;
     private string _toastMessage = string.Empty;
     private bool _toastVisible;
+    private bool _toastNotice;
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
 
     public string ToastTitle
@@ -173,13 +177,28 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _toastVisible, value);
     }
 
-    /// <summary>弹一条应用内提示，4 秒后自动消失。</summary>
-    public void ShowToast(string title, string message)
+    /// <summary>
+    /// 这条提示是「游戏资源已更新。」那类通知（P6.30）：左侧显示信息图标、
+    /// 第二行是时刻而不是正文 —— 对齐 MAA 的系统通知样式。
+    /// </summary>
+    public bool ToastIsNotice
     {
+        get => _toastNotice;
+        private set => SetProperty(ref _toastNotice, value);
+    }
+
+    /// <summary>弹一条应用内提示，4 秒后自动消失。</summary>
+    public void ShowToast(string title, string message) => ShowToast(title, message, notice: false);
+
+    /// <summary>弹一条应用内提示；<paramref name="notice"/> 为真时用通知样式并停留 8 秒。</summary>
+    public void ShowToast(string title, string message, bool notice)
+    {
+        ToastIsNotice = notice;
         ToastTitle = title ?? string.Empty;
         ToastMessage = message ?? string.Empty;
         ToastVisible = true;
         _toastTimer.Stop();
+        _toastTimer.Interval = TimeSpan.FromSeconds(notice ? 8 : 4);
         _toastTimer.Start();
     }
 
@@ -271,6 +290,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         InstancePage = new InstancesViewModel(_workspace);
         Tools = new ToolsViewModel(_workspace);
         SettingsPage = new SettingsViewModel(_workspace);
+
+        // P6.30：运行日志里「游戏资源已更新。」那行是可点链接，点了跳「设置 → 更新」
+        Tasks.OpenUpdatePage = OpenUpdatePage;
 
         NavigationItems.Add(new NavigationItem { Name = "一键长草", NameKey = "Nav.Tasks", Icon = AppIcons.Play, PageFactory = () => Tasks });
         NavigationItems.Add(new NavigationItem { Name = "多实例", NameKey = "Nav.Instances", Icon = AppIcons.Layers, PageFactory = () => InstancePage });
@@ -408,6 +430,61 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         UpdateCardIsError = e.IsError;
         UpdateCardPercent = e.Percent;
         UpdateCardVisible = true;
+    }
+
+    /// <summary>
+    /// 「游戏资源已更新。」（P6.30）：更新重启后的第一条提示。
+    /// <para>
+    /// 两件事一起做 —— 右上角弹一条通知样式的提示（带完成时刻），运行日志追加一行
+    /// 强调色的可点链接（点它跳到「设置 → 更新」）。这与 MAA 更新完的表现一致：
+    /// 通知负责「告诉你」，日志负责「留档」。
+    /// </para>
+    /// </summary>
+    /// <param name="completion">完成记录（版本 + 时刻）。</param>
+    /// <param name="writeLog">是否同时写日志（演示只想要通知时可关掉）。</param>
+    public void NotifyUpdateFinished(UpdateCompletion completion, bool writeLog = true)
+    {
+        ArgumentNullException.ThrowIfNull(completion);
+
+        // 更新既然已经装完，右上角那张「正在更新」的卡片就该收了，别和新通知同时挂两块
+        UpdateCardVisible = false;
+
+        if (writeLog)
+        {
+            _workspace.Log.Write(new LogEntry
+            {
+                Level = LogLevel.Info,
+                Source = "Updater",
+                Category = LogCategories.UpdateDone,
+                Message = "游戏资源已更新。",
+                Details = string.IsNullOrWhiteSpace(completion.Version) ? null : completion.Version,
+                Time = completion.Time,
+            });
+        }
+
+        ShowToast("游戏资源已更新。", completion.TimeText, notice: true);
+    }
+
+    /// <summary>
+    /// 启动时消费「上次更新已完成」的标记（由 apply-update.ps1 在覆盖成功后写入）。
+    /// 有标记就弹通知 + 写日志；标记读到即删，只对紧接着的那一次启动有效。
+    /// </summary>
+    /// <returns>本次启动是否展示了「已更新」提示。</returns>
+    public bool TryShowPendingUpdateCompletion()
+    {
+        string? configDirectory = Path.GetDirectoryName(_workspace.Configurations.Path);
+        if (string.IsNullOrEmpty(configDirectory))
+        {
+            return false;
+        }
+
+        if (!UpdateResultStore.TryConsume(configDirectory, out UpdateCompletion? completion) || completion is null)
+        {
+            return false;
+        }
+
+        NotifyUpdateFinished(completion);
+        return true;
     }
 
     /// <summary>实例清单路径（设置页 / 调试输出用）。</summary>

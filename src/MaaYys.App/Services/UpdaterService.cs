@@ -187,9 +187,12 @@ public sealed class UpdaterService : IDisposable
         string ver = result.LatestRaw ?? result.Latest?.ToString() ?? "latest";
         string stage = Path.Combine(Path.GetTempPath(), "MaaYysUpdater", SanitizeDir(ver));
         string source = UpdateProgressText.SourceName(result.Asset!.BrowserDownloadUrl);
-        string title = $"正在下载更新 {ver}。";
 
-        RaiseProgress("downloading", title, $"正在使用「{source}」下载…", 0);
+        // P6.30：卡片标题对齐 MAA 的说法「游戏资源正在更新」。
+        // 版本号放明细行 —— 标题在 300 DIP 的卡片里只放得下一句短话。
+        const string title = "游戏资源正在更新";
+
+        RaiseProgress("downloading", title, $"正在使用「{source}」下载 {ver}…", 0);
 
         // 节流到 ~4 次/秒：HTTP 分块回调非常密集，直接刷会同时拖慢日志与界面
         var clock = Stopwatch.StartNew();
@@ -252,13 +255,13 @@ public sealed class UpdaterService : IDisposable
             return;
         }
 
-        RaiseProgress("ready", "更新包已下载完成。", "正在解压并准备安装…", 100);
+        RaiseProgress("ready", title, "更新包已下载完成，正在准备安装…", 100);
 
         string extracted = Path.Combine(stage, "extracted");
         UpdateDownloader.ExtractZip(zip, extracted);
 
         string scriptPath = Path.Combine(stage, "apply-update.ps1");
-        File.WriteAllText(scriptPath, BuildApplyScript());
+        File.WriteAllText(scriptPath, BuildApplyScript(ver));
 
         string exeName = Path.GetFileName(Environment.ProcessPath) ?? "MaaYys.exe";
         string appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
@@ -314,10 +317,18 @@ public sealed class UpdaterService : IDisposable
         return value;
     }
 
-    /// <summary>生成 apply-update.ps1：等本进程退出 → robocopy 覆盖（排除 config/logs）→ 拉起新程序。</summary>
-    private static string BuildApplyScript()
+    /// <summary>
+    /// 生成 apply-update.ps1：等本进程退出 → robocopy 覆盖（排除 config/logs）→
+    /// 写「已更新」标记 → 拉起新程序。
+    /// </summary>
+    /// <param name="version">
+    /// 装上的版本号；只用来写 <c>config/update-result.json</c>，新进程读到它就弹「游戏资源已更新。」。
+    /// </param>
+    private static string BuildApplyScript(string version)
     {
-        return @"param([string]$AppDir, [string]$Src, [int]$Pid, [string]$ExeName)
+        // 脚本里有大量 $ 变量：整段用 verbatim 模板 + 占位符替换，别改成 C# 插值字符串
+        // （那样每个 $ 都要写成 $$，改一次脚本就要重新数一遍大括号）。
+        const string template = @"param([string]$AppDir, [string]$Src, [int]$Pid, [string]$ExeName)
 # 等旧进程退出（最多 90 秒）
 $max = 90
 while ($max-- -gt 0) {
@@ -329,14 +340,26 @@ Start-Sleep -Seconds 2
 
 # 保护用户数据：永不覆盖 config 与 logs
 $exclude = @('config', 'logs')
+$copied = $false
 for ($i = 0; $i -lt 5; $i++) {
     robocopy ""$Src"" ""$AppDir"" /E /R:2 /W:2 /NFL /NDL /NP /XD $exclude | Out-Null
-    if ($LASTEXITCODE -lt 8) { break }
+    if ($LASTEXITCODE -lt 8) { $copied = $true; break }
     Start-Sleep -Seconds 2
+}
+
+# 只有真的覆盖成功才写标记：新进程据此弹「游戏资源已更新。」（读到即删除）
+if ($copied) {
+    $done = @{ version = '__VERSION__'; finished_at = (Get-Date).ToString('o') } | ConvertTo-Json -Compress
+    $marker = Join-Path $AppDir 'config\update-result.json'
+    [System.IO.File]::WriteAllText($marker, $done, (New-Object System.Text.UTF8Encoding($false)))
 }
 
 Start-Process -FilePath (Join-Path $AppDir $ExeName) -WorkingDirectory $AppDir
 ";
+
+        // 版本号进的是 PowerShell 单引号字符串：内部单引号要翻倍，否则带引号的 tag 会把脚本撕成两半
+        string quotedVersion = (version ?? string.Empty).Replace("'", "''");
+        return template.Replace("__VERSION__", quotedVersion);
     }
 
     public void Dispose()

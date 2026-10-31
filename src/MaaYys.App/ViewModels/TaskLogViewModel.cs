@@ -27,6 +27,12 @@ public sealed class TaskLogRow
 
     /// <summary>是否是可原地刷新的进度行（更新下载），界面上用强调色显示。</summary>
     public bool IsProgress { get; init; }
+
+    /// <summary>
+    /// 「游戏资源已更新。」这类完成提示（P6.30）：强调色 + 可点，点了跳「设置 → 更新」。
+    /// 它和进度行的区别是——进度行会被下一帧覆盖，这条要一直留在日志里。
+    /// </summary>
+    public bool IsNotice { get; init; }
 }
 
 /// <summary>
@@ -112,14 +118,11 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
                 && Rows.Count > 0
                 && Rows[^1].IsProgress)
             {
-                Rows[^1] = new TaskLogRow(entry) { IsProgress = true };
+                Rows[^1] = CreateRow(entry);
                 continue;
             }
 
-            Rows.Add(new TaskLogRow(entry)
-            {
-                IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
-            });
+            Rows.Add(CreateRow(entry));
         }
 
         TrimRows();
@@ -140,10 +143,7 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
         {
             if (IsTaskFlow(entry))
             {
-                Rows.Add(new TaskLogRow(entry)
-                {
-                    IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
-                });
+                Rows.Add(CreateRow(entry));
             }
         }
 
@@ -151,6 +151,12 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
         _seenSeq = buffer.LastSeq;
         BatchAppended?.Invoke(this, EventArgs.Empty);
     }
+
+    private static TaskLogRow CreateRow(LogEntry entry) => new(entry)
+    {
+        IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
+        IsNotice = string.Equals(entry.Category, LogCategories.UpdateDone, StringComparison.Ordinal),
+    };
 
     private void TrimRows()
     {

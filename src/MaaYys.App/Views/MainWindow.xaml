@@ -301,16 +301,40 @@
             </Border.Effect>
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel>
+
+                <!-- P6.30：「游戏资源已更新。」走通知样式 —— 左侧一枚青色信息图标，
+                     与 MAA 的系统通知一致；普通排队提示没有这枚图标。 -->
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="17"
+                        Margin="0,0,12,0" VerticalAlignment="Top" Background="#0FA9C4"
+                        Visibility="{Binding ToastIsNotice, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="i" FontFamily="Segoe UI" FontSize="19" FontWeight="Bold"
+                               FontStyle="Italic" Foreground="White" Margin="0,0,0,1"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding ToastTitle}" FontWeight="SemiBold" FontSize="13"
                                Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                    <TextBlock Text="{Binding ToastMessage}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                    <TextBlock Text="{Binding ToastMessage}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12" />
+                                <!-- 通知的第二行是时刻：比正文小一档，看着才像「附注」 -->
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ToastIsNotice}" Value="True">
+                                        <Setter Property="FontSize" Value="11.5" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
-                <Button Grid.Column="1" Width="24" Height="24" Margin="10,0,0,0"
+                <Button Grid.Column="2" Width="24" Height="24" Margin="10,0,0,0"
                         Background="Transparent" BorderThickness="0"
                         Foreground="{DynamicResource ForegroundSecondaryBrush}"
                         Command="{Binding HideToastCommand}" ToolTip="{l10n:Loc MainWindow.Button3.ToolTip}">

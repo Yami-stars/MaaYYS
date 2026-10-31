@@ -80,4 +80,29 @@ public partial class TasksView : UserControl
         AfterCompletionBox.IsDropDownOpen = !AfterCompletionBox.IsDropDownOpen;
         AfterCompletionBox.Focus();
     }
+
+    /// <summary>
+    /// 日志行点击（P6.30）：「游戏资源已更新。」这类完成提示是链接，点了跳「设置 → 更新」；
+    /// 其余行是纯文本，不响应。判定放在视图层，VM 只暴露「可点」与「点了去哪」。
+    /// </summary>
+    private void OnTaskLogRowClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: TaskLogRow { IsNotice: true } }
+            && DataContext is TasksViewModel vm)
+        {
+            vm.OpenUpdatePage?.Invoke();
+        }
+    }
+
+    /// <summary>日志标题右侧的 ▶：用户往上翻过日志之后，一键回到最新一条。</summary>
+    private void OnLogFollowClick(object sender, RoutedEventArgs e) => LogScroll.ScrollToEnd();
+
+    /// <summary>日志标题右侧的 ⟳：重新读一遍缓冲（页签切回来、或日志被外部清空后重新对齐）。</summary>
+    private void OnLogRefreshClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is TasksViewModel vm)
+        {
+            vm.TaskLog.Rebuild();
+        }
+    }
 }
