@@ -41,11 +41,17 @@
                             <ContentPresenter x:Name="Content" Margin="{TemplateBinding Padding}" />
                         </Grid>
                         <ControlTemplate.Triggers>
-                            <!-- 未勾选：底色收掉，任务名也退成次要色 —— 参考图里「不会跑」的
-                                 那几条是灰字，和勾着的任务读起来不是一个层级 -->
+                            <!-- 未勾选：底色收掉，整行一起退淡 ——
+                                 P6.38：以前只有「悬停 / 被选中」时才压 45%，静息态靠 ForegroundSecondaryBrush
+                                 (#5A5A5A) 直接上色，看起来还是偏重（参考图里那种未勾选的行应该更虚）。
+                                 现在改成静息就把 Content 压到 0.66（#5A5A5A 叠出来正好 #909090，
+                                 和参考图取样值一致），悬停/选中在 0.66 基础上再轻一点点到 0.55，
+                                 仍然保留「蒙版」那种一压就虚的观感，但不会虚到看不清。
+                                 齿轮另有一档（见 GearButton 的 0.75）：参考图里齿轮比文字还要再浅一档。 -->
                             <DataTrigger Binding="{Binding IsEnabled}" Value="False">
                                 <Setter TargetName="Bd" Property="Background" Value="Transparent" />
                                 <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+                                <Setter TargetName="Content" Property="Opacity" Value="0.66" />
                             </DataTrigger>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
@@ -67,9 +73,9 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Shade" Property="Opacity" Value="1" />
                             </Trigger>
-                            <!-- 蒙版（P6.36，对齐参考图里「每周剿灭」那一行）：未勾选的任务不参与这轮运行，
-                                 一旦鼠标压上去或者点了它，整行内容压到 45% —— 文字、方框、四枚图标一起退成
-                                 半透明，看上去像隔了一层纱。选它只是想看/改参数，不表示它会被跑。
+                            <!-- 蒙版（P6.36 起，P6.38 调整）：未勾选的任务不参与这轮运行，
+                                 静息已经是 0.66（见上面那条 DataTrigger），鼠标压上去或选中它时再轻一档到 0.55 ——
+                                 仍然是「一压就虚」的一层纱，只是不会再虚到看不清。选它只是想看/改参数，不表示它会被跑。
                                  底色那块仍然交给 Shade：RowShadeBrush 在浅色主题是极淡的灰、深色主题是极淡的白，
                                  两者叠出来正好是参考图里那种「有底但很虚」的一条。 -->
                             <MultiDataTrigger>
@@ -77,14 +83,14 @@
                                     <Condition Binding="{Binding IsEnabled}" Value="False" />
                                     <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Content" Property="Opacity" Value="0.45" />
+                                <Setter TargetName="Content" Property="Opacity" Value="0.55" />
                             </MultiDataTrigger>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding IsEnabled}" Value="False" />
                                     <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Content" Property="Opacity" Value="0.45" />
+                                <Setter TargetName="Content" Property="Opacity" Value="0.55" />
                             </MultiDataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -110,10 +116,17 @@
                                     Margin="0,0,8,0" VerticalAlignment="Center"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                                <Path x:Name="Tick" Data="M3,8.2 L6.4,11.6 L12.6,4.6"
-                                      Stroke="#FFFFFF" StrokeThickness="1.8"
+                                <!-- P6.38：对勾「偏下」的根因不是 Margin —— Path 有显式 Data 时，
+                                     元素尺寸只包住几何自己的包围盒；再配合 VerticalAlignment=Center，
+                                     WPF 会把这 9.6×7 的小盒子居中，而几何坐标仍从盒子左上角开始画，
+                                     等于整体又往右下挪了半个差值（(13-7)/2≈3 DIP）。
+                                     现在让 Path 铺满内框（去掉对齐、Stretch=None），坐标即内框坐标，
+                                     对勾的包围盒以 (6.5,6.5) 为中心手算好，想放哪就是哪。
+                                     比例参照参考图：勾宽≈方框的 60%、高≈45%，笔画 1.6。 -->
+                                <Path x:Name="Tick" Data="M2.2,6.4 L5.0,9.2 L10.9,2.8"
+                                      Stroke="#FFFFFF" StrokeThickness="1.6"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      StrokeLineJoin="Round" Stretch="None"
                                       Visibility="Collapsed" />
                             </Border>
                             <ContentPresenter VerticalAlignment="Center"
@@ -193,8 +206,9 @@
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                             <!-- 参考图 #4 / #7：点开这一行的设置就换成实心蓝齿轮。
-                                 未勾选的行照样是实心蓝，只是整行内容被蒙版压到 45%，
-                                 看上去就成了参考图 #7 那种「半透明的蓝」—— 不需要另一套颜色。 -->
+                                 未勾选的行照样是实心蓝，只是整行内容本来就在 0.66/0.55 那一档，
+                                 齿轮又额外乘了 0.75，看上去就成了参考图 #7 那种「半透明的蓝」——
+                                 不需要另一套颜色。 -->
                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter TargetName="Outline" Property="Visibility" Value="Collapsed" />
@@ -204,6 +218,16 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <!-- P6.38：未勾选的行，齿轮要比文字再浅一档 —— 参考图 #3 里文字是 #909090、
+                     齿轮是 #BCBCBC 左右；整行已经压了 0.66，这里再乘 0.62 正好落到那一档
+                     （0.66×0.62≈0.41，#5A5A5A 叠白后 ≈ #BBBBBB，实测 #BCBCBC）。
+                     写在 Style 上而不是模板里：模板触发器只管颜色和形状，尺寸/透明度这类
+                     「外观强度」统一在样式层，和 RowActionButton 的写法保持一致。 -->
+                <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                    <Setter Property="Opacity" Value="0.62" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- 行内悬停动作图标（复制 / 重命名 / 删除） -->
