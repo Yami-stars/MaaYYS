@@ -463,7 +463,9 @@
              页签那一行会塌成 0。 -->
 
         <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
-        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="14,14,10,12"
+        <!-- P6.24：左内边距 14→28。中列内容原来紧贴左任务卡，视觉重心压在左半边；
+             多给一条呼吸缝之后设置区整体往页面中间靠，右内边距同步收到 16 保持大致对称。 -->
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="28,14,16,12"
                       VerticalScrollBarVisibility="Auto">
             <Grid x:Name="RightBody">
                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
@@ -555,7 +557,7 @@
 
         <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
         <Border Grid.Column="1" Grid.Row="2">
-            <Grid Margin="14,16,6,10">
+            <Grid Margin="28,16,12,10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
