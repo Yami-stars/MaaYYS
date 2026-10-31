@@ -8,8 +8,8 @@
         xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
         xmlns:services="clr-namespace:MaaYys.App.Services"
         Title="{Binding Title}"
-        Height="780" Width="1320"
-        MinWidth="1040" MinHeight="640"
+        Height="750" Width="1160"
+        MinWidth="940" MinHeight="620"
         WindowStyle="None"
         Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">
@@ -26,7 +26,7 @@
             否则点在「命中标题栏」区域上会被系统吞掉，按钮永远点不动。
     -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6"
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6"
                       GlassFrameThickness="0" CornerRadius="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
@@ -60,8 +60,8 @@
 
         <!-- 自绘标题栏的窗口按钮（P6.8）：46×33 的透明热区，悬停浅底，图标跟随前景色 -->
         <Style x:Key="CaptionButton" TargetType="Button">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="33" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="31" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Background" Value="Transparent" />
@@ -117,7 +117,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Height="50" Padding="24,0" Background="Transparent">
+                        <Border x:Name="Bd" Height="44" Padding="20,0" Background="Transparent">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -135,8 +135,8 @@
 
         <!-- 页签里的矢量图标：16×16 坐标空间，描边跟着页签的前景色走（选中时变亮） -->
         <Style x:Key="TabIconStyle" TargetType="Path">
-            <Setter Property="Width" Value="15" />
-            <Setter Property="Height" Value="15" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="StrokeThickness" Value="1.3" />
             <Setter Property="StrokeLineJoin" Value="Round" />
@@ -165,7 +165,7 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="34" />
+            <RowDefinition Height="32" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -210,7 +210,7 @@
 
                 <!-- 窗口名：系统标题栏去掉后由这里承担（任务栏里仍是同一个 Title） -->
                 <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center"
-                           Margin="14,0,12,0" FontSize="12.5"
+                           Margin="12,0,10,0" FontSize="12"
                            TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource ForegroundSecondaryBrush}" />
 
@@ -271,7 +271,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center"
                                       Style="{StaticResource TabIconStyle}" />
-                                <TextBlock Text="{Binding DisplayName}" FontSize="14.5" />
+                                <TextBlock Text="{Binding DisplayName}" FontSize="13.5" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -286,7 +286,7 @@
         </Border>
 
         <!-- ============ 内容 ============ -->
-        <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" Margin="14" />
+        <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" Margin="10" />
 
         <!-- ============ 应用内 Toast 横幅（P6.3：队列关键节点轻提示，4 秒自隐） ============ -->
         <Border Grid.Row="2" VerticalAlignment="Top" HorizontalAlignment="Center"
@@ -321,7 +321,7 @@
         </Border>
 
         <!-- ============ 状态栏 ============ -->
-        <Border Grid.Row="3" Padding="14,6" Background="{DynamicResource PanelBackgroundBrush}"
+        <Border Grid.Row="3" Padding="12,5" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -329,9 +329,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding StatusText}"
-                           Foreground="{DynamicResource ForegroundSecondaryBrush}" FontSize="11.5"
+                           Foreground="{DynamicResource ForegroundSecondaryBrush}" FontSize="11"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding Tasks.RunOverview}" FontSize="11.5"
+                <TextBlock Grid.Column="1" Text="{Binding Tasks.RunOverview}" FontSize="11"
                            Margin="16,0,0,0" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource ForegroundSecondaryBrush}"
                            ToolTip="{Binding Tasks.RunOverview}" />

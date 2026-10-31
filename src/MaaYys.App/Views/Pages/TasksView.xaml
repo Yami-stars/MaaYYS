@@ -357,7 +357,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="286" />
+            <ColumnDefinition Width="262" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
@@ -368,17 +368,17 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="252" />
+            <RowDefinition Height="224" />
         </Grid.RowDefinitions>
 
         <!-- ================= 左：任务卡（跨两行） + 完成后 + Link Start ================= -->
         <!-- 任务卡：列表吃满剩余高度，底部工具行贴卡片底边 -->
         <Border Grid.Column="0" Grid.Row="0" Grid.RowSpan="2"
-                Style="{StaticResource ContentSurface}" Padding="0,6,0,0" Margin="0,0,14,0">
+                Style="{StaticResource ContentSurface}" Padding="0,5,0,0" Margin="0,0,12,0">
             <controls:TaskQueueView />
         </Border>
 
-        <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,12,14,0" VerticalAlignment="Top">
+        <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,10,12,0" VerticalAlignment="Top">
             <!-- 完成后（P6.19，对齐参考图）：标题居中一行 → 一条细线 → 取值居中一行，齿轮在右。
                  原来把标签和下拉框并排放在一行，左栏一窄中文还凑合，英文 When finished 就得
                  让出 20 DIP；改成竖排之后中英文都只占自己那一行的宽。 -->
@@ -389,7 +389,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12.5"
+                    <TextBlock Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12"
                                HorizontalAlignment="Center" TextWrapping="Wrap" />
                     <Border Height="1" Margin="0,7,0,4" Background="{DynamicResource BorderBrush}" />
                     <ComboBox x:Name="AfterCompletionBox" Style="{StaticResource AfterCompletionCombo}"
@@ -411,13 +411,13 @@
             </Grid>
 
             <!-- Link Start! / 运行中：暂停 + 停止 -->
-            <Grid Margin="0,16,0,0" Height="46">
+            <Grid Margin="0,12,0,0" Height="42">
                 <!-- P6.19：主按钮改成中性色 —— 明色「白底黑字」、暗色「黑底白字」，靠一圈发丝描边
                      和整页区分。原来那块实心强调蓝在浅色界面里是唯一的大色块，
                      压得左栏别的东西都没了层次；参考图里也是一枚描边按钮。 -->
                 <Button services:GuideAnchor.Id="RunQueue"
-                        Content="Link Start!" FontSize="15.5" FontWeight="Normal"
-                        Height="46" Width="160" HorizontalAlignment="Center"
+                        Content="Link Start!" FontSize="14" FontWeight="Normal"
+                        Height="42" Width="146" HorizontalAlignment="Center"
                         Command="{Binding RunQueueCommand}"
                         ToolTip="{l10n:Loc TasksView.Button1.ToolTip}">
                     <Button.Style>
@@ -465,7 +465,7 @@
         <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
         <!-- P6.24：左内边距 14→28。中列内容原来紧贴左任务卡，视觉重心压在左半边；
              多给一条呼吸缝之后设置区整体往页面中间靠，右内边距同步收到 16 保持大致对称。 -->
-        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,14,0" Padding="28,14,16,12"
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,12,0" Padding="24,12,14,10"
                       VerticalScrollBarVisibility="Auto">
             <Grid x:Name="RightBody">
                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
@@ -527,7 +527,7 @@
              与下面游戏信息区的间隔放到游戏信息区自己的上内边距里。 -->
         <!-- 底部页签条（P6.14）：整条居中、宽度取中列的 76%（两枚等分），对齐参考图。
              12* / 76* / 12* 的三列把「左右留白 : 按钮条」写成比例，窗口拉宽拉窄时占比不变。 -->
-        <Grid Grid.Column="1" Grid.Row="1" Margin="0,12,14,0">
+        <Grid Grid.Column="1" Grid.Row="1" Margin="0,10,12,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="12*" />
                 <ColumnDefinition Width="76*" />
@@ -557,12 +557,12 @@
 
         <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
         <Border Grid.Column="1" Grid.Row="2">
-            <Grid Margin="28,16,12,10">
+            <Grid Margin="24,14,10,8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="12.5" FontWeight="SemiBold"
                            Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
                 <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
@@ -574,12 +574,12 @@
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
         <Border Grid.Column="2" Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource ContentSurface}">
-            <Grid Margin="12,10">
+            <Grid Margin="10,9">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.LogTitle.Text}" FontSize="12.5" FontWeight="SemiBold"
                            Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10"
                               services:AutoScrollToEnd.Source="{Binding TaskLog}">

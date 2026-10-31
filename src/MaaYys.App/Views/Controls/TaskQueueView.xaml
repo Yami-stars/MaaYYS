@@ -27,7 +27,7 @@
         <Style x:Key="TaskRowContainerStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Padding" Value="7,0" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -87,7 +87,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
+                            <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
                                     Margin="0,0,8,0" VerticalAlignment="Center"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
@@ -139,8 +139,8 @@
 
         <!-- 行内齿轮：默认几乎隐形，悬停才明显（MAA 同款观感）；尺寸与悬停动作图标一致 -->
         <Style x:Key="GearButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Width" Value="22" />
-            <Setter Property="Height" Value="22" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Focusable" Value="False" />
@@ -157,8 +157,8 @@
 
         <!-- 行内悬停动作图标（复制 / 重命名 / 删除） -->
         <Style x:Key="RowActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Width" Value="22" />
-            <Setter Property="Height" Value="22" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -223,7 +223,7 @@
                      P6.21：方框颜色跟着运行结果走（灰/绿/红），见 QueueCheckBox。 -->
                 <CheckBox Grid.Column="1" Style="{StaticResource QueueCheckBox}"
                           IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                          VerticalAlignment="Center" Margin="4,0,9,0" />
+                          VerticalAlignment="Center" Margin="4,0,8,0" />
 
                 <Grid Grid.Column="2" VerticalAlignment="Center" Background="Transparent">
                     <!-- 双击也能改名：和小铅笔按钮走同一条命令（都会弹对话框，见需求6） -->
