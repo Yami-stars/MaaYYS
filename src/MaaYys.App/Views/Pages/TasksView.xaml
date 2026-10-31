@@ -157,7 +157,7 @@
             <!-- P6.13：去掉行间发丝线（对齐参考图）—— 设置区一长串横线会读成表格，
                  现在只用上下留白分组，和 MAA 的设置面板一致。
                  P6.17：说明小字全部收进「?」徽标（见 HelpBadge），行高不再随说明长度浮动。 -->
-            <Border Margin="{Binding IndentMargin}" Padding="0,7">
+            <Border Margin="{Binding IndentMargin}" Padding="0,6">
                 <StackPanel>
                     <!-- switch（P6.15，对齐参考图）：勾选框和标签同一行。
                          问号单独占一列，紧跟勾选框文字之后。 -->
@@ -186,7 +186,7 @@
                     <!-- select 下拉 -->
                     <Grid Margin="0,6,0,0" HorizontalAlignment="Left"
                           Visibility="{Binding IsSelect, Converter={StaticResource BoolToVisibility}}">
-                        <ComboBox Height="28" Width="240"
+                        <ComboBox Height="26" Width="190"
                                   ItemsSource="{Binding Choices}"
                                   SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
@@ -250,7 +250,7 @@
                                         <TextBlock Grid.Column="1" Style="{StaticResource HelpBadge}"
                                                    HorizontalAlignment="Left" />
                                     </Grid>
-                                    <TextBox Grid.Column="1" Height="26" MaxWidth="320" HorizontalAlignment="Left"
+                                    <TextBox Grid.Column="1" Height="24" MaxWidth="200" HorizontalAlignment="Left"
                                              VerticalContentAlignment="Center"
                                              Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
@@ -361,9 +361,9 @@
              日志栏固定 296 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
              左列 262 是「寮三十捐材料」这类 6 字任务名不省略的下限，别再往下压。 -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="262" />
+            <ColumnDefinition Width="240" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="296" MinWidth="280" />
+            <ColumnDefinition Width="224" MinWidth="214" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
@@ -372,17 +372,17 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="224" />
+            <RowDefinition Height="168" />
         </Grid.RowDefinitions>
 
         <!-- ================= 左：任务卡（跨两行） + 完成后 + Link Start ================= -->
         <!-- 任务卡：列表吃满剩余高度，底部工具行贴卡片底边 -->
         <Border Grid.Column="0" Grid.Row="0" Grid.RowSpan="2"
-                Style="{StaticResource ContentSurface}" Padding="0,5,0,0" Margin="0,0,12,0">
+                Style="{StaticResource ContentSurface}" Padding="0,4,0,0" Margin="0,0,10,0">
             <controls:TaskQueueView />
         </Border>
 
-        <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,10,12,0" VerticalAlignment="Top">
+        <StackPanel Grid.Column="0" Grid.Row="2" Margin="0,8,10,0" VerticalAlignment="Top">
             <!-- 完成后（P6.19，对齐参考图）：标题居中一行 → 一条细线 → 取值居中一行，齿轮在右。
                  原来把标签和下拉框并排放在一行，左栏一窄中文还凑合，英文 When finished 就得
                  让出 20 DIP；改成竖排之后中英文都只占自己那一行的宽。 -->
@@ -393,9 +393,9 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="12"
+                    <TextBlock Text="{l10n:Loc TasksView.TextBlock8.Text}" FontSize="11.5"
                                HorizontalAlignment="Center" TextWrapping="Wrap" />
-                    <Border Height="1" Margin="0,7,0,4" Background="{DynamicResource BorderBrush}" />
+                    <Border Height="1" Margin="0,6,0,4" Background="{DynamicResource BorderBrush}" />
                     <ComboBox x:Name="AfterCompletionBox" Style="{StaticResource AfterCompletionCombo}"
                               ItemsSource="{Binding AfterCompletionOptions}"
                               SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}"
@@ -415,13 +415,13 @@
             </Grid>
 
             <!-- Link Start! / 运行中：暂停 + 停止 -->
-            <Grid Margin="0,12,0,0" Height="42">
+            <Grid Margin="0,10,0,0" Height="38">
                 <!-- P6.19：主按钮改成中性色 —— 明色「白底黑字」、暗色「黑底白字」，靠一圈发丝描边
                      和整页区分。原来那块实心强调蓝在浅色界面里是唯一的大色块，
                      压得左栏别的东西都没了层次；参考图里也是一枚描边按钮。 -->
                 <Button services:GuideAnchor.Id="RunQueue"
-                        Content="Link Start!" FontSize="14" FontWeight="Normal"
-                        Height="42" Width="146" HorizontalAlignment="Center"
+                        Content="Link Start!" FontSize="13" FontWeight="Normal"
+                        Height="38" Width="132" HorizontalAlignment="Center"
                         Command="{Binding RunQueueCommand}"
                         ToolTip="{l10n:Loc TasksView.Button1.ToolTip}">
                     <Button.Style>
@@ -469,11 +469,11 @@
         <!-- 常规设置：当前选中任务的参数（页签已移到底部，见下方页签条） -->
         <!-- P6.24：左内边距 14→28。中列内容原来紧贴左任务卡，视觉重心压在左半边；
              多给一条呼吸缝之后设置区整体往页面中间靠，右内边距同步收到 16 保持大致对称。 -->
-        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,12,0" Padding="12,12,12,10"
+        <ScrollViewer Grid.Column="1" Grid.Row="0" Margin="0,0,10,0" Padding="10,10,10,8"
                       VerticalScrollBarVisibility="Auto">
             <!-- P6.26：内容限宽 560 并居中。中栏拿掉了日志的一半宽度后变宽，
                  若继续拉满，单个开关会横着占掉 600 DIP，右侧全是空白。 -->
-            <Grid x:Name="RightBody" MaxWidth="560">
+            <Grid x:Name="RightBody" MaxWidth="520">
                 <StackPanel Visibility="{Binding IsRegularTab, Converter={StaticResource BoolToVisibility}}">
                     <!-- 运行中提示：参数改动不打断当前运行，下次生效（P6.5） -->
                     <Border Margin="0,0,0,8" Padding="8,6" CornerRadius="6"
@@ -533,7 +533,7 @@
              与下面游戏信息区的间隔放到游戏信息区自己的上内边距里。 -->
         <!-- 底部页签条（P6.14）：整条居中、宽度取中列的 76%（两枚等分），对齐参考图。
              12* / 76* / 12* 的三列把「左右留白 : 按钮条」写成比例，窗口拉宽拉窄时占比不变。 -->
-        <Grid Grid.Column="1" Grid.Row="1" Margin="0,10,12,0">
+        <Grid Grid.Column="1" Grid.Row="1" Margin="0,8,10,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="12*" />
                 <ColumnDefinition Width="76*" />
@@ -563,13 +563,13 @@
 
         <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
         <Border Grid.Column="1" Grid.Row="2">
-            <Grid Margin="12,14,12,8" MaxWidth="560">
+            <Grid Margin="10,10,10,8" MaxWidth="520">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="12.5" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,6" />
+                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,5" />
                 <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
                     <ItemsControl ItemsSource="{Binding GameInfoCards}"
@@ -580,7 +580,7 @@
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
         <Border Grid.Column="2" Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource ContentSurface}">
-            <Grid Margin="10,9">
+            <Grid Margin="8,7">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
