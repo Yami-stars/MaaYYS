@@ -181,6 +181,22 @@ public partial class TaskQueueView : UserControl
 
     // ---- 拖拽排序 ----
 
+    /// <summary>
+    /// 点任务名＝切换「这一条参不参与运行」（P6.37）。只改勾选，不动设置面板 ——
+    /// 打开设置是点行内空白或齿轮那条路。这里在 Preview 阶段把事件吃掉，
+    /// ListBoxItem 就不会把它当成一次选中（否则点一下名字，右边面板也跟着跳）。
+    /// </summary>
+    private void Name_PreviewDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: QueueItemViewModel vm })
+        {
+            return;
+        }
+
+        e.Handled = true;
+        vm.IsEnabled = !vm.IsEnabled;
+    }
+
     private void QueueList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _draggedId = null;

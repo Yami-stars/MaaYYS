@@ -1057,6 +1057,11 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         RefreshPositions();
         SaveGroup(group);
 
+        // P6.37：复制出来的那一条直接成为「当前任务」—— 参考图里它的名字是实体、齿轮是实心蓝，
+        // 也就是设置面板已经切过去了。复制这个动作十有八九是为了马上改参数，省一次点击。
+        HighlightedItem = newVm;
+        SelectedQueueItem = newVm;
+
         _workspace?.Log.Info("Queue", string.Format(Strings.T("Queue.Log.Duplicated"), newVm.DisplayName), "queue");
 
         RaiseCommandStates();

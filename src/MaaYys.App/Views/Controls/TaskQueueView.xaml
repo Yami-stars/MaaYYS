@@ -177,27 +177,29 @@
                     <ControlTemplate TargetType="Button">
                         <Grid Background="Transparent">
                             <Path x:Name="Outline" Width="15" Height="15" Stretch="Uniform"
-                                  Data="{x:Static themes:AppIcons.MdiGear}"
-                                  Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                                  Data="{x:Static themes:AppIcons.RowGear}"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"
+                                  StrokeThickness="1" />
                             <Path x:Name="Filled" Width="15" Height="15" Stretch="Uniform" Visibility="Collapsed"
-                                  Data="{x:Static themes:AppIcons.MdiCog}"
+                                  Data="{x:Static themes:AppIcons.RowGearFilled}"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <!-- 参考图 #2：鼠标只要停在这一行上，齿轮的线条就变蓝（不必正对着齿轮）。 -->
+                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
-                            <!-- 只对「勾着的」行点亮：未勾选＝不参与这轮运行，
-                                 这时该显示的是蒙版（见 TaskRowContainerStyle），不是蓝齿轮。 -->
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
-                                    <Condition Binding="{Binding IsEnabled}" Value="True" />
-                                </MultiDataTrigger.Conditions>
+                            <!-- 参考图 #4 / #7：点开这一行的设置就换成实心蓝齿轮。
+                                 未勾选的行照样是实心蓝，只是整行内容被蒙版压到 45%，
+                                 看上去就成了参考图 #7 那种「半透明的蓝」—— 不需要另一套颜色。 -->
+                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter TargetName="Outline" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="Filled" Property="Visibility" Value="Visible" />
-                            </MultiDataTrigger>
+                            </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -278,13 +280,17 @@
                          原来是「文字铺满 + 按钮浮在上面」，名字一长就压到复制/编辑/删除图标上；
                          留出这段空隙，超长名字会在按钮左边收成省略号，和 MAA 一样。
                          双击也能改名：和小铅笔按钮走同一条命令。 -->
-                    <TextBlock Text="{Binding DisplayName}" FontSize="12"
-                               Margin="0,0,58,0"
-                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                        <TextBlock.InputBindings>
-                            <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding BeginEditCommand}" />
-                        </TextBlock.InputBindings>
-                    </TextBlock>
+                    <!-- P6.37：点名字 = 切换「这一条参不参与运行」，只动勾选、不切设置面板；
+                         想打开设置就点行内空白或右边的齿轮。
+                         Border 只占文字那么宽（HorizontalAlignment=Left），右边的空白照旧
+                         落到行容器上 —— 那里才是「打开设置」的区域。
+                         双击改名一并去掉：名字现在单击就是开关，双击会先勾一下再弹改名框。 -->
+                    <Border HorizontalAlignment="Left" Margin="0,0,58,0"
+                            Background="Transparent" Cursor="Hand"
+                            PreviewMouseLeftButtonDown="Name_PreviewDown">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="12"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </Border>
 
                 </Grid>
 
@@ -314,18 +320,21 @@
 
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.CopyButton.ToolTip}"
                             Command="{Binding DuplicateCommand}">
-                        <Path Data="{x:Static themes:AppIcons.MdiCopy}" Width="14" Height="14" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <Path Data="{x:Static themes:AppIcons.RowCopy}" Width="15" Height="15" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1" />
                     </Button>
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.RenameButton.ToolTip}"
                             Command="{Binding BeginEditCommand}">
-                        <Path Data="{x:Static themes:AppIcons.MdiEdit}" Width="14" Height="14" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <Path Data="{x:Static themes:AppIcons.RowEdit}" Width="15" Height="15" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1" />
                     </Button>
                     <Button Style="{StaticResource RowActionButton}" ToolTip="{l10n:Loc TaskQueueView.DeleteButton.ToolTip}"
                             Command="{Binding RemoveCommand}">
-                        <Path Data="{x:Static themes:AppIcons.MdiTrash}" Width="14" Height="14" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <Path Data="{x:Static themes:AppIcons.RowTrash}" Width="15" Height="15" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1" />
                     </Button>
                 </StackPanel>
 
