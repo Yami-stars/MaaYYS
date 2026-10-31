@@ -29,6 +29,16 @@ public sealed class TaskLogRow
     public bool IsProgress { get; init; }
 
     /// <summary>
+    /// 是否「任务开始」分隔行（P6.40）。
+    /// <para>
+    /// 界面里每条日志是一个小卡片，但「开始执行：自动公招」这类标题如果也套卡片，
+    /// 一屏十几个框会糊成一片。对齐 MAA 的做法：标题单独一种形态 —— 两侧各一条横线、
+    /// 文字居中，把卡片流分隔成一段一段，读起来才有层次。
+    /// </para>
+    /// </summary>
+    public bool IsDivider => Message.StartsWith("开始执行", StringComparison.Ordinal);
+
+    /// <summary>
     /// 「游戏资源已更新。」这类完成提示（P6.30）：强调色 + 可点，点了跳「设置 → 更新」。
     /// 它和进度行的区别是——进度行会被下一帧覆盖，这条要一直留在日志里。
     /// </summary>

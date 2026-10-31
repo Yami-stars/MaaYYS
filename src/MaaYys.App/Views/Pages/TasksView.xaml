@@ -326,44 +326,91 @@
         </DataTemplate>
 
         <!-- 运行日志行（需求2）：左侧时间 + 右侧消息；警告/错误着色 -->
+        <!-- P6.40：日志从「一大片纯文字」改成一条一个小卡片（对齐 MAA 的日志气泡）：
+             每条套一个圆角细边框，时间在卡片内左上、消息在右侧换行；
+             「开始执行：xxx」不套卡片，改成两侧带横线的居中标题，把卡片流分成一段段 —— 
+             一屏十几个框会糊成一片，有标题才有层次。 -->
         <DataTemplate x:Key="TaskLogRowTemplate">
-            <Grid Margin="0,0,0,5">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="11"
-                           FontFamily="Consolas, Microsoft YaHei UI"
-                           Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                           Margin="0,0,10,0" VerticalAlignment="Top" />
-                <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"
-                           VerticalAlignment="Top" MouseLeftButtonUp="OnTaskLogRowClick">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Grid Margin="0,0,0,4">
+                <!-- ① 分隔标题（IsDivider=true 时才显示） -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <!-- 更新下载进度：强调色 + 小一号字。这句正文本身就长（源 / 已下载 / 总量 /
-                                     百分比 / 速度），在 176 DIP 的日志栏里必然折行，字小一点才不至于糊成一团。 -->
-                                <DataTrigger Binding="{Binding IsProgress}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="FontSize" Value="11" />
-                                </DataTrigger>
-                                <!-- P6.30：「游戏资源已更新。」是可点链接（对齐 MAA 的紫色提示）：
-                                     强调色 + 手型光标，点它跳「设置 → 更新」。 -->
-                                <DataTrigger Binding="{Binding IsNotice}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="Cursor" Value="Hand" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsError}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
+                                <DataTrigger Binding="{Binding IsDivider}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Height="1" VerticalAlignment="Center"
+                            Background="{DynamicResource BorderBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="10.5" Margin="5,2"
+                               Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="104" />
+                    <Border Grid.Column="2" Height="1" VerticalAlignment="Center"
+                            Background="{DynamicResource BorderBrush}" />
+                </Grid>
+
+                <!-- ② 卡片（IsDivider=false 时显示） -->
+                <Border CornerRadius="5" Padding="6,4" BorderThickness="1"
+                        Background="{DynamicResource LogCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource LogCardBorderBrush}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDivider}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="10"
+                                   FontFamily="Consolas, Microsoft YaHei UI"
+                                   Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                                   Margin="0,1.5,6,0" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="11.5" TextWrapping="Wrap"
+                                   VerticalAlignment="Top" MouseLeftButtonUp="OnTaskLogRowClick">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+                                    <Style.Triggers>
+                                        <!-- 更新下载进度：强调色 + 小一号字。这句正文本身就长（源 / 已下载 / 总量 /
+                                             百分比 / 速度），在 176 DIP 的日志栏里必然折行，字小一点才不至于糊成一团。 -->
+                                        <DataTrigger Binding="{Binding IsProgress}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                            <Setter Property="FontSize" Value="10.5" />
+                                        </DataTrigger>
+                                        <!-- P6.30：「游戏资源已更新。」是可点链接（对齐 MAA 的紫色提示）：
+                                             强调色 + 手型光标，点它跳「设置 → 更新」。 -->
+                                        <DataTrigger Binding="{Binding IsNotice}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                            <Setter Property="Cursor" Value="Hand" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsError}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
@@ -594,7 +641,10 @@
         </Border>
 
         <!-- ================= 右：运行日志列表（需求2，只显示任务流程） ================= -->
-        <Border Grid.Column="2" Grid.Row="0" Grid.RowSpan="3" Style="{StaticResource ContentSurface}">
+        <!-- P6.40：补 10 DIP 右边距。P6.34 只给左栏加了左边距（Grid 整体右缩 10），右栏当时
+             没跟着改，结果左边离窗口 10、右边贴边线 —— 两边留白不对称。 -->
+        <Border Grid.Column="2" Grid.Row="0" Grid.RowSpan="3" Margin="0,0,10,0"
+                Style="{StaticResource ContentSurface}">
             <Grid Margin="8,7">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

@@ -22,6 +22,12 @@
     <!-- 窗口最外圈那条线（P6.32 / P6.33 加深）：深色面板的亮度本来就低，边线得
          比 #25252B 亮出足够差距才看得见；#6A6A78 在暗色桌面上也能分辨。 -->
     <SolidColorBrush x:Key="WindowBorderBrush" Color="#6A6A78" />
+    <!-- P6.40：内侧高光（试做）——Windows 原生窗口是「外 1px 深线 + 内 1px 亮线」，
+         只画一条会显得平；这条给出第二阶，模拟 DWM 的立体感。 -->
+    <SolidColorBrush x:Key="WindowInnerBorderBrush" Color="#4A4A56" />
+    <!-- P6.40：日志小卡片（对齐 MAA 的日志气泡）——比所在面板略亮一档，靠边框把每条日志框出来。 -->
+    <SolidColorBrush x:Key="LogCardBackgroundBrush" Color="#2C2C34" />
+    <SolidColorBrush x:Key="LogCardBorderBrush" Color="#3B3B45" />
     <SolidColorBrush x:Key="ForegroundPrimaryBrush" Color="#ECECEC" />
     <SolidColorBrush x:Key="ForegroundSecondaryBrush" Color="#9C9CAC" />
     <SolidColorBrush x:Key="AccentBrush" Color="#4CA6FF" />

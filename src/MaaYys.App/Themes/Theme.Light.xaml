@@ -23,6 +23,12 @@
          原先 #BEBEC6 在白色面板旁边几乎看不出来，用户反馈「太浅」。
          #8C8C94 是系统非活动窗口边框的深度，白底上能清楚看出窗口的边界。 -->
     <SolidColorBrush x:Key="WindowBorderBrush" Color="#8C8C94" />
+    <!-- P6.40：内侧高光（试做）——Windows 原生窗口是「外 1px 深线 + 内 1px 亮线」，
+         只画一条会显得平；这条给出第二阶，模拟 DWM 的立体感。 -->
+    <SolidColorBrush x:Key="WindowInnerBorderBrush" Color="#E2E2E8" />
+    <!-- P6.40：日志小卡片（对齐 MAA 的日志气泡）——比所在面板略亮一档，靠边框把每条日志框出来。 -->
+    <SolidColorBrush x:Key="LogCardBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="LogCardBorderBrush" Color="#E6E6EA" />
     <SolidColorBrush x:Key="ForegroundPrimaryBrush" Color="#1A1A1A" />
     <SolidColorBrush x:Key="ForegroundSecondaryBrush" Color="#5A5A5A" />
     <SolidColorBrush x:Key="AccentBrush" Color="#0078D4" />

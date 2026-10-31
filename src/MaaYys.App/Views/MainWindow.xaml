@@ -179,6 +179,20 @@
                 </Style.Triggers>
             </Style>
         </Border.Style>
+
+        <!-- P6.40（试做）：内侧再 1px 浅线，模拟原生窗口「外深内亮」的两阶边。 -->
+        <Border BorderBrush="{DynamicResource WindowInnerBorderBrush}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     Value="Maximized">
+                            <Setter Property="BorderThickness" Value="0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="30" />
@@ -416,5 +430,6 @@
                 <controls:GuideOverlay x:Name="GuideMask" />
             </Grid>
         </Grid>
+        </Border>
     </Border>
 </Window>
