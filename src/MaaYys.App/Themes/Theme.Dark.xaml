@@ -30,6 +30,8 @@
     <SolidColorBrush x:Key="LogCardBorderBrush" Color="#3B3B45" />
     <SolidColorBrush x:Key="ForegroundPrimaryBrush" Color="#ECECEC" />
     <SolidColorBrush x:Key="ForegroundSecondaryBrush" Color="#9C9CAC" />
+    <!-- P6.41：禁用页签（「高级设置」）的浅灰文字。 -->
+    <SolidColorBrush x:Key="ForegroundDisabledBrush" Color="#5E5E6A" />
     <SolidColorBrush x:Key="AccentBrush" Color="#4CA6FF" />
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#101014" />
 

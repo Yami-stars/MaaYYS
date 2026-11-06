@@ -158,6 +158,17 @@ public sealed class ConnectionSettings
     [JsonPropertyName("preview_fps")]
     public int PreviewFps { get; set; } = 5;
 
+    /// <summary>
+    /// 客户端类型（interface.json resource[].name）与连接配置（controller[].name）。
+    /// P6.41：「打开游戏」常规设置面板里的两个全局选项，与截图/输入方式一样走设置落盘；
+    /// 换资源包 / 换控制器是「下次连接生效」，这里只负责记住选择。
+    /// </summary>
+    [JsonPropertyName("client_type")]
+    public string ClientType { get; set; } = string.Empty;
+
+    [JsonPropertyName("connection_preset")]
+    public string ConnectionPreset { get; set; } = string.Empty;
+
     public void Sanitize()
     {
         ScreencapMethod = Pick(ScreencapMethod, InstanceDefinition.Win32ScreencapMethods, "FramePool");
@@ -165,6 +176,8 @@ public sealed class ConnectionSettings
         KeyboardMethod = Pick(KeyboardMethod, InstanceDefinition.Win32InputMethods, "SendMessage");
         Win32TitleRegex = string.IsNullOrWhiteSpace(Win32TitleRegex) ? "阴阳师" : Win32TitleRegex.Trim();
         PreviewFps = Math.Clamp(PreviewFps, 0, 30);
+        ClientType = (ClientType ?? string.Empty).Trim();
+        ConnectionPreset = (ConnectionPreset ?? string.Empty).Trim();
     }
 
     public void CopyFrom(ConnectionSettings? other)
@@ -179,6 +192,8 @@ public sealed class ConnectionSettings
         KeyboardMethod = other.KeyboardMethod;
         Win32TitleRegex = other.Win32TitleRegex;
         PreviewFps = other.PreviewFps;
+        ClientType = other.ClientType;
+        ConnectionPreset = other.ConnectionPreset;
     }
 
     private static string Pick(string? value, IReadOnlyList<string> allowed, string fallback)

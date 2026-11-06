@@ -113,6 +113,105 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
         </Style>
 
+        <!-- P6.41 / P6.42：「打开游戏」常规设置的连接面板（对齐 MAA「开始唤醒」）。
+             显示文字走显式 ItemTemplate：全局 ComboBox 是自绘模板，DisplayMemberPath
+             在它上面不生效（实测会把 ConnectionChoice 的类型全名印在框里），
+             VM 里同时给了 ToString() 兜底。
+             P6.42：窗口变小时，下拉框宽度由外层 Grid 的 MaxWidth=320 列自适应（最小跟随中栏），
+             展开列表宽度锁成输入框同宽、选项文字折行，选中项单行省略 —— 不再撑出窗口。 -->
+        <!-- P6.42：间距/高度收紧，让最小窗口 800×600 也能一屏放下 5 个字段 + 按钮 + 耗时 -->
+        <Style x:Key="ConnectionFieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+        </Style>
+
+        <!-- 展开项行距同步收紧：否则列表仍按全局 10,6 的 padding 排，比缩小后的框还松 -->
+        <Style x:Key="ConnectionComboItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+
+        <Style x:Key="ConnectionCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Height" Value="25" />
+            <!-- 宽度交给外层 Grid 列（Width="*" MaxWidth="320"）：Stretch 填满可用宽度，
+                 窗口变窄时跟着变窄；固定 Width 或 Left 都会让它在小窗口里溢出。 -->
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ConnectionComboItem}" />
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <!-- 展开项：列表宽度与输入框一致，长说明折行而不是把 Popup 撑宽 -->
+                        <TextBlock Text="{Binding Label}" FontSize="11.5"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <!-- 基于全局 ComboBox 模板，只改两处：展开列表宽度、选中项单行截断。
+                 不动 App.xaml 的全局模板，避免波及其他页面的下拉。 -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd" CornerRadius="4"
+                                                Background="{DynamicResource PanelBackgroundBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Path Data="M0,0 L3.5,3.5 L7,0" Margin="0,0,9,0"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.2" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <!-- 选中项固定一行：窄框里折行会把文字裁掉半行 -->
+                            <ContentPresenter Margin="8,0,26,0" VerticalAlignment="Center"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}">
+                                <ContentPresenter.ContentTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontSize="11.5"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </ContentPresenter.ContentTemplate>
+                            </ContentPresenter>
+
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border Width="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Margin="0,2,0,0" Padding="4" CornerRadius="4"
+                                        Background="{DynamicResource PanelBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- 参数说明的问号徽标（P6.17）：MAA 的做法 —— 说明文字不占版面，
              缩成标签后面的一个小问号，鼠标移上去才展开。说明动辄两行长
              （「填写格式为正则,如 万刃|弥天 表示…」），摊在每行下面会把设置面板撑成一堵墙。
@@ -270,6 +369,9 @@
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Cursor" Value="Hand" />
+            <!-- P6.44：能不能点由 VM 的 SubTabItem.IsEnabled 决定（仅「打开游戏」任务禁用高级设置）。 -->
+            <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+            <Setter Property="IsHitTestVisible" Value="{Binding IsEnabled}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -295,6 +397,14 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <!-- P6.44：禁用时（示例图3）「高级设置」是浅灰文字 + 淡边框，悬停也不该亮起来。
+                                 放在最后，优先级高于上面的 hover / selected 两组。 -->
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundDisabledBrush}" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -423,11 +533,16 @@
              日志栏固定 —— 原来日志独占半屏，空着时整块白得刺眼，窗口拉宽也不该让它继续膨胀。
              P6.33：按 MAA 实测重排三栏（MAA 在 984 宽的窗口里任务卡是 264 固定宽）——
              左 264（6 字任务名 + 齿轮 + 动作按钮都放得开）、右 208（日志栏只留够一行进度折两行），
-             余下的全给中间参数区，窗口拉宽时也只长中间那一栏。 -->
+             余下的全给中间参数区，窗口拉宽时也只长中间那一栏。
+             P6.41：按示例图重排 —— 右栏 208→236（日志小卡片少折一行），左栏 264→244
+             （示例图里 MAA 的任务卡明显比我们窄一截，任务名到齿轮之间那段空白太长）；
+             固定列总宽 472→480，多出来的 8 全从唯一的伸缩列（中间参数区）扣，
+             于是「右栏放宽、中栏收窄、任务列表收窄」三条同时成立，且任务名仍留得下 6~7 个字。
+             不把左栏压到 228 是怕名字区被 58 DIP 动作图标预留挤到只剩 96 DIP —— 长任务名会截得太狠。 -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="264" />
+            <ColumnDefinition Width="244" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="208" MinWidth="196" />
+            <ColumnDefinition Width="236" MinWidth="224" />
         </Grid.ColumnDefinitions>
 
         <!-- 三栏共用同一套行（P6.13）：左任务卡跨 Row0+Row1，底边自然落在页签条的下沿，
@@ -549,12 +664,71 @@
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
                     </Border>
 
-                    <!-- P6.15：这一块原来是「任务名 + N 项参数 · 改动即时保存到配置组 X」
-                         加「恢复默认 / 清空本组」两枚按钮。任务名在左侧队列里已经选中着，
-                         参数条数、保存到哪个配置组都是后台细节，两枚按钮又是低频操作 ——
-                         整块去掉，设置面板直接从参数开始。 -->
+                    <!-- P6.41：「打开游戏」常规设置 —— 对齐 MAA「开始唤醒」的常规设置页：
+                         标题「以下选项为多任务共用」，下面 5 个全局连接下拉 + 截图测试 + 最快耗时。
+                         这一组选项不随任务切换，所以放在这里（而非任务参数列表里）。 -->
+                    <!-- P6.42：单列 Grid 做「可伸缩但有天花板」的宽度容器 ——
+                         列宽 = Min(中栏可用宽度, 320)，窗口变小自动收窄下拉框与标签，
+                         窗口变宽也不会把一行拉成一条长带。列从左排，天然与标签左对齐。 -->
+                    <!-- P6.43：宽窗口下整组连接选项要落在中栏正中（标题 / 下拉 / 按钮随组一起走），
+                         而不是贴着 520 限宽块的左沿。Width=320 + MaxWidth 绑 RightBody 实际宽度：
+                         大窗口固定 320 并 Center 居中；窗口变窄时自动收缩到可用宽度，
+                         效果等同贴左，也不会像三列 * 那样把窄屏下拉挤成三分之一。 -->
+                    <Grid HorizontalAlignment="Center" Width="320"
+                          MaxWidth="{Binding ActualWidth, ElementName=RightBody}"
+                          Visibility="{Binding IsStartGameTask, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.SharedTitle}"
+                                   FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                   Margin="0,0,0,8"
+                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.ClientType}" Style="{StaticResource ConnectionFieldLabel}" />
+                        <ComboBox Style="{StaticResource ConnectionCombo}"
+                                  ItemsSource="{Binding StartGame.ClientTypes}"
+                                  SelectedItem="{Binding StartGame.SelectedClientType, Mode=TwoWay}" />
+
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.Connection}" Style="{StaticResource ConnectionFieldLabel}" />
+                        <ComboBox Style="{StaticResource ConnectionCombo}"
+                                  ItemsSource="{Binding StartGame.Connections}"
+                                  SelectedItem="{Binding StartGame.SelectedConnection, Mode=TwoWay}" />
+
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.Screencap}" Style="{StaticResource ConnectionFieldLabel}" />
+                        <ComboBox Style="{StaticResource ConnectionCombo}"
+                                  ItemsSource="{Binding StartGame.ScreencapMethods}"
+                                  SelectedItem="{Binding StartGame.SelectedScreencap, Mode=TwoWay}" />
+
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.Mouse}" Style="{StaticResource ConnectionFieldLabel}" />
+                        <ComboBox Style="{StaticResource ConnectionCombo}"
+                                  ItemsSource="{Binding StartGame.MouseMethods}"
+                                  SelectedItem="{Binding StartGame.SelectedMouse, Mode=TwoWay}" />
+
+                        <TextBlock Text="{l10n:Loc TasksView.StartGame.Keyboard}" Style="{StaticResource ConnectionFieldLabel}" />
+                        <ComboBox Style="{StaticResource ConnectionCombo}"
+                                  ItemsSource="{Binding StartGame.KeyboardMethods}"
+                                  SelectedItem="{Binding StartGame.SelectedKeyboard, Mode=TwoWay}" />
+
+                        <!-- P6.42：按钮与耗时并排，省掉一行高度 —— 800×600 下才能一屏装完 -->
+                        <DockPanel Margin="0,2,0,4" LastChildFill="True">
+                            <Button Content="{l10n:Loc TasksView.StartGame.TestButton}"
+                                    Command="{Binding StartGame.TestScreenshotCommand}"
+                                    MinWidth="86" Height="25" HorizontalAlignment="Left"
+                                    Padding="10,0" DockPanel.Dock="Left"
+                                    Background="{DynamicResource PanelBackgroundBrush}" />
+                            <TextBlock Text="{Binding StartGame.TestResult}" FontSize="11"
+                                       Margin="8,0,0,0" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                        </DockPanel>
+                        </StackPanel>
+                    </Grid>
+
                     <ItemsControl ItemsSource="{Binding OptionRows}"
-                                  ItemTemplate="{StaticResource OptionRowTemplate}" />
+                                  ItemTemplate="{StaticResource OptionRowTemplate}"
+                                  Visibility="{Binding HasTaskOptionRows, Converter={StaticResource BoolToVisibility}}" />
 
                     <!-- P6.17：底部那条「点任务行即可切换参数」的灰字提示已删除 ——
                          设置面板里除了参数本身不该有别的小字，交互提示已挪到齿轮悬停。 -->
@@ -600,9 +774,12 @@
              固定宽度**的一组窄按钮（实测约 245 宽），并不是随窗口伸缩的横条。
              P6.33：因此改成左对齐 + 固定 240（两枚等分 120），左边距与上面设置内容对齐；
              窗口拉到 1200 时也不会被撑成两条长条。 -->
+        <!-- P6.43：宽窗口时这一条也要跟着设置内容居中，不能贴在中栏左沿。
+             上面「打开游戏」的连接组是 320 宽居中、这里是 240 宽居中，
+             两条中心轴都落在中栏正中；窗口窄到放不下时 Center 自动退化为贴左。 -->
         <Grid Grid.Column="1" Grid.Row="1" Margin="10,8,10,0">
             <ListBox x:Name="SubTabList" Width="240" MaxWidth="340"
-                     HorizontalAlignment="Left"
+                     HorizontalAlignment="Center"
                      ItemsSource="{Binding SubTabs}"
                      SelectedIndex="{Binding SelectedRightTab, Mode=TwoWay}"
                      ItemContainerStyle="{StaticResource BottomSubTabItemStyle}"
@@ -623,20 +800,26 @@
             </ListBox>
         </Grid>
 
-        <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。 -->
+        <!-- 游戏信息区（P6.13）：整列不再画任何线，标题与条目之间靠留白分组。
+             P6.43：上面设置区改成 320 居中列之后，这一块若仍按 520 左对齐会孤零零偏左一截，
+             所以共用同一条 320 居中列；多套一层 Grid 是为了让 MaxWidth 拿到扣掉 Margin 后的
+             真实内容宽度，窄窗口时 320 会自动收缩，不会溢出。 -->
         <Border Grid.Column="1" Grid.Row="2">
-            <Grid Margin="10,10,10,8" MaxWidth="520">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="12" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,5" />
-                <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
-                    <ItemsControl ItemsSource="{Binding GameInfoCards}"
-                                  ItemTemplate="{StaticResource GameInfoCardTemplate}" />
-                </ScrollViewer>
+            <Grid x:Name="GameInfoInner" Margin="10,10,10,8">
+                <Grid Width="320" HorizontalAlignment="Center"
+                      MaxWidth="{Binding ActualWidth, ElementName=GameInfoInner}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{l10n:Loc TasksView.InfoTitle.Text}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" Margin="0,0,0,5" />
+                    <!-- Padding 右/下留白：滚动条不贴在文字边上，最后一条也不会被容器底边切一半 -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,10">
+                        <ItemsControl ItemsSource="{Binding GameInfoCards}"
+                                      ItemTemplate="{StaticResource GameInfoCardTemplate}" />
+                    </ScrollViewer>
+                </Grid>
             </Grid>
         </Border>
 

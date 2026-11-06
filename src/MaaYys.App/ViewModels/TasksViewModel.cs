@@ -37,11 +37,19 @@ public sealed class TaskCatalogItem
 public sealed class SubTabItem : ViewModelBase
 {
     private string _title = string.Empty;
+    private bool _isEnabled = true;
 
     public string Title
     {
         get => _title;
         set => SetProperty(ref _title, value);
+    }
+
+    /// <summary>P6.44：是否可点由当前任务决定 —— 只有「打开游戏」禁用「高级设置」。</summary>
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set => SetProperty(ref _isEnabled, value);
     }
 }
 
@@ -327,6 +335,10 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         _runner = workspace?.Runner;
         _uiContext = SynchronizationContext.Current;
 
+        // P6.41：「打开游戏」任务的常规设置是 MAA 式连接面板（全局共用选项），
+        // 单独一个 VM 管数据与落盘，切任务时由 IsStartGameTask 决定显不显示。
+        StartGame = new StartGameSettingsViewModel(workspace);
+
         // 需求2：右侧运行日志列表（只显示任务流程），随页面生命周期轮询实例日志缓冲
         TaskLog = new TaskLogViewModel(workspace);
 
@@ -382,6 +394,19 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         RebuildGlobalOptionRows();
         LoadGameInfo();
     }
+
+    /// <summary>P6.41：「打开游戏」任务的常规设置面板（连接配置，多任务共用）。</summary>
+    public StartGameSettingsViewModel StartGame { get; }
+
+    /// <summary>
+    /// 当前选中的是不是「打开游戏」任务。MAA 把连接配置挂在这个任务下，
+    /// 标题写着「以下选项为多任务共用」；其余任务仍走 interface.json 的参数列表。
+    /// </summary>
+    public bool IsStartGameTask => string.Equals(
+        SelectedQueueItem?.Name?.Trim(), "打开游戏", StringComparison.Ordinal);
+
+    /// <summary>其余任务的参数列表（与 <see cref="IsStartGameTask"/> 互斥显示）。</summary>
+    public bool HasTaskOptionRows => !IsStartGameTask;
 
     public ObservableCollection<string> ConfigurationNames { get; } = [];
 
@@ -444,7 +469,27 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
 
         SubTabs[0].Title = regular;
+        SubTabs[0].IsEnabled = true;
         SubTabs[1].Title = advanced;
+        // P6.44：不再全局禁用。示例图里灰掉的那一枚只出现在「打开游戏」页，
+        // 其他任务的「高级设置」（全局选项）照常可点。
+        SubTabs[1].IsEnabled = !IsStartGameTask;
+    }
+
+    /// <summary>P6.44：选中任务变化时同步「高级设置」的可用性；若在别的任务停在高级页，
+    /// 切到「打开游戏」要自动收回常规设置，否则禁用态下会残留高级内容。</summary>
+    private void SyncSubTabAvailability()
+    {
+        if (SubTabs.Count < 2)
+        {
+            return;
+        }
+
+        SubTabs[1].IsEnabled = !IsStartGameTask;
+        if (IsStartGameTask && _selectedRightTab != 0)
+        {
+            SelectedRightTab = 0;
+        }
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e) => RefreshSubTabs();
@@ -457,7 +502,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             // ListBox 在 ItemsSource 还没接上时会把选中项重置成 -1 并回写。
             // 接受这个值会让两块设置面板同时不可见 —— 中间栏看起来是一片空白。
-            if (value < 0)
+            // P6.44：只有「打开游戏」任务禁用「高级设置」，其余任务允许 0/1 自由切换。
+            if (value < 0 || value > 1)
+            {
+                return;
+            }
+
+            if (value == 1 && IsStartGameTask)
             {
                 return;
             }
@@ -535,6 +586,11 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             RebuildOptionRows();
             OnPropertyChanged(nameof(TaskHeader));
             OnPropertyChanged(nameof(TaskHint));
+            // P6.41：切任务要重算「打开游戏」专用面板 vs 普通参数列表
+            OnPropertyChanged(nameof(IsStartGameTask));
+            OnPropertyChanged(nameof(HasTaskOptionRows));
+            // P6.44：页签可用性随任务走（只有「打开游戏」禁用高级设置）
+            SyncSubTabAvailability();
             RaiseCommandStates();
         }
     }
