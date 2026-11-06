@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using MaaYys.Engine.Scheduling;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -225,12 +226,12 @@ public sealed class TimerItemViewModel : ViewModelBase
 
     private static string WeekdayName(DayOfWeek day) => day switch
     {
-        DayOfWeek.Monday => "周一",
-        DayOfWeek.Tuesday => "周二",
-        DayOfWeek.Wednesday => "周三",
-        DayOfWeek.Thursday => "周四",
-        DayOfWeek.Friday => "周五",
-        DayOfWeek.Saturday => "周六",
-        _ => "周日",
+        DayOfWeek.Monday => Strings.T("Code.TimerItemViewModel.001", "周一"),
+        DayOfWeek.Tuesday => Strings.T("Code.TimerItemViewModel.002", "周二"),
+        DayOfWeek.Wednesday => Strings.T("Code.TimerItemViewModel.003", "周三"),
+        DayOfWeek.Thursday => Strings.T("Code.TimerItemViewModel.004", "周四"),
+        DayOfWeek.Friday => Strings.T("Code.TimerItemViewModel.005", "周五"),
+        DayOfWeek.Saturday => Strings.T("Code.TimerItemViewModel.006", "周六"),
+        _ => Strings.T("Code.TimerItemViewModel.007", "周日"),
     };
 }

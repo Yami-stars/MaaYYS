@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using MaaYys.Engine.Localization;
+using MaaYys.Engine.Logging;
 using Xunit;
 
 namespace MaaYys.Engine.Tests;
@@ -165,5 +166,88 @@ public sealed class LocalizationTests : IDisposable
         // 依赖它，把 "EN_us" 原样存回去会让下拉找不到对应项而跳回「跟随系统」
         Assert.Equal("en-US", Strings.SetLanguage("EN_us"));
         Assert.Equal("zh-CN", Strings.SetLanguage("ja-JP"));
+    }
+
+    // ---- D3：C# 侧文案与引擎日志 ------------------------------------------------
+
+    private static Dictionary<string, Dictionary<string, string>> ReadEmbeddedTable()
+    {
+        using Stream? stream = typeof(Strings).Assembly.GetManifestResourceStream("strings.json");
+        Assert.NotNull(stream);
+        using var reader = new StreamReader(stream!);
+        var table = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(reader.ReadToEnd());
+        Assert.NotNull(table);
+        return table!;
+    }
+
+    /// <summary>模板里的占位符编号序列：中英不一致时 string.Format 会在运行时炸。</summary>
+    private static string Placeholders(string template)
+        => string.Join(",", System.Text.RegularExpressions.Regex
+            .Matches(template, @"\{(\d+)(?::[^{}]*)?\}")
+            .Select(match => match.Groups[1].Value));
+
+    [Fact]
+    public void CodeKeys_HaveMatchingPlaceholdersInBothLanguages()
+    {
+        var table = ReadEmbeddedTable();
+        string[] keys = table["zh-CN"].Keys
+            .Where(key => key.StartsWith("Code.", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(keys);
+
+        foreach (string key in keys)
+        {
+            Assert.True(table["en-US"].TryGetValue(key, out string? english), $"{key} 缺英文翻译");
+            Assert.False(string.IsNullOrWhiteSpace(english), $"{key} 英文为空");
+            Assert.Equal(Placeholders(table["zh-CN"][key]), Placeholders(english!));
+
+            string stripped = System.Text.RegularExpressions.Regex.Replace(
+                english!, @"\{\d+(?::[^{}]*)?\}", string.Empty);
+            Assert.DoesNotContain('{', stripped);
+            Assert.DoesNotContain('}', stripped);
+        }
+    }
+
+    [Fact]
+    public void CodeKeys_AreActuallyTranslated()
+    {
+        var table = ReadEmbeddedTable();
+        string[] keys = table["zh-CN"].Keys
+            .Where(key => key.StartsWith("Code.", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(keys);
+
+        foreach (string key in keys)
+        {
+            Assert.NotEqual(table["zh-CN"][key], table["en-US"][key]);
+            Assert.DoesNotMatch(@"[\u4e00-\u9fff]", table["en-US"][key]);
+        }
+    }
+
+    [Fact]
+    public void EngineLogText_FollowsCurrentLanguage()
+    {
+        Strings.SetLanguage(Strings.FallbackLanguage);
+        string chineseLabel = LogLevels.Label(LogLevel.Warn);
+        string chineseDescribe = FrameworkLogTranslator.Describe("Resource.Loading.Succeeded", null);
+
+        Strings.SetLanguage("en-US");
+        Assert.NotEqual(chineseLabel, LogLevels.Label(LogLevel.Warn));
+        Assert.NotEqual(chineseDescribe, FrameworkLogTranslator.Describe("Resource.Loading.Succeeded", null));
+        Assert.DoesNotMatch(@"[\u4e00-\u9fff]", LogLevels.Label(LogLevel.Warn));
+    }
+
+    [Fact]
+    public void QueueStartedCategory_IsStructuralNotChineseText()
+    {
+        // D3：分隔行判定改读 Category，不再靠 Message.StartsWith("开始执行")
+        Assert.Equal("queue.start", LogCategories.QueueStarted);
+        Assert.NotEqual("queue", LogCategories.QueueStarted);
+
+        var entry = new LogEntry
+        {
+            Category = LogCategories.QueueStarted,
+            Message = "Start executing the queue",
+            Level = LogLevel.Info,
+        };
+        Assert.Equal(LogCategories.QueueStarted, entry.Category);
     }
 }

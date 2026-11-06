@@ -5,6 +5,7 @@ using MaaYys.Engine.Config;
 using MaaYys.Engine.Execution;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Remote;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -123,7 +124,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
             if (!settings.Enabled)
             {
                 _server.Stop();
-                _workspace.Log.Write(LogLevel.Info, "Remote", "远程控制已关闭（端口已停止监听）", "remote");
+                _workspace.Log.Write(LogLevel.Info, "Remote", Strings.T("Code.RemoteControlService.001", "远程控制已关闭（端口已停止监听）"), "remote");
                 return;
             }
 
@@ -132,7 +133,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
                 _workspace.Log.Write(
                     LogLevel.Warn,
                     "Remote",
-                    $"远程控制未能启动：{_server.LastError ?? "原因未知"}", "remote");
+                    string.Format(Strings.T("Code.RemoteControlService.014", "远程控制未能启动：{0}"), _server.LastError ?? Strings.T("Code.RemoteControlService.015", "原因未知")), "remote");
             }
         }
         finally
@@ -149,7 +150,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         _workspace.Configurations.UpdateSettings(_workspace.Configurations.Settings);
         _workspace.NotifySettingsChanged();
 
-        _workspace.Log.Write(LogLevel.Info, "Remote", "访问令牌已重置（旧令牌立即失效）", "remote");
+        _workspace.Log.Write(LogLevel.Info, "Remote", Strings.T("Code.RemoteControlService.002", "访问令牌已重置（旧令牌立即失效）"), "remote");
         return settings.Token;
     }
 
@@ -164,7 +165,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         lock (_gate)
         {
             return new RemoteSnapshot(
-                Instance: current?.DisplayName ?? "无实例",
+                Instance: current?.DisplayName ?? Strings.T("Code.RemoteControlService.003", "无实例"),
                 InstanceState: current?.State.ToString() ?? "None",
                 Fps: current?.ActualFps ?? 0,
                 ExecutionState: state.ToString(),
@@ -183,23 +184,23 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         InstanceViewModel? current = _workspace.Current;
         if (current?.Engine is null || !current.Engine.Ready)
         {
-            return new RemoteRunResult(RemoteRunOutcome.NotConnected, "当前实例未连接或引擎未就绪");
+            return new RemoteRunResult(RemoteRunOutcome.NotConnected, Strings.T("Code.RemoteControlService.004", "当前实例未连接或引擎未就绪"));
         }
 
         if (_workspace.Runner.IsBusy)
         {
-            return new RemoteRunResult(RemoteRunOutcome.Busy, "已有队列在运行，请先停止");
+            return new RemoteRunResult(RemoteRunOutcome.Busy, Strings.T("Code.RemoteControlService.005", "已有队列在运行，请先停止"));
         }
 
         TaskConfiguration? group = ResolveGroup(request, out string? error);
         if (group is null)
         {
-            return new RemoteRunResult(RemoteRunOutcome.NotFound, error ?? "找不到配置组");
+            return new RemoteRunResult(RemoteRunOutcome.NotFound, error ?? Strings.T("Code.RemoteControlService.006", "找不到配置组"));
         }
 
         if (group.Tasks.Count == 0)
         {
-            return new RemoteRunResult(RemoteRunOutcome.Invalid, "目标队列为空");
+            return new RemoteRunResult(RemoteRunOutcome.Invalid, Strings.T("Code.RemoteControlService.007", "目标队列为空"));
         }
 
         int startIndex = Math.Clamp(request.StartIndex, 0, Math.Max(0, group.Tasks.Count - 1));
@@ -214,7 +215,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         _workspace.Log.Write(
             LogLevel.Info,
             "Remote",
-            $"远程投递：配置组「{group.Name}」（{group.Tasks.Count} 项，起点 {startIndex + 1}）",
+            string.Format(Strings.T("Code.RemoteControlService.008", "远程投递：配置组「{0}」（{1} 项，起点 {2}）"), group.Name, group.Tasks.Count, startIndex + 1),
             "remote");
 
         // 后台跑：HTTP 请求要立刻返回 202，否则客户端会一直挂着等整轮跑完
@@ -226,11 +227,11 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
             }
             catch (Exception ex)
             {
-                _workspace.Log.Write(LogLevel.Error, "Remote", $"远程投递执行失败：{ex.Message}", "remote");
+                _workspace.Log.Write(LogLevel.Error, "Remote", string.Format(Strings.T("Code.RemoteControlService.009", "远程投递执行失败：{0}"), ex.Message), "remote");
             }
         });
 
-        return new RemoteRunResult(RemoteRunOutcome.Accepted, $"已投递配置组「{group.Name}」");
+        return new RemoteRunResult(RemoteRunOutcome.Accepted, string.Format(Strings.T("Code.RemoteControlService.010", "已投递配置组「{0}」"), group.Name));
     }
 
     public bool Stop(string? reason)
@@ -238,7 +239,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         bool stopped = _workspace.Runner.Stop();
         if (stopped)
         {
-            _workspace.Log.Write(LogLevel.Info, "Remote", $"远程请求停止队列（来源：{reason ?? "unknown"}）", "remote");
+            _workspace.Log.Write(LogLevel.Info, "Remote", string.Format(Strings.T("Code.RemoteControlService.016", "远程请求停止队列（来源：{0}）"), reason ?? "unknown"), "remote");
         }
 
         return stopped;
@@ -267,7 +268,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
                 string name = (raw ?? string.Empty).Trim();
                 if (name.Length == 0 || name.Length > 64 || name.Any(char.IsControl))
                 {
-                    error = $"任务名非法：{raw}";
+                    error = string.Format(Strings.T("Code.RemoteControlService.011", "任务名非法：{0}"), raw);
                     return null;
                 }
 
@@ -277,7 +278,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
 
                 if (option is null)
                 {
-                    error = $"找不到任务「{name}」";
+                    error = string.Format(Strings.T("Code.RemoteControlService.012", "找不到任务「{0}」"), name);
                     return null;
                 }
 
@@ -292,7 +293,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
             TaskConfiguration? named = _workspace.Configurations.Find(request.Configuration.Trim());
             if (named is null)
             {
-                error = $"找不到配置组「{request.Configuration.Trim()}」";
+                error = string.Format(Strings.T("Code.RemoteControlService.017", "找不到配置组「{0}」"), request.Configuration.Trim());
             }
 
             return named;
@@ -301,7 +302,7 @@ public sealed class RemoteControlService : IRemoteControlApi, IDisposable
         TaskConfiguration? current = _workspace.Configurations.CurrentConfiguration;
         if (current is null)
         {
-            error = "当前没有配置组";
+            error = Strings.T("Code.RemoteControlService.013", "当前没有配置组");
         }
 
         return current;

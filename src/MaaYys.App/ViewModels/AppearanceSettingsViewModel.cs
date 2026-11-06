@@ -1,4 +1,5 @@
 using System.Linq;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.App.Themes;
 using MaaYys.Engine.Localization;
@@ -26,13 +27,14 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
         Strings.LanguageChanged += OnLanguageChanged;
     }
 
-    /// <summary>下拉选项（顺序必须与 <see cref="ThemeManager.FromIndex"/> 一致）。</summary>
-    public IReadOnlyList<string> Themes =>
-    [
-        Strings.T("Common.Theme.Dark"),
-        Strings.T("Common.Theme.Light"),
-        Strings.T("Common.Theme.System"),
-    ];
+    /// <summary>
+    /// 下拉选项（顺序必须与 <see cref="ThemeManager.FromIndex"/> 一致）。
+    /// <para>D3：稳定集合，切语言只刷文字（见 <see cref="LocalizedOptions"/>）。</para>
+    /// </summary>
+    public LocalizedOptions Themes { get; } = LocalizedOptions.Keys(
+        ("Common.Theme.Dark", "暗色"),
+        ("Common.Theme.Light", "明色"),
+        ("Common.Theme.System", "跟随系统"));
 
     /// <summary>主题偏好（写入配置并立即应用）。</summary>
     public int ThemeIndex
@@ -51,7 +53,7 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
             // 先落盘再应用：配置写入是同步的，不会出现「界面变了、重启又变回去」
             SaveSettings();
             ThemeManager.ApplyPreference(preference);
-            Log($"主题改为「{ThemeManager.Describe(preference)}」");
+            Log(string.Format(Strings.T("Code.AppearanceSettingsViewModel.001", "主题改为「{0}」"), ThemeManager.Describe(preference)));
         }
     }
 
@@ -97,7 +99,7 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
             Settings.Appearance.Animations = value;
             SaveSettings();
             UiMotion.Refresh(value);
-            Log(value ? "界面动效已开启" : "界面动效已关闭");
+            Log(value ? Strings.T("Code.AppearanceSettingsViewModel.002", "界面动效已开启") : Strings.T("Code.AppearanceSettingsViewModel.003", "界面动效已关闭"));
         }
     }
 
@@ -107,11 +109,13 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
     /// <summary>
     /// 语言下拉：第一档是「跟随系统」，其后每种语言**用自己的写法**显示
     /// （简体中文 / English）—— 看不懂当前界面的人正是靠这一列认出要选哪个。
+    /// <para>D3：稳定集合；语言自称用 <see cref="LocalizedOption.Literal"/> 保持不变。</para>
     /// </summary>
-    public IReadOnlyList<string> Languages =>
-        new[] { Strings.T("Common.Language.Auto") }
-        .Concat(Strings.Languages.Select(language => language.DisplayName))
-        .ToArray();
+    public LocalizedOptions Languages { get; } = LocalizedOptions.Create(
+    [
+        LocalizedOption.Of("Common.Language.Auto", "跟随系统"),
+        .. Strings.Languages.Select(language => LocalizedOption.Literal(language.DisplayName)),
+    ]);
 
     /// <summary>
     /// 当前语言下标（0 = 跟随系统，之后与 <see cref="Strings.Languages"/> 对齐）。
@@ -161,6 +165,11 @@ public sealed class AppearanceSettingsViewModel : SettingsSectionViewModel, IDis
 
     private void OnThemeChanged(object? sender, EventArgs e) => OnPropertyChanged(string.Empty);
 
-    /// <summary>语言变了：本页由代码拼出来的条目（选项名、生效文案）要重算。</summary>
-    private void OnLanguageChanged(object? sender, EventArgs e) => OnPropertyChanged(string.Empty);
+    /// <summary>语言变了：先刷新下拉条目文字（集合不重建），再让派生文案重取。</summary>
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        Themes.Refresh();
+        Languages.Refresh();
+        OnPropertyChanged(string.Empty);
+    }
 }

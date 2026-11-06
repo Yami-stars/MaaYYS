@@ -2,6 +2,7 @@ using MaaYys.Engine.Config;
 using MaaYys.Engine.Execution;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Scheduling;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -118,7 +119,7 @@ public sealed class TimerRunner : IDisposable
         TaskConfiguration? group = _workspace.Configurations.Find(entry.Configuration);
         if (group is null)
         {
-            Report(entry, $"「{label}」绑定的配置组「{entry.Configuration}」不存在，已跳过", fired: false);
+            Report(entry, string.Format(Strings.T("Code.TimerRunner.001", "「{0}」绑定的配置组「{1}」不存在，已跳过"), label, entry.Configuration), fired: false, level: LogLevel.Warn);
             return;
         }
 
@@ -127,15 +128,15 @@ public sealed class TimerRunner : IDisposable
         {
             if (!entry.ForceStart)
             {
-                Report(entry, $"「{label}」到点，但已有队列在运行，已跳过（未开启强制定时启动）", fired: false);
+                Report(entry, string.Format(Strings.T("Code.TimerRunner.002", "「{0}」到点，但已有队列在运行，已跳过（未开启强制定时启动）"), label), fired: false, level: LogLevel.Warn);
                 return;
             }
 
-            Report(entry, $"「{label}」到点，正在停止当前队列以强制定时启动…", fired: false);
+            Report(entry, string.Format(Strings.T("Code.TimerRunner.003", "「{0}」到点，正在停止当前队列以强制定时启动…"), label), fired: false, level: LogLevel.Warn);
             runner.Stop();
             if (!await WaitIdleAsync().ConfigureAwait(false))
             {
-                Report(entry, $"「{label}」强制启动失败：旧队列 30 秒内未能停止", fired: false);
+                Report(entry, string.Format(Strings.T("Code.TimerRunner.004", "「{0}」强制启动失败：旧队列 30 秒内未能停止"), label), fired: false, level: LogLevel.Error);
                 return;
             }
         }
@@ -143,17 +144,17 @@ public sealed class TimerRunner : IDisposable
         try
         {
             Task<ExecutionSummary> task = runner.RunAsync(group);
-            Report(entry, $"「{label}」已启动配置组「{group.Name}」（{when:HH:mm:ss}）", fired: true);
+            Report(entry, string.Format(Strings.T("Code.TimerRunner.005", "「{0}」已启动配置组「{1}」（{2:HH:mm:ss}）"), label, group.Name, when), fired: true, level: LogLevel.Info);
 
             ExecutionSummary summary = await task.ConfigureAwait(false);
             Report(
                 entry,
-                $"「{label}」结束：{summary.Outcome} · 成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}",
-                fired: true);
+                string.Format(Strings.T("Code.TimerRunner.006", "「{0}」结束：{1} · 成功 {2} · 失败 {3} · 跳过 {4}"), label, summary.Outcome, summary.Succeeded, summary.Failed, summary.Skipped),
+                fired: true, level: summary.Failed > 0 ? LogLevel.Error : LogLevel.Info);
         }
         catch (Exception ex)
         {
-            Report(entry, $"「{label}」启动失败：{ex.Message}", fired: false);
+            Report(entry, string.Format(Strings.T("Code.TimerRunner.007", "「{0}」启动失败：{1}"), label, ex.Message), fired: false, level: LogLevel.Warn);
         }
     }
 
@@ -175,14 +176,12 @@ public sealed class TimerRunner : IDisposable
 
     private void OnTicked(object? sender, EventArgs e) => Post(() => Ticked?.Invoke(this, EventArgs.Empty));
 
-    private void Report(TimerEntry entry, string message, bool fired)
+    private void Report(TimerEntry entry, string message, bool fired, LogLevel level)
     {
         LastMessage = message;
 
-        // P5.5：定时触发结果同时进运行日志（跳过/失败一眼可见）
-        LogLevel level = message.Contains("失败", StringComparison.Ordinal)
-            ? LogLevel.Error
-            : fired ? LogLevel.Info : LogLevel.Warn;
+        // P5.5 / D3：级别由调用点显式给出，不再从中文正文里找「失败」二字 ——
+        // 文案翻成英文后那种判定会静默失效。
         _workspace.Log.Write(level, "Timer", message, "timer", $"id={entry.Id}");
 
         Post(() => Reported?.Invoke(this, new TimerRunEventArgs(entry, message, fired)));

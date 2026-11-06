@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Logging;
 
@@ -75,7 +76,7 @@ public static class FrameworkLogTranslator
     {
         JsonElement? root = TryParse(detailsJson);
         long taskId = ReadLong(root, "task_id", "taskId", "id");
-        string task = taskId > 0 ? $"任务 #{taskId}" : "任务";
+        string task = taskId > 0 ? string.Format(Strings.T("Code.FrameworkLogTranslator.001", "任务 #{0}"), taskId) : Strings.T("Code.FrameworkLogTranslator.002", "任务");
         string? entry = ReadString(root, "entry", "name", "task_entry");
         string? node = ReadString(root, "node_name", "node", "name");
         string? path = ReadString(root, "path", "bundle", "resource_dir");
@@ -85,47 +86,47 @@ public static class FrameworkLogTranslator
         {
             case "Tasker.Task.Starting":
             case "Tasker.Task.Started":
-                return entry is null ? $"{task} 开始" : $"{task} 开始：{entry}";
+                return entry is null ? string.Format(Strings.T("Code.FrameworkLogTranslator.003", "{0} 开始"), task) : string.Format(Strings.T("Code.FrameworkLogTranslator.004", "{0} 开始：{1}"), task, entry);
 
             case "Tasker.Task.Succeeded":
-                return entry is null ? $"{task} 完成" : $"{task} 完成：{entry}";
+                return entry is null ? string.Format(Strings.T("Code.FrameworkLogTranslator.005", "{0} 完成"), task) : string.Format(Strings.T("Code.FrameworkLogTranslator.006", "{0} 完成：{1}"), task, entry);
 
             case "Tasker.Task.Failed":
-                return entry is null ? $"{task} 失败" : $"{task} 失败：{entry}";
+                return entry is null ? string.Format(Strings.T("Code.FrameworkLogTranslator.007", "{0} 失败"), task) : string.Format(Strings.T("Code.FrameworkLogTranslator.008", "{0} 失败：{1}"), task, entry);
 
             case "Resource.Loading.Starting":
-                return path is null ? "开始加载资源" : $"开始加载资源：{path}";
+                return path is null ? Strings.T("Code.FrameworkLogTranslator.009", "开始加载资源") : string.Format(Strings.T("Code.FrameworkLogTranslator.010", "开始加载资源：{0}"), path);
 
             case "Resource.Loading.Succeeded":
-                return "资源加载完成";
+                return Strings.T("Code.FrameworkLogTranslator.011", "资源加载完成");
 
             case "Resource.Loading.Failed":
-                return path is null ? "资源加载失败" : $"资源加载失败：{path}";
+                return path is null ? Strings.T("Code.FrameworkLogTranslator.012", "资源加载失败") : string.Format(Strings.T("Code.FrameworkLogTranslator.013", "资源加载失败：{0}"), path);
 
             case "Node.Recognition.Starting":
-                return node is null ? "识别开始" : $"识别开始：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.014", "识别开始") : string.Format(Strings.T("Code.FrameworkLogTranslator.015", "识别开始：{0}"), node);
 
             case "Node.Recognition.Succeeded":
-                return node is null ? "识别成功" : $"识别成功：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.016", "识别成功") : string.Format(Strings.T("Code.FrameworkLogTranslator.017", "识别成功：{0}"), node);
 
             case "Node.Recognition.Failed":
-                return node is null ? "识别未命中" : $"识别未命中：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.018", "识别未命中") : string.Format(Strings.T("Code.FrameworkLogTranslator.019", "识别未命中：{0}"), node);
 
             case "Node.Action.Starting":
-                return node is null ? "动作开始" : $"动作开始：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.020", "动作开始") : string.Format(Strings.T("Code.FrameworkLogTranslator.021", "动作开始：{0}"), node);
 
             case "Node.Action.Succeeded":
-                return node is null ? "动作完成" : $"动作完成：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.022", "动作完成") : string.Format(Strings.T("Code.FrameworkLogTranslator.023", "动作完成：{0}"), node);
 
             case "Node.Action.Failed":
-                return node is null ? "动作失败" : $"动作失败：{node}";
+                return node is null ? Strings.T("Code.FrameworkLogTranslator.024", "动作失败") : string.Format(Strings.T("Code.FrameworkLogTranslator.025", "动作失败：{0}"), node);
 
             case "Node.RecognitionNode.Starting":
             case "Node.RecognitionNode.Succeeded":
             case "Node.RecognitionNode.Failed":
                 return node is null
-                    ? $"识别节点 {message[(message.LastIndexOf('.') + 1)..]}"
-                    : $"识别节点 {node} · {message[(message.LastIndexOf('.') + 1)..]}";
+                    ? string.Format(Strings.T("Code.FrameworkLogTranslator.026", "识别节点 {0}"), message[(message.LastIndexOf('.') + 1)..])
+                    : string.Format(Strings.T("Code.FrameworkLogTranslator.027", "识别节点 {0} · {1}"), node, message[(message.LastIndexOf('.') + 1)..]);
 
             default:
                 // 未知消息保留原文（框架升级新增事件时不至于丢信息），有 hash 时附上

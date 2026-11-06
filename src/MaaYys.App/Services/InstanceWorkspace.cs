@@ -4,6 +4,7 @@ using System.IO;
 using MaaYys.App.ViewModels;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -49,13 +50,13 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
         FileLog = new FileLogSink(Configurations.Settings.FileLog, AppContext.BaseDirectory, Configurations.LogOptions);
         Log.Mirror = FileLog;
 
-        Log.Write(LogLevel.Info, "System", $"日志已启动（容量 {Configurations.LogOptions.Capacity} 条，时间格式 {Configurations.LogOptions.TimeFormat}）", "lifecycle");
+        Log.Write(LogLevel.Info, "System", string.Format(Strings.T("Code.InstanceWorkspace.001", "日志已启动（容量 {0} 条，时间格式 {1}）"), Configurations.LogOptions.Capacity, Configurations.LogOptions.TimeFormat), "lifecycle");
         if (Configurations.Settings.FileLog.Enabled)
         {
             Log.Write(
                 LogLevel.Info,
                 "System",
-                $"日志落盘已启用：{Configurations.Settings.FileLog.ResolveDirectory(AppContext.BaseDirectory)}（单文件 {Configurations.Settings.FileLog.MaxFileSizeMb} MB、保留 {Configurations.Settings.FileLog.MaxFiles} 份、最低 {LogLevels.Label(Configurations.Settings.FileLog.MinLevel)}）",
+                string.Format(Strings.T("Code.InstanceWorkspace.002", "日志落盘已启用：{0}（单文件 {1} MB、保留 {2} 份、最低 {3}）"), Configurations.Settings.FileLog.ResolveDirectory(AppContext.BaseDirectory), Configurations.Settings.FileLog.MaxFileSizeMb, Configurations.Settings.FileLog.MaxFiles, LogLevels.Label(Configurations.Settings.FileLog.MinLevel)),
                 "lifecycle");
         }
 
@@ -227,7 +228,7 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
 
     /// <summary>状态栏摘要：实例名 + 连接状态 + 帧率。</summary>
     public string StatusSummary => Current is null
-        ? "无实例"
+        ? Strings.T("Code.InstanceWorkspace.003", "无实例")
         : $"{Current.DisplayName} · {Current.StateText}"
           + (Current.State == InstanceState.Connected ? $" · {Current.ActualFps:F0}fps" : string.Empty);
 

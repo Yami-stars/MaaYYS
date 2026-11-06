@@ -12,6 +12,15 @@
             <!-- P6.18：提示框按内容类型选模板用（见 PlainTextContentConverter 的注释） -->
             <conv:PlainTextContentConverter x:Key="PlainTextContent" />
 
+            <!-- D3：本地化下拉条目模板。
+                 不能用 DisplayMemberPath="Text" —— WPF 会把显示文字抓成字符串快照塞进
+                 SelectionBoxItem，语言切换后条目自己发 PropertyChanged 也刷不新收起态，
+                 界面会停在过去那门语言上。ItemTemplate 让 SelectionBoxItem 保持条目对象，
+                 TextBlock 上的 OneWay 绑定收到 PropertyChanged("Text") 就会重取。 -->
+            <DataTemplate x:Key="LocalizedOptionTemplate">
+                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+            </DataTemplate>
+
             <!-- ==================================================================
                  输入控件的主题化（P6.2）
                  此前全应用的 TextBox / ComboBox 都用系统默认模板：暗色主题下是

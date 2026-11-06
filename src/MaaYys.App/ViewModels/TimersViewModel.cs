@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows.Input;
 using MaaYys.App.Services;
 using MaaYys.Engine.Scheduling;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -80,15 +81,15 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
 
     /// <summary>调度状态文案。</summary>
     public string SchedulerText => _workspace is null
-        ? "未加载工作区"
+        ? Strings.T("Code.TimersViewModel.006", "未加载工作区")
         : _workspace.Timers.Running
-            ? $"调度运行中（每 {_workspace.Timers.IntervalSeconds} 秒检查一次）"
-            : "调度已暂停";
+            ? string.Format(Strings.T("Code.TimersViewModel.007", "调度运行中（每 {0} 秒检查一次）"), _workspace.Timers.IntervalSeconds)
+            : Strings.T("Code.TimersViewModel.008", "调度已暂停");
 
     /// <summary>没有配置组时的提示（此时无法新增计划）。</summary>
     public string ConfigurationHint => ConfigurationNames.Count == 0
-        ? "当前没有任何配置组：请先在「任务」页新建一个配置组"
-        : $"共 {ConfigurationNames.Count} 个配置组可选";
+        ? Strings.T("Code.TimersViewModel.009", "当前没有任何配置组：请先在「任务」页新建一个配置组")
+        : string.Format(Strings.T("Code.TimersViewModel.010", "共 {0} 个配置组可选"), ConfigurationNames.Count);
 
     // ---- 增删改 ----
 
@@ -96,7 +97,7 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
     {
         if (_workspace is null || ConfigurationNames.Count == 0)
         {
-            Message = "还没有配置组，无法新增定时计划";
+            Message = Strings.T("Code.TimersViewModel.001", "还没有配置组，无法新增定时计划");
             return;
         }
 
@@ -112,7 +113,7 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
 
         Timers.Add(CreateRow(added));
         RaiseListStates();
-        Message = $"已新增定时计划（{added.Hour:00}:{added.Minute:00}），可直接改成需要的时间";
+        Message = string.Format(Strings.T("Code.TimersViewModel.002", "已新增定时计划（{0:00}:{1:00}），可直接改成需要的时间"), added.Hour, added.Minute);
     }
 
     private void RemoveTimer(TimerItemViewModel item)
@@ -120,7 +121,7 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
         _workspace?.Configurations.RemoveTimer(item.Id);
         Timers.Remove(item);
         RaiseListStates();
-        Message = "已删除定时计划";
+        Message = Strings.T("Code.TimersViewModel.003", "已删除定时计划");
     }
 
     private void RunNow(TimerItemViewModel item)
@@ -131,7 +132,7 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
         }
 
         _ = _workspace.Timers.TryRunNowAsync(item.ToEntry());
-        Message = $"已请求立即试跑「{item.TimeText}」";
+        Message = string.Format(Strings.T("Code.TimersViewModel.004", "已请求立即试跑「{0}」"), item.TimeText);
     }
 
     private void CheckNow()
@@ -143,8 +144,8 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
 
         IReadOnlyList<TimerEntry> fired = _workspace.Timers.PollNow();
         Message = fired.Count == 0
-            ? $"已检查：当前没有到点的计划（{DateTime.Now:HH:mm:ss}）"
-            : $"已检查：触发 {fired.Count} 条（{string.Join("、", fired.Select(e => $"{e.Hour:00}:{e.Minute:00}"))}）";
+            ? string.Format(Strings.T("Code.TimersViewModel.011", "已检查：当前没有到点的计划（{0:HH:mm:ss}）"), DateTime.Now)
+            : string.Format(Strings.T("Code.TimersViewModel.012", "已检查：触发 {0} 条（{1}）"), fired.Count, string.Join("、", fired.Select(e => $"{e.Hour:00}:{e.Minute:00}")));
     }
 
     private void OnRowChanged(TimerItemViewModel item)
@@ -156,7 +157,7 @@ public sealed class TimersViewModel : ViewModelBase, IDisposable
 
         if (!_workspace.Configurations.UpdateTimer(item.ToEntry()))
         {
-            Message = "保存失败：该计划已不存在（可能已被删除）";
+            Message = Strings.T("Code.TimersViewModel.005", "保存失败：该计划已不存在（可能已被删除）");
             return;
         }
 

@@ -386,7 +386,7 @@
                     <Button Grid.Column="2" Width="18" Height="18" Padding="0"
                             VerticalAlignment="Top" Background="Transparent" BorderThickness="0"
                             Cursor="Hand" Focusable="False"
-                            Command="{Binding HideUpdateCardCommand}" ToolTip="关闭提示">
+                            Command="{Binding HideUpdateCardCommand}" ToolTip="{l10n:Loc MainWindow.Button6.ToolTip}">
                         <Path Data="{x:Static themes:AppIcons.Close}" Width="9" Height="9" Stretch="Uniform"
                               Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
                               StrokeEndLineCap="Round" />

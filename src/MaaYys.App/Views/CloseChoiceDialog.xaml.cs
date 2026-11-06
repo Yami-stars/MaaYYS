@@ -1,5 +1,6 @@
 using System.Windows;
 using MaaYys.App.Themes;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views;
 
@@ -33,14 +34,14 @@ public partial class CloseChoiceDialog : Window
 
         if (canTray)
         {
-            BodyText.Text = "任务队列可能还在运行。收进托盘可以继续跑，需要时双击托盘图标就能叫回来。";
+            BodyText.Text = Strings.T("Code.CloseChoiceDialog.xaml.001", "任务队列可能还在运行。收进托盘可以继续跑，需要时双击托盘图标就能叫回来。");
         }
         else
         {
             // 托盘图标被关掉时没有「唤回」的入口，只能退出 —— 不能给一个点了就消失的按钮
-            BodyText.Text = "托盘图标已在设置里关闭，收进托盘后将无法叫回窗口，因此只能直接退出。";
+            BodyText.Text = Strings.T("Code.CloseChoiceDialog.xaml.002", "托盘图标已在设置里关闭，收进托盘后将无法叫回窗口，因此只能直接退出。");
             TrayButton.IsEnabled = false;
-            TrayButton.Content = "收进托盘（不可用）";
+            TrayButton.Content = Strings.T("Code.CloseChoiceDialog.xaml.003", "收进托盘（不可用）");
             ExitButton.Style = (Style)FindResource("DialogPrimaryButton");
             TrayButton.Style = (Style)FindResource("DialogButton");
             ExitButton.IsDefault = true;

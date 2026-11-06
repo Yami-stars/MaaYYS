@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "src" / "MaaYys.App"
+SRC = ROOT / "src"
 DICT_DIR = ROOT / "src" / "MaaYys.Engine" / "Localization"
 
 # 只有这些属性是「给用户看的文字」。x:Name / x:Key / TargetType / Style 等不是。
@@ -123,21 +124,55 @@ def plan() -> int:
     print("\n--- 键清单（前 40）---")
     for item in items[:40]:
         print(f"  {item['key']:52s} = {item['value'][:40]}")
+
+    # C# 侧：D3 之后新写的中文字符串要人工判断 —— 用户可见文案用
+    # Strings.T("模块.语义.项", "中文原文")，任务名/资源名/内部键/诊断输出不翻。
+    # 这里只清点、不自动改写，自动替换容易把中文匹配键一起翻掉。
+    cs_hits: list[str] = []
+    for path in sorted(SRC.rglob("*.cs")):
+        if any(part in ("obj", "bin", "MaaYys.P1Probe") for part in path.parts):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith("//") or stripped.startswith("*") or "Strings.T(" in line:
+                continue
+            if not re.search(r'"[^"\n]*[\u4e00-\u9fff]', line):
+                continue
+            if HAN.search(line):
+                cs_hits.append(f"{path.relative_to(ROOT)}:{number}  {stripped[:80]}")
+    print(f"\nC# 侧仍含中文且未走 Strings.T 的行：{len(cs_hits)}（含注释/数据/诊断，需人工判断）")
+    for hit in cs_hits[:12]:
+        print(f"  {hit}")
     return 0
 
 
 def apply_() -> int:
     items, touched = scan()
 
-    # 1) 写 zh-CN 字典
-    table: dict[str, str] = {}
+    # 1) 增量合并进唯一的 strings.json（zh-CN / en-US 双层）。
+    #    早期版本写 strings.zh-CN.json 再由 i18n-merge.py 合成；D3 之后字典已有
+    #    1000+ 条（含 C# 侧 Code.* 键），单语言副本会把它覆盖回旧状态。
+    #    这里只新增、不删除已有键；en-US 先放中文占位，提醒人工补翻译。
+    dict_path = DICT_DIR / "strings.json"
+    table = json.loads(dict_path.read_text(encoding="utf-8")) if dict_path.exists() else {"zh-CN": {}, "en-US": {}}
+    zh = table.setdefault("zh-CN", {})
+    en = table.setdefault("en-US", {})
+    added: list[str] = []
     for item in items:
-        table[item["key"]] = item["value"]
-    DICT_DIR.mkdir(parents=True, exist_ok=True)
-    zh_path = DICT_DIR / "strings.zh-CN.json"
-    zh_path.write_text(
-        json.dumps(table, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"zh-CN 字典：{len(table)} 条 → {zh_path.relative_to(ROOT)}")
+        key, value = item["key"], item["value"]
+        if key in zh:
+            continue
+        zh[key] = value
+        en[key] = value
+        added.append(key)
+
+    if added:
+        dict_path.write_text(json.dumps(table, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"strings.json：新增 {len(added)} 条（zh-CN {len(zh)} / en-US {len(en)}）→ {dict_path.relative_to(ROOT)}")
+    if added:
+        print("!! 以下 en-US 目前是中文占位，请补英文后再提交：")
+        for key in added[:40]:
+            print(f"   {key} = {zh[key][:60]}")
 
     # 2) 改 XAML
     for path in touched:

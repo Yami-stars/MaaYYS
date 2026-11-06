@@ -454,13 +454,13 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
                 Level = LogLevel.Info,
                 Source = "Updater",
                 Category = LogCategories.UpdateDone,
-                Message = "游戏资源已更新。",
+                Message = Strings.T("Code.MainViewModel.001", "游戏资源已更新。"),
                 Details = string.IsNullOrWhiteSpace(completion.Version) ? null : completion.Version,
                 Time = completion.Time,
             });
         }
 
-        UpdateCardText = "游戏资源已更新。";
+        UpdateCardText = Strings.T("Code.MainViewModel.001", "游戏资源已更新。");
         UpdateCardTime = completion.TimeText;
         UpdateCardIsError = false;
         UpdateCardVisible = true;

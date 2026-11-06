@@ -4,6 +4,7 @@ using System.Windows.Input;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Update;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -17,7 +18,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
     private UpdateCheckResult? _lastResult;
 
     private string _latestVersion = "—";
-    private string _statusText = "尚未检查";
+    private string _statusText = Strings.T("Code.UpdateSettingsViewModel.001", "尚未检查");
     private bool _updateAvailable;
     private bool _canUpdate;
     private string _htmlUrl = string.Empty;
@@ -82,7 +83,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
             }
 
             Version? v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? "未知" : $"{v.Major}.{v.Minor}.{v.Build}";
+            return v is null ? Strings.T("Code.UpdateSettingsViewModel.007", "未知") : $"{v.Major}.{v.Minor}.{v.Build}";
         }
     }
 
@@ -136,11 +137,11 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
     {
         if (_updater is null)
         {
-            StatusText = "工作区未加载，无法检查";
+            StatusText = Strings.T("Code.UpdateSettingsViewModel.002", "工作区未加载，无法检查");
             return;
         }
 
-        StatusText = "正在检查更新…";
+        StatusText = Strings.T("Code.UpdateSettingsViewModel.003", "正在检查更新…");
         UpdateCheckResult result = await _updater.CheckForUpdatesAsync(background: false);
         _lastResult = result;
         LatestVersion = result.Latest?.ToString() ?? "—";
@@ -163,7 +164,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
             return;
         }
 
-        StatusText = "正在下载更新包…";
+        StatusText = Strings.T("Code.UpdateSettingsViewModel.004", "正在下载更新包…");
         try
         {
             await _updater.InstallAsync(_lastResult);
@@ -171,7 +172,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
         }
         catch (Exception ex)
         {
-            StatusText = $"更新失败：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.UpdateSettingsViewModel.005", "更新失败：{0}"), ex.Message);
             Message = StatusText;
         }
     }
@@ -189,7 +190,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
         }
         catch (Exception ex)
         {
-            Message = $"无法打开链接：{ex.Message}";
+            Message = string.Format(Strings.T("Code.UpdateSettingsViewModel.006", "无法打开链接：{0}"), ex.Message);
         }
     }
 }

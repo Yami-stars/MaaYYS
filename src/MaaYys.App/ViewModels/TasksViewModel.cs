@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine;
 using MaaYys.Engine.Config;
@@ -124,10 +125,15 @@ public sealed class ChoiceItemViewModel : ViewModelBase
 /// </summary>
 internal static class OptionHelp
 {
-    /// <summary>说明里带「格式」二字才算格式说明（全量任务定义里目前只有「目标祝福」一处）。</summary>
+    /// <summary>
+    /// 说明里带「格式」/ "format" 才算格式说明（全量任务定义里目前只有「目标祝福」一处）。
+    /// 这里读的是资源文件里的说明文本（数据，不参与 UI 翻译），D3 顺手补上英文关键词，
+    /// 免得以后换成英文任务定义时问号图标全部消失。
+    /// </summary>
     public static bool IsWorthShowing(string? description)
         => !string.IsNullOrWhiteSpace(description)
-           && description.Contains("格式", StringComparison.Ordinal);
+           && (description.Contains("格式", StringComparison.Ordinal)
+               || description.Contains("format", StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>input 类型的一行输入。</summary>
@@ -492,7 +498,14 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void OnLanguageChanged(object? sender, EventArgs e) => RefreshSubTabs();
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        // 只刷新条目文字，不重建集合：重建会让「完成后」下拉丢掉选中项
+        AfterCompletionOptions.Refresh();
+        RefreshSubTabs();
+        // 中间信息区是 ObservableCollection：构造时填进去的字符串不会因语言事件重取
+        LoadGameInfo();
+    }
 
     /// <summary>右侧面板当前选中的页（0=常规设置，1=高级设置）。</summary>
     public int SelectedRightTab
@@ -621,15 +634,15 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public string TaskHeader => SelectedQueueItem is null ? "选择一个队列任务" : SelectedQueueItem.DisplayName;
+    public string TaskHeader => SelectedQueueItem is null ? Strings.T("Code.TasksViewModel.001", "选择一个队列任务") : SelectedQueueItem.DisplayName;
 
     public string TaskHint => SelectedQueueItem is null
-        ? "左侧为任务队列：可拖拽排序、添加同类实例、重命名、右键「从此处运行」。"
-        : $"{SelectedQueueItem.Options.Count} 项参数 · 改动即时保存到配置组「{SelectedConfiguration}」";
+        ? Strings.T("Code.TasksViewModel.002", "左侧为任务队列：可拖拽排序、添加同类实例、重命名、右键「从此处运行」。")
+        : string.Format(Strings.T("Code.TasksViewModel.003", "{0} 项参数 · 改动即时保存到配置组「{1}」"), SelectedQueueItem.Options.Count, SelectedConfiguration);
 
     public int EnabledCount => Queue.Count(q => q.IsEnabled);
 
-    public string TaskSummary => $"队列 {Queue.Count} 项 · 启用 {EnabledCount}";
+    public string TaskSummary => string.Format(Strings.T("Code.TasksViewModel.004", "队列 {0} 项 · 启用 {1}"), Queue.Count, EnabledCount);
 
     private string _preview = "{}";
 
@@ -651,8 +664,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     public bool HasError { get; private set; }
 
     public string CatalogHint => _workspace?.Resources.Config is not null
-        ? $"清单：{_workspace.Resources.InterfacePath}（任务 {_workspace.Resources.Config.MergedTasks.Count} 个 · 选项 {_workspace.Resources.Config.MergedOptions.Count} 个）"
-        : _workspace?.Resources.Errors.FirstOrDefault() ?? "未找到 interface.json，任务与参数不可用";
+        ? string.Format(Strings.T("Code.TasksViewModel.005", "清单：{0}（任务 {1} 个 · 选项 {2} 个）"), _workspace.Resources.InterfacePath, _workspace.Resources.Config.MergedTasks.Count, _workspace.Resources.Config.MergedOptions.Count)
+        : _workspace?.Resources.Errors.FirstOrDefault() ?? Strings.T("Code.TasksViewModel.047", "未找到 interface.json，任务与参数不可用");
 
     public ICommand ResetTaskCommand { get; }
     public ICommand ResetAllCommand { get; }
@@ -678,8 +691,14 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// <summary>任务行右侧齿轮：把右侧参数面板定位到该任务。</summary>
     public ICommand EditItemCommand { get; }
 
-    /// <summary>「完成后」下拉的可选项（顺序与 <see cref="RunSettings.AfterCompletionKinds"/> 一致）。</summary>
-    public static IReadOnlyList<string> AfterCompletionOptions { get; } = ["无动作", "退出程序", "关机"];
+    /// <summary>
+    /// 「完成后」下拉的可选项（顺序与 <see cref="RunSettings.AfterCompletionKinds"/> 一致）。
+    /// <para>D3：必须是稳定集合，见 <see cref="LocalizedOptions"/> —— 计算属性会让切语言后的下拉变空。</para>
+    /// </summary>
+    public LocalizedOptions AfterCompletionOptions { get; } = LocalizedOptions.Keys(
+        ("Code.TasksViewModel.006", "无动作"),
+        ("Code.TasksViewModel.007", "退出程序"),
+        ("Code.TasksViewModel.008", "关机"));
 
     /// <summary>
     /// 整轮队列正常跑完后做什么（停止 / 暂停不触发）。
@@ -700,12 +719,20 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         set
         {
+            // ComboBox 在 ItemsSource 尚未接上时偶尔会回写 -1；夹成 0 会把用户选的
+            // 「退出程序」悄悄改成「无动作」，这里直接拒绝并让绑定重取正确下标。
+            if (value < 0)
+            {
+                OnPropertyChanged(nameof(AfterCompletionIndex));
+                return;
+            }
+
             int index = Math.Clamp(value, 0, AfterCompletionOptions.Count - 1);
             if (index == 2 && AfterCompletionIndex != 2)
             {
                 MessageBoxResult confirm = MessageBox.Show(
-                    "队列跑完后将执行关机命令（60 秒倒计时，可用 shutdown /a 取消）。\n确定要选「关机」吗？",
-                    "确认危险操作",
+                    Strings.T("Code.TasksViewModel.048", "队列跑完后将执行关机命令（60 秒倒计时，可用 shutdown /a 取消）。\n确定要选「关机」吗？"),
+                    Strings.T("Code.TasksViewModel.009", "确认危险操作"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
                 if (confirm != MessageBoxResult.Yes)
@@ -744,10 +771,10 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// <summary>运行状态文案（界面右上角）。</summary>
     public string RunStateText => _runner?.State switch
     {
-        ExecutionState.Running => "运行中",
-        ExecutionState.Stopping => "停止中",
-        ExecutionState.Paused => "已暂停",
-        _ => "空闲",
+        ExecutionState.Running => Strings.T("Code.TasksViewModel.010", "运行中"),
+        ExecutionState.Stopping => Strings.T("Code.TasksViewModel.011", "停止中"),
+        ExecutionState.Paused => Strings.T("Code.TasksViewModel.012", "已暂停"),
+        _ => Strings.T("Code.TasksViewModel.013", "空闲"),
     };
 
     /// <summary>
@@ -761,20 +788,20 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             int total = Queue.Count;
             if (total == 0)
             {
-                return "队列为空 · 点 ⊕ 添加任务";
+                return Strings.T("Code.TasksViewModel.014", "队列为空 · 点 ⊕ 添加任务");
             }
 
             int done = Queue.Count(q => q.Status == TaskRunStatus.Done);
             int failed = Queue.Count(q => q.Status == TaskRunStatus.Failed);
             int skipped = Queue.Count(q => q.Status == TaskRunStatus.Skipped);
-            string counters = $"完成 {done} · 失败 {failed} · 跳过 {skipped} · 共 {total}";
+            string counters = string.Format(Strings.T("Code.TasksViewModel.015", "完成 {0} · 失败 {1} · 跳过 {2} · 共 {3}"), done, failed, skipped, total);
 
             if (_runner?.IsBusy != true)
             {
                 return $"{RunStateText} · {counters}";
             }
 
-            string current = Queue.FirstOrDefault(q => q.Status == TaskRunStatus.Running)?.DisplayName ?? "准备中";
+            string current = Queue.FirstOrDefault(q => q.Status == TaskRunStatus.Running)?.DisplayName ?? Strings.T("Code.TasksViewModel.016", "准备中");
             return $"{RunStateText} · {current} · {counters}";
         }
     }
@@ -815,12 +842,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     private void LoadGameInfo()
     {
         GameInfoCards.Clear();
-        GameInfoCards.Add(new GameInfoCard("程序版本", "MaaYys v5.16.5", "本测试构建"));
-        GameInfoCards.Add(new GameInfoCard("游戏版本", "明日方舟 1.0.0", "测试数据 · 实际版本以游戏内为准"));
-        GameInfoCards.Add(new GameInfoCard("当前活动", "SideStory「孤星」", "剩余 3 天 4 小时 12 分", urgent: true));
-        GameInfoCards.Add(new GameInfoCard("剿灭作战", "本周未完成", "建议今日内处理", urgent: true));
-        GameInfoCards.Add(new GameInfoCard("信用联络", "即将满", "请及时领取", urgent: true));
-        GameInfoCards.Add(new GameInfoCard("公告", "暂无新公告", "一切正常"));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.017", "程序版本"), "MaaYys v5.16.5", Strings.T("Code.TasksViewModel.018", "本测试构建")));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.019", "游戏版本"), "明日方舟 1.0.0", Strings.T("Code.TasksViewModel.020", "测试数据 · 实际版本以游戏内为准")));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.021", "当前活动"), "SideStory「孤星」", Strings.T("Code.TasksViewModel.022", "剩余 3 天 4 小时 12 分"), urgent: true));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.023", "剿灭作战"), Strings.T("Code.TasksViewModel.024", "本周未完成"), Strings.T("Code.TasksViewModel.025", "建议今日内处理"), urgent: true));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.026", "信用联络"), Strings.T("Code.TasksViewModel.027", "即将满"), Strings.T("Code.TasksViewModel.028", "请及时领取"), urgent: true));
+        GameInfoCards.Add(new GameInfoCard(Strings.T("Code.TasksViewModel.Announcement", "公告"), Strings.T("Code.TasksViewModel.029", "暂无新公告"), Strings.T("Code.TasksViewModel.030", "一切正常")));
     }
 
     private void LoadQueue()
@@ -1162,7 +1189,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
 
         SaveGroup(group);
-        Message = $"{SelectedConfiguration}：{EnabledCount}/{Queue.Count} 个任务已启用";
+        Message = string.Format(Strings.T("Code.TasksViewModel.031", "{0}：{1}/{2} 个任务已启用"), SelectedConfiguration, EnabledCount, Queue.Count);
         OnPropertyChanged(nameof(TaskSummary));
         OnPropertyChanged(nameof(RunOverview));
         OnPropertyChanged(nameof(TaskHint));
@@ -1187,20 +1214,20 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     {
         if (IsBusy)
         {
-            Message = "已有队列在运行，请先停止";
+            Message = Strings.T("Code.TasksViewModel.032", "已有队列在运行，请先停止");
             return;
         }
 
         if (_runner is null)
         {
-            Message = "执行入口不可用（未加载工作区）";
+            Message = Strings.T("Code.TasksViewModel.033", "执行入口不可用（未加载工作区）");
             return;
         }
 
         TaskConfiguration? group = CurrentGroup();
         if (group is null)
         {
-            Message = "没有可用的配置组：请先新建一个";
+            Message = Strings.T("Code.TasksViewModel.034", "没有可用的配置组：请先新建一个");
             return;
         }
 
@@ -1210,8 +1237,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             int enabled = _runner.BuildItems(group).Count(i => i.Enabled);
             Message = startIndex == 0
-                ? $"开始执行队列（{enabled} 项启用）"
-                : $"从第 {startIndex + 1} 项开始执行";
+                ? string.Format(Strings.T("Code.TasksViewModel.035", "开始执行队列（{0} 项启用）"), enabled)
+                : string.Format(Strings.T("Code.TasksViewModel.036", "从第 {0} 项开始执行"), startIndex + 1);
 
             await HandleSummaryAsync(_runner.RunAsync(group, startIndex));
         }
@@ -1231,13 +1258,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         try
         {
             summary = await task.ConfigureAwait(true);
-            LastRunSummary = $"成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}";
+            LastRunSummary = string.Format(Strings.T("Code.TasksViewModel.037", "成功 {0} · 失败 {1} · 跳过 {2}"), summary.Succeeded, summary.Failed, summary.Skipped);
             Message = summary.Message ?? LastRunSummary;
         }
         catch (Exception ex)
         {
             error = ex.Message;
-            Message = $"执行异常：{ex.Message}";
+            Message = string.Format(Strings.T("Code.TasksViewModel.038", "执行异常：{0}"), ex.Message);
         }
         finally
         {
@@ -1301,15 +1328,15 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(RunOverview));
         OnPropertyChanged(nameof(CanStartRun));
         Message = enabled
-            ? $"{SelectedConfiguration}：已勾选全部 {Queue.Count} 项"
-            : $"{SelectedConfiguration}：已取消全部勾选";
+            ? string.Format(Strings.T("Code.TasksViewModel.039", "{0}：已勾选全部 {1} 项"), SelectedConfiguration, Queue.Count)
+            : string.Format(Strings.T("Code.TasksViewModel.040", "{0}：已取消全部勾选"), SelectedConfiguration);
     }
 
     private void StopRun()
     {
         if (_runner?.Stop() == true)
         {
-            Message = "正在停止…";
+            Message = Strings.T("Code.TasksViewModel.041", "正在停止…");
         }
     }
 
@@ -1324,7 +1351,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             if (_runner.Pause())
             {
-                Message = "正在暂停…";
+                Message = Strings.T("Code.TasksViewModel.042", "正在暂停…");
             }
 
             return;
@@ -1712,7 +1739,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         entry.Options.Clear();
         SaveGroup(group);
         RebuildOptionRows();
-        Message = $"已把「{entry.Name}」的参数恢复为默认值";
+        Message = string.Format(Strings.T("Code.TasksViewModel.043", "已把「{0}」的参数恢复为默认值"), entry.Name);
     }
 
     private void ResetAllOptions()
@@ -1732,7 +1759,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         SaveGroup(group);
         RebuildOptionRows();
-        Message = $"已清空本配置组的 {cleared} 项参数取值";
+        Message = string.Format(Strings.T("Code.TasksViewModel.044", "已清空本配置组的 {0} 项参数取值"), cleared);
     }
 
     private void SaveCurrent()
@@ -1754,7 +1781,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         catch (IOException ex)
         {
             HasError = true;
-            Message = $"保存失败：{ex.Message}";
+            Message = string.Format(Strings.T("Code.TasksViewModel.045", "保存失败：{0}"), ex.Message);
         }
 
         OnPropertyChanged(nameof(HasError));
@@ -1790,7 +1817,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
         catch (JsonException ex)
         {
-            Preview = $"编译失败：{ex.Message}";
+            Preview = string.Format(Strings.T("Code.TasksViewModel.046", "编译失败：{0}"), ex.Message);
         }
     }
 
@@ -1815,7 +1842,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         }
         catch (JsonException ex)
         {
-            GlobalPreview = $"编译失败：{ex.Message}";
+            GlobalPreview = string.Format(Strings.T("Code.TasksViewModel.046", "编译失败：{0}"), ex.Message);
         }
     }
 

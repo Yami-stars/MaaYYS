@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using MaaYys.Engine.Devices;
 using MaaYys.Engine.Native;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine;
 
@@ -95,7 +96,7 @@ public sealed class MaaWin32Controller : IDisposable
                 var status = candidate.Connect();
                 if (status != MaaStatus.Succeeded)
                 {
-                    notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 连接失败({status})");
+                    notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.001", "{0}: 连接失败({1})"), MaaWin32MethodNames.ScreencapName(method), status));
                     candidate.Dispose();
                     continue;
                 }
@@ -103,14 +104,14 @@ public sealed class MaaWin32Controller : IDisposable
                 var probe = candidate.Capture();
                 if (probe is null)
                 {
-                    notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 截图为空");
+                    notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.002", "{0}: 截图为空"), MaaWin32MethodNames.ScreencapName(method)));
                     candidate.Dispose();
                     continue;
                 }
 
                 if (probe.NonBlackRatio < 0.01)
                 {
-                    notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 画面几乎全黑（非黑比例 {probe.NonBlackRatio:P1}）");
+                    notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.003", "{0}: 画面几乎全黑（非黑比例 {1:P1}）"), MaaWin32MethodNames.ScreencapName(method), probe.NonBlackRatio));
                     if (!isLast)
                     {
                         candidate.Dispose();
@@ -119,7 +120,7 @@ public sealed class MaaWin32Controller : IDisposable
                 }
                 else if (probe.HasSevereBlackBorder)
                 {
-                    notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 黑边严重(右{probe.BlackBorderRight}px 下{probe.BlackBorderBottom}px, {probe.Width}x{probe.Height})");
+                    notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.004", "{0}: 黑边严重(右{1}px 下{2}px, {3}x{4})"), MaaWin32MethodNames.ScreencapName(method), probe.BlackBorderRight, probe.BlackBorderBottom, probe.Width, probe.Height));
                     if (!isLast)
                     {
                         candidate.Dispose();
@@ -128,7 +129,7 @@ public sealed class MaaWin32Controller : IDisposable
                 }
                 else
                 {
-                    notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 可用（黑边 右{probe.BlackBorderRight}px 下{probe.BlackBorderBottom}px）");
+                    notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.005", "{0}: 可用（黑边 右{1}px 下{2}px）"), MaaWin32MethodNames.ScreencapName(method), probe.BlackBorderRight, probe.BlackBorderBottom));
                 }
 
                 candidate.ScreencapMethod = method;
@@ -138,7 +139,7 @@ public sealed class MaaWin32Controller : IDisposable
             }
             catch (Exception ex)
             {
-                notes.Add($"{MaaWin32MethodNames.ScreencapName(method)}: 异常 {ex.Message}");
+                notes.Add(string.Format(Strings.T("Code.MaaControllerWrapper.006", "{0}: 异常 {1}"), MaaWin32MethodNames.ScreencapName(method), ex.Message));
                 candidate?.Dispose();
             }
         }

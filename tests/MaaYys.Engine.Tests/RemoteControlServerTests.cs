@@ -472,9 +472,25 @@ public sealed class RemoteControlServerTests
                 int port = ((IPEndPoint)probe.LocalEndpoint).Port;
                 probe.Stop();
 
-                if (!ReservedPorts.Contains(port) && UsedPorts.Add(port))
+                if (ReservedPorts.Contains(port) || !UsedPorts.Add(port))
                 {
+                    continue;
+                }
+
+                // TcpListener 认为空闲，不等于 HttpListener 能绑：HTTP.sys 还有系统
+                // 保留端口段与 URL ACL（实测 10245/10246 这类端口对非管理员「拒绝访问」）。
+                // 用与被测服务相同的前缀真绑一次再释放，把这类端口挡在用例之外。
+                try
+                {
+                    using HttpListener httpProbe = new();
+                    httpProbe.Prefixes.Add($"http://127.0.0.1:{port}/");
+                    httpProbe.Start();
+                    httpProbe.Stop();
                     return port;
+                }
+                catch (HttpListenerException)
+                {
+                    continue;
                 }
             }
         }

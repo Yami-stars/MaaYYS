@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views;
 
@@ -159,7 +160,7 @@ public partial class MainWindow
     {
         Settings.Guide.Finish();
         CloseGuide();
-        _viewModel.ShowToast("引导完成", "想再看一遍，去「设置 → 引导」点重新开始。");
+        _viewModel.ShowToast(Strings.T("Code.MainWindow.Guide.001", "引导完成"), Strings.T("Code.MainWindow.Guide.002", "想再看一遍，去「设置 → 引导」点重新开始。"));
     }
 
     private void SkipGuide()

@@ -1,4 +1,5 @@
 using MaaYys.Engine.Session;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Execution;
 
@@ -218,13 +219,13 @@ public sealed class QueueExecutor : IDisposable
                 (now - _itemStartedAt).TotalSeconds >= Options.MaxDurationSeconds)
             {
                 _attemptAbortReason = "duration";
-                message = $"超过运行时长上限（{Options.MaxDurationSeconds}s），已中止";
+                message = string.Format(Strings.T("Code.QueueExecutor.001", "超过运行时长上限（{0}s），已中止"), Options.MaxDurationSeconds);
             }
             else if (Options.StallTimeoutSeconds > 0 &&
                      (now - _lastActivity).TotalSeconds >= Options.StallTimeoutSeconds)
             {
                 _attemptAbortReason = "stall";
-                message = $"停滞超时（{Options.StallTimeoutSeconds}s 无进展），已中止";
+                message = string.Format(Strings.T("Code.QueueExecutor.002", "停滞超时（{0}s 无进展），已中止"), Options.StallTimeoutSeconds);
             }
 
             if (message is null)
@@ -301,7 +302,7 @@ public sealed class QueueExecutor : IDisposable
                 if (_stopRequested || runCts.IsCancellationRequested)
                 {
                     outcome = ExecutionOutcome.Stopped;
-                    message = "已停止";
+                    message = Strings.T("Code.QueueExecutor.003", "已停止");
                     abort = true;
                     break;
                 }
@@ -309,7 +310,7 @@ public sealed class QueueExecutor : IDisposable
                 if (_pauseRequested)
                 {
                     outcome = ExecutionOutcome.Paused;
-                    message = "已暂停";
+                    message = Strings.T("Code.QueueExecutor.004", "已暂停");
                     abort = true;
                     break;
                 }
@@ -319,12 +320,12 @@ public sealed class QueueExecutor : IDisposable
                 if (!item.Enabled)
                 {
                     skipped++;
-                    Report(item, index, TaskRunStatus.Skipped, "已禁用，跳过");
-                    AddResult(item, TaskRunStatus.Skipped, "已禁用", null);
+                    Report(item, index, TaskRunStatus.Skipped, Strings.T("Code.QueueExecutor.005", "已禁用，跳过"));
+                    AddResult(item, TaskRunStatus.Skipped, Strings.T("Code.QueueExecutor.006", "已禁用"), null);
                     continue;
                 }
 
-                Report(item, index, TaskRunStatus.Pending, "排队中");
+                Report(item, index, TaskRunStatus.Pending, Strings.T("Code.QueueExecutor.007", "排队中"));
 
                 AttemptResult? final = null;
                 int maxAttempts = Options.MaxRetries + 1;
@@ -335,7 +336,7 @@ public sealed class QueueExecutor : IDisposable
                     {
                         if (Options.RetryDelayMs > 0)
                         {
-                            Report(item, index, TaskRunStatus.Pending, $"等待重试（{attempt}/{Options.MaxRetries}）");
+                            Report(item, index, TaskRunStatus.Pending, string.Format(Strings.T("Code.QueueExecutor.008", "等待重试（{0}/{1}）"), attempt, Options.MaxRetries));
                             try
                             {
                                 await Task.Delay(Options.RetryDelayMs, runCts.Token).ConfigureAwait(false);
@@ -352,7 +353,7 @@ public sealed class QueueExecutor : IDisposable
                         break;
                     }
 
-                    Report(item, index, TaskRunStatus.Running, attempt == 0 ? "运行中" : $"重试第 {attempt} 次");
+                    Report(item, index, TaskRunStatus.Running, attempt == 0 ? Strings.T("Code.QueueExecutor.009", "运行中") : string.Format(Strings.T("Code.QueueExecutor.010", "重试第 {0} 次"), attempt));
                     AttemptResult result = await RunOnceAsync(item, index, runCts.Token).ConfigureAwait(false);
 
                     if (result.Kind == AttemptKind.Success)
@@ -381,7 +382,7 @@ public sealed class QueueExecutor : IDisposable
                 {
                     // 未真正执行就被打断了（停止/暂停）
                     outcome = _stopRequested ? ExecutionOutcome.Stopped : ExecutionOutcome.Paused;
-                    message = _stopRequested ? "已停止" : "已暂停";
+                    message = _stopRequested ? Strings.T("Code.QueueExecutor.003", "已停止") : Strings.T("Code.QueueExecutor.004", "已暂停");
                     abort = true;
                     break;
                 }
@@ -390,24 +391,24 @@ public sealed class QueueExecutor : IDisposable
                 {
                     case AttemptKind.Success:
                         succeeded++;
-                        Report(item, index, TaskRunStatus.Done, "完成", final.Run);
+                        Report(item, index, TaskRunStatus.Done, Strings.T("Code.QueueExecutor.011", "完成"), final.Run);
                         AddResult(item, TaskRunStatus.Done, null, final.Run?.Duration);
                         break;
 
                     case AttemptKind.Pause:
-                        Report(item, index, TaskRunStatus.Stopped, "已暂停，稍后从本任务重跑", final.Run);
-                        AddResult(item, TaskRunStatus.Stopped, "已暂停", final.Run?.Duration);
+                        Report(item, index, TaskRunStatus.Stopped, Strings.T("Code.QueueExecutor.012", "已暂停，稍后从本任务重跑"), final.Run);
+                        AddResult(item, TaskRunStatus.Stopped, Strings.T("Code.QueueExecutor.004", "已暂停"), final.Run?.Duration);
                         outcome = ExecutionOutcome.Paused;
-                        message = $"已暂停于「{item.DisplayName}」";
+                        message = string.Format(Strings.T("Code.QueueExecutor.013", "已暂停于「{0}」"), item.DisplayName);
                         _resumeIndex = index;
                         abort = true;
                         break;
 
                     case AttemptKind.Stop:
-                        Report(item, index, TaskRunStatus.Stopped, "已停止", final.Run);
-                        AddResult(item, TaskRunStatus.Stopped, "已停止", final.Run?.Duration);
+                        Report(item, index, TaskRunStatus.Stopped, Strings.T("Code.QueueExecutor.003", "已停止"), final.Run);
+                        AddResult(item, TaskRunStatus.Stopped, Strings.T("Code.QueueExecutor.003", "已停止"), final.Run?.Duration);
                         outcome = ExecutionOutcome.Stopped;
-                        message = "已停止";
+                        message = Strings.T("Code.QueueExecutor.003", "已停止");
                         abort = true;
                         break;
 
@@ -418,7 +419,7 @@ public sealed class QueueExecutor : IDisposable
                         if (Options.StopOnFailure)
                         {
                             outcome = ExecutionOutcome.Failed;
-                            message = $"「{item.DisplayName}」失败：{final.Message}";
+                            message = string.Format(Strings.T("Code.QueueExecutor.014", "「{0}」失败：{1}"), item.DisplayName, final.Message);
                             abort = true;
                         }
 
@@ -447,7 +448,7 @@ public sealed class QueueExecutor : IDisposable
             if (!abort && outcome == ExecutionOutcome.Completed)
             {
                 _resumeIndex = items.Count;
-                message ??= $"队列完成：成功 {succeeded} · 失败 {failed} · 跳过 {skipped}";
+                message ??= string.Format(Strings.T("Code.QueueExecutor.015", "队列完成：成功 {0} · 失败 {1} · 跳过 {2}"), succeeded, failed, skipped);
             }
 
             _state = outcome == ExecutionOutcome.Paused ? ExecutionState.Paused : ExecutionState.Idle;
@@ -480,11 +481,11 @@ public sealed class QueueExecutor : IDisposable
         try
         {
             run = await _host.RunTaskAsync(item.Entry, item.PipelineOverride, attemptCts.Token).ConfigureAwait(false)
-                  ?? TaskRun.Rejected(item.Entry, "宿主未返回任务记录");
+                  ?? TaskRun.Rejected(item.Entry, Strings.T("Code.QueueExecutor.016", "宿主未返回任务记录"));
         }
         catch (OperationCanceledException)
         {
-            run = TaskRun.Rejected(item.Entry, "已取消");
+            run = TaskRun.Rejected(item.Entry, Strings.T("Code.QueueExecutor.017", "已取消"));
         }
         catch (Exception ex)
         {
@@ -508,13 +509,13 @@ public sealed class QueueExecutor : IDisposable
         {
             "pause" => AttemptResult.Paused(run),
             "stop" => AttemptResult.Stopped(run),
-            "stall" => AttemptResult.Failed(run, $"停滞超时（{Options.StallTimeoutSeconds}s 无进展）", fatal: true),
-            "duration" => AttemptResult.Failed(run, $"超过运行时长上限（{Options.MaxDurationSeconds}s）", fatal: true),
+            "stall" => AttemptResult.Failed(run, string.Format(Strings.T("Code.QueueExecutor.018", "停滞超时（{0}s 无进展）"), Options.StallTimeoutSeconds), fatal: true),
+            "duration" => AttemptResult.Failed(run, string.Format(Strings.T("Code.QueueExecutor.019", "超过运行时长上限（{0}s）"), Options.MaxDurationSeconds), fatal: true),
             _ => run.State switch
             {
                 TaskState.Succeeded => AttemptResult.Succeeded(run),
                 TaskState.Stopped => AttemptResult.Stopped(run),
-                _ => AttemptResult.Failed(run, run.FailureMessage ?? $"任务失败（{run.State}）", fatal: false),
+                _ => AttemptResult.Failed(run, run.FailureMessage ?? string.Format(Strings.T("Code.QueueExecutor.020", "任务失败（{0}）"), run.State), fatal: false),
             },
         };
     }
@@ -591,8 +592,8 @@ public sealed class QueueExecutor : IDisposable
         public static AttemptResult Failed(TaskRun run, string message, bool fatal) =>
             new(AttemptKind.Failure, run, message, fatal);
 
-        public static AttemptResult Paused(TaskRun run) => new(AttemptKind.Pause, run, "已暂停", false);
+        public static AttemptResult Paused(TaskRun run) => new(AttemptKind.Pause, run, Strings.T("Code.QueueExecutor.004", "已暂停"), false);
 
-        public static AttemptResult Stopped(TaskRun run) => new(AttemptKind.Stop, run, "已停止", false);
+        public static AttemptResult Stopped(TaskRun run) => new(AttemptKind.Stop, run, Strings.T("Code.QueueExecutor.003", "已停止"), false);
     }
 }

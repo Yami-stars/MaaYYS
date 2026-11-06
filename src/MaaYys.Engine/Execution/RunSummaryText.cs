@@ -1,4 +1,5 @@
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Execution;
 
@@ -26,40 +27,40 @@ public static class RunSummaryText
     {
         if (!string.IsNullOrWhiteSpace(error))
         {
-            return (LogLevel.Error, $"任务已结束，执行出错：{error}");
+            return (LogLevel.Error, string.Format(Strings.T("Code.RunSummaryText.001", "任务已结束，执行出错：{0}"), error));
         }
 
         // 停止 / 暂停不是「结束」：这时候没跑到的任务什么状态都没有，
         // 列失败清单会把「自己点的停止」说成「任务出错」。
         if (outcome == ExecutionOutcome.Stopped)
         {
-            return (LogLevel.Warn, "任务已停止。");
+            return (LogLevel.Warn, Strings.T("Code.RunSummaryText.002", "任务已停止。"));
         }
 
         if (outcome == ExecutionOutcome.Paused)
         {
-            return (LogLevel.Warn, "任务已暂停。");
+            return (LogLevel.Warn, Strings.T("Code.RunSummaryText.003", "任务已暂停。"));
         }
 
         if (failures.Count == 0)
         {
-            string message = $"任务已结束，{succeeded} 个任务全部完成。";
+            string message = string.Format(Strings.T("Code.RunSummaryText.004", "任务已结束，{0} 个任务全部完成。"), succeeded);
             if (skipped > 0)
             {
-                message += $"（跳过 {skipped} 个）";
+                message += string.Format(Strings.T("Code.RunSummaryText.005", "（跳过 {0} 个）"), skipped);
             }
 
             return (LogLevel.Info, message);
         }
 
         // 参考图的样子：标题一行，然后「任务名 / (用时 …)」两行一组。
-        List<string> lines = ["任务已结束，以下任务出现错误："];
+        List<string> lines = [Strings.T("Code.RunSummaryText.006", "任务已结束，以下任务出现错误：")];
         foreach (RunSummaryFailure failure in failures)
         {
             lines.Add(failure.Name);
             if (failure.Duration is { } duration)
             {
-                lines.Add($"(用时 {FormatDuration(duration)})");
+                lines.Add(string.Format(Strings.T("Code.RunSummaryText.007", "(用时 {0})"), FormatDuration(duration)));
             }
         }
 

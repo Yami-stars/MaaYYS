@@ -70,10 +70,10 @@ public partial class App : Application
 
         // GUI 子系统进程没有控制台，异常必须落文件，否则崩溃后无迹可查
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            CrashLog($"【致命】{args.ExceptionObject}");
+            CrashLog(string.Format(Strings.T("Code.App.xaml.001", "【致命】{0}"), args.ExceptionObject));
         DispatcherUnhandledException += (_, args) =>
         {
-            CrashLog($"【UI 线程未处理】{args.Exception}");
+            CrashLog(string.Format(Strings.T("Code.App.xaml.002", "【UI 线程未处理】{0}"), args.Exception));
 
             // 数据绑定异常兜底（P6.11）：典型场景是把只读属性绑到默认 TwoWay 的属性上
             // （WPF 里 Run.Text / TextBox.Text 都是 TwoWay），异常在渲染阶段才抛，
@@ -86,12 +86,12 @@ public partial class App : Application
                 args.Handled = true;
                 if (MainWindow?.DataContext is MainViewModel vm)
                 {
-                    vm.ShowToast("界面异常", "某个控件的数据绑定失败，已跳过它的显示；详细信息见 debug/crash.log。");
+                    vm.ShowToast(Strings.T("Code.App.xaml.003", "界面异常"), "某个控件的数据绑定失败，已跳过它的显示；详细信息见 debug/crash.log。");
                 }
             }
         };
         TaskScheduler.UnobservedTaskException += (_, args) =>
-            CrashLog($"【未观察的 Task 异常】{args.Exception}");
+            CrashLog(string.Format(Strings.T("Code.App.xaml.004", "【未观察的 Task 异常】{0}"), args.Exception));
 
         // 关掉 Windows 效率模式：否则最小化后进程被降频/挂起，恢复时渲染表面重建慢，
         // 表现为「窗口弹出来了但内容是空的」。
@@ -495,7 +495,7 @@ public partial class App : Application
                     window.UpdateLayout();
                     FitLog(LayoutFitAudit.Format(
                         LayoutFitAudit.Collect(window),
-                        $"语言 {Strings.Language} | 窗口 {(int)window.ActualWidth}x{(int)window.ActualHeight} | {string.Join(' ', e.Args)}"));
+                        string.Format(Strings.T("Code.App.xaml.005", "语言 {0} | 窗口 {1}x{2} | {3}"), Strings.Language, (int)window.ActualWidth, (int)window.ActualHeight, string.Join(' ', e.Args))));
                 }
 
                 window.UpdateLayout();
@@ -532,20 +532,20 @@ public partial class App : Application
         }
 
         InstanceViewModel instance = viewModel.CurrentInstance;
-        DiagLog($"连接实例「{instance.DisplayName}」…");
+        DiagLog(string.Format(Strings.T("Code.App.xaml.006", "连接实例「{0}」…"), instance.DisplayName));
         instance.ConnectCommand.Execute(null);
         for (int i = 0; i < 60 && instance.State is InstanceState.Connecting or InstanceState.Disconnected; i++)
         {
             await Task.Delay(150);
         }
 
-        // 资源链加载在连接成功后异步进行，等它落定再记录，否则抓到的是「正在加载…」的中间态
-        for (int i = 0; i < 40 && instance.ResourceStatus.StartsWith("正在加载"); i++)
+        // 资源链加载在连接成功后异步进行，等它落定再记录（D3：读结构化加载标记，不看文案）
+        for (int i = 0; i < 40 && instance.IsResourceLoading; i++)
         {
             await Task.Delay(150);
         }
 
-        DiagLog($"状态={instance.State} | {instance.StatusText} | {instance.FrameInfo} | 资源={instance.ResourceStatus}");
+        DiagLog(string.Format(Strings.T("Code.App.xaml.007", "状态={0} | {1} | {2} | 资源={3}"), instance.State, instance.StatusText, instance.FrameInfo, instance.ResourceStatus));
 
         // P2.5：资源集热切换验证（不重连、不重启）。支持逗号分隔多目标，便于验证双向切换。
         if (switchResource is not null && instance.State == InstanceState.Connected)
@@ -614,7 +614,7 @@ public partial class App : Application
             Level = LogLevel.Info,
             Source = "System",
             Category = "lifecycle",
-            Message = "日志页已打开",
+            Message = Strings.T("Code.App.xaml.008", "日志页已打开"),
         });
     }
 
@@ -755,7 +755,7 @@ public partial class App : Application
         const int totalSteps = 12;
         int steps = ScreenshotMode ? 6 : totalSteps;
 
-        vm.Workspace.Log.Info("Updater", "检测到新版本且已开启自动更新，开始后台下载并安装…", "update");
+        vm.Workspace.Log.Info("Updater", Strings.T("Code.App.xaml.009", "检测到新版本且已开启自动更新，开始后台下载并安装…"), "update");
 
         for (int step = 1; step <= steps; step++)
         {
@@ -770,7 +770,7 @@ public partial class App : Application
                 Message = MaaYys.Engine.Update.UpdateProgressText.Format("GitHub", received, total, speed),
             });
 
-            vm.ApplyUpdateProgress(new UpdateProgressEventArgs("downloading", "游戏资源正在更新"));
+            vm.ApplyUpdateProgress(new UpdateProgressEventArgs("downloading", Strings.T("Code.App.xaml.010", "游戏资源正在更新")));
 
             await Task.Delay(420);
         }
@@ -782,8 +782,8 @@ public partial class App : Application
 
         // 非截图：把整条链路走完 —— 安装包就绪 → 重启后由新进程补的「已更新」提示。
         // 这里不重启，直接用完成通知表现那一刻，界面与实际更新后看到的一致。
-        vm.ApplyUpdateProgress(new UpdateProgressEventArgs("ready", "游戏资源正在更新"));
-        vm.Workspace.Log.Info("Updater", "更新包已就绪，准备重启以完成安装。", "update");
+        vm.ApplyUpdateProgress(new UpdateProgressEventArgs("ready", Strings.T("Code.App.xaml.010", "游戏资源正在更新")));
+        vm.Workspace.Log.Info("Updater", Strings.T("Code.App.xaml.011", "更新包已就绪，准备重启以完成安装。"), "update");
         await Task.Delay(1200);
 
         vm.NotifyUpdateFinished(new UpdateCompletion

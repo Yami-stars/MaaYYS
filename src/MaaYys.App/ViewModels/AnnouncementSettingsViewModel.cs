@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.Engine.Announcement;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -17,7 +18,7 @@ namespace MaaYys.App.ViewModels;
 public sealed class AnnouncementSettingsViewModel : SettingsSectionViewModel, IDisposable
 {
     private readonly AnnouncementService? _service;
-    private string _statusText = "尚未拉取";
+    private string _statusText = Strings.T("Code.AnnouncementSettingsViewModel.001", "尚未拉取");
     private bool _isRefreshing;
 
     public AnnouncementSettingsViewModel(InstanceWorkspace? workspace)
@@ -124,15 +125,15 @@ public sealed class AnnouncementSettingsViewModel : SettingsSectionViewModel, ID
         {
             if (_service is null)
             {
-                return "工作区未加载";
+                return Strings.T("Code.AnnouncementSettingsViewModel.002", "工作区未加载");
             }
 
             if (_service.LastError is { Length: > 0 } error)
             {
-                return $"拉取失败：{error}";
+                return string.Format(Strings.T("Code.AnnouncementSettingsViewModel.003", "拉取失败：{0}"), error);
             }
 
-            return _service.Last is null ? "还没有拉取过公告" : "暂无公告";
+            return _service.Last is null ? Strings.T("Code.AnnouncementSettingsViewModel.007", "还没有拉取过公告") : Strings.T("Code.AnnouncementSettingsViewModel.008", "暂无公告");
         }
     }
 
@@ -146,14 +147,14 @@ public sealed class AnnouncementSettingsViewModel : SettingsSectionViewModel, ID
         }
 
         IsRefreshing = true;
-        StatusText = "正在拉取…";
+        StatusText = Strings.T("Code.AnnouncementSettingsViewModel.004", "正在拉取…");
 
         try
         {
             AnnouncementResult result = await _service.RefreshAsync();
             StatusText = result.Success
-                ? $"已更新（{DateTime.Now:HH:mm:ss}，{result.Items.Count} 条）"
-                : $"拉取失败：{result.Error}";
+                ? string.Format(Strings.T("Code.AnnouncementSettingsViewModel.009", "已更新（{0:HH:mm:ss}，{1} 条）"), DateTime.Now, result.Items.Count)
+                : string.Format(Strings.T("Code.AnnouncementSettingsViewModel.003", "拉取失败：{0}"), result.Error);
             if (!result.Success)
             {
                 Message = StatusText;
@@ -161,7 +162,7 @@ public sealed class AnnouncementSettingsViewModel : SettingsSectionViewModel, ID
         }
         catch (Exception ex)
         {
-            StatusText = $"拉取异常：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.AnnouncementSettingsViewModel.005", "拉取异常：{0}"), ex.Message);
         }
         finally
         {
@@ -196,11 +197,11 @@ public sealed class AnnouncementSettingsViewModel : SettingsSectionViewModel, ID
 
             if (_service.Last is { } last)
             {
-                StatusText = $"上次成功拉取：{last.FetchedAt:yyyy-MM-dd HH:mm}（{last.Items.Count} 条）";
+                StatusText = string.Format(Strings.T("Code.AnnouncementSettingsViewModel.006", "上次成功拉取：{0:yyyy-MM-dd HH:mm}（{1} 条）"), last.FetchedAt, last.Items.Count);
             }
             else if (_service.LastError is { Length: > 0 } error)
             {
-                StatusText = $"拉取失败：{error}";
+                StatusText = string.Format(Strings.T("Code.AnnouncementSettingsViewModel.003", "拉取失败：{0}"), error);
             }
         }
 

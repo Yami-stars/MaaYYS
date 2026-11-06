@@ -37,6 +37,12 @@ public static class LogCategories
     /// 点击跳到「设置 → 更新」，和顶栏的更新提示同一个去处。
     /// </summary>
     public const string UpdateDone = "update.done";
+
+    /// <summary>
+    /// 「开始执行…」分隔行（D3）：界面按这个分类画标题，不再靠中文前缀判断。
+    /// 日志正文翻成英文后，原先的 StartsWith("开始执行") 会静默失效。
+    /// </summary>
+    public const string QueueStarted = "queue.start";
 }
 
 /// <summary>

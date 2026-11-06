@@ -576,6 +576,7 @@
                                HorizontalAlignment="Center" TextWrapping="Wrap" />
                     <Border Height="1" Margin="0,6,0,4" Background="{DynamicResource BorderBrush}" />
                     <ComboBox x:Name="AfterCompletionBox" Style="{StaticResource AfterCompletionCombo}"
+                              ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                               ItemsSource="{Binding AfterCompletionOptions}"
                               SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}"
                               ToolTip="{l10n:Loc TasksView.ComboBox2.ToolTip}" />

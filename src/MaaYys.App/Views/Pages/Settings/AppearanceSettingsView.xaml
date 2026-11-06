@@ -29,6 +29,7 @@
                         <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc AppearanceSettingsView.TextBlock4.Text}" />
                         <ComboBox Grid.Column="1" Margin="0,0,12,0"
                                   Style="{StaticResource SettingsCombo}"
+                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                                   ItemsSource="{Binding Themes}"
                                   SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" />
                         <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
@@ -73,6 +74,7 @@
                         <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc AppearanceSettingsView.TextBlock18.Text}" />
                         <ComboBox Grid.Column="1" Margin="0,0,12,0"
                                   Style="{StaticResource SettingsCombo}"
+                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                                   ItemsSource="{Binding Languages}"
                                   SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" />
                     </Grid>

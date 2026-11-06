@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.Win32;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Themes;
 
@@ -119,9 +120,9 @@ public static class ThemeManager
     /// <summary>偏好的中文名（主窗口按钮与设置页共用，避免两处文案漂移）。</summary>
     public static string Describe(ThemePreference preference) => preference switch
     {
-        ThemePreference.Light => "明色",
-        ThemePreference.System => "跟随系统",
-        _ => "暗色",
+        ThemePreference.Light => Strings.T("Code.ThemeManager.001", "明色"),
+        ThemePreference.System => Strings.T("Code.ThemeManager.002", "跟随系统"),
+        _ => Strings.T("Code.ThemeManager.003", "暗色"),
     };
 
     /// <summary>下拉下标 ↔ 偏好（顺序与设置页的列表一致：暗色 / 明色 / 跟随系统）。</summary>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MaaYys.Engine.Native;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Session;
 
@@ -160,7 +161,7 @@ public sealed class TaskStateMachine
         long taskId = TryReadTaskId(detailsJson);
         if (taskId == 0)
         {
-            LastTransitionError = $"事件 {message} 缺少 task_id，已忽略";
+            LastTransitionError = string.Format(Strings.T("Code.TaskStateMachine.001", "事件 {0} 缺少 task_id，已忽略"), message);
             return false;
         }
 
@@ -172,7 +173,7 @@ public sealed class TaskStateMachine
 
         if (run is null)
         {
-            LastTransitionError = $"事件 {message} 指向未登记的 task_id={taskId}，已忽略";
+            LastTransitionError = string.Format(Strings.T("Code.TaskStateMachine.002", "事件 {0} 指向未登记的 task_id={1}，已忽略"), message, taskId);
             return false;
         }
 

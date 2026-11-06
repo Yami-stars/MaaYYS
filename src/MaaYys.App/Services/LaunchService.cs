@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Devices;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -66,21 +67,21 @@ public sealed class LaunchService
         StartupSettings startup = _configurations.Settings.Startup;
         if (!startup.AutoLaunchOnConnect && !ignoreToggle)
         {
-            return new LaunchResult(LaunchOutcome.Disabled, "未开启「连接时自动启动前置程序」");
+            return new LaunchResult(LaunchOutcome.Disabled, Strings.T("Code.LaunchService.001", "未开启「连接时自动启动前置程序」"));
         }
 
         if (string.IsNullOrWhiteSpace(startup.PreProgramPath))
         {
-            return new LaunchResult(LaunchOutcome.Disabled, "未配置前置程序路径");
+            return new LaunchResult(LaunchOutcome.Disabled, Strings.T("Code.LaunchService.002", "未配置前置程序路径"));
         }
 
         string path = Environment.ExpandEnvironmentVariables(startup.PreProgramPath);
         if (!File.Exists(path))
         {
-            return new LaunchResult(LaunchOutcome.NotFound, $"前置程序不存在：{path}");
+            return new LaunchResult(LaunchOutcome.NotFound, string.Format(Strings.T("Code.LaunchService.003", "前置程序不存在：{0}"), path));
         }
 
-        report?.Invoke($"正在启动前置程序：{Path.GetFileName(path)}");
+        report?.Invoke(string.Format(Strings.T("Code.LaunchService.004", "正在启动前置程序：{0}"), Path.GetFileName(path)));
         int processId;
         try
         {
@@ -100,12 +101,12 @@ public sealed class LaunchService
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            return new LaunchResult(LaunchOutcome.Failed, $"启动前置程序失败：{ex.Message}");
+            return new LaunchResult(LaunchOutcome.Failed, string.Format(Strings.T("Code.LaunchService.005", "启动前置程序失败：{0}"), ex.Message));
         }
 
         // 等窗口出现（上限 PreProgramWaitSeconds；每 500ms 扫一次）
         int waitSeconds = Math.Max(0, startup.PreProgramWaitSeconds);
-        report?.Invoke($"已启动（PID {processId}），最多等待 {waitSeconds} 秒直到窗口出现…");
+        report?.Invoke(string.Format(Strings.T("Code.LaunchService.006", "已启动（PID {0}），最多等待 {1} 秒直到窗口出现…"), processId, waitSeconds));
 
         string? titleRegex = string.IsNullOrWhiteSpace(definition.Win32TitleRegex) ? null : definition.Win32TitleRegex;
         string? classRegex = string.IsNullOrWhiteSpace(definition.Win32ClassRegex) ? null : definition.Win32ClassRegex;
@@ -117,14 +118,14 @@ public sealed class LaunchService
 
             if (definition.DeviceKind == InstanceDeviceKind.Win32 && WindowReady(titleRegex, classRegex))
             {
-                return new LaunchResult(LaunchOutcome.WindowReady, "窗口已出现", processId);
+                return new LaunchResult(LaunchOutcome.WindowReady, Strings.T("Code.LaunchService.007", "窗口已出现"), processId);
             }
 
             if (DateTimeOffset.Now >= deadline)
             {
                 return new LaunchResult(
                     LaunchOutcome.WindowMissing,
-                    $"已启动前置程序，但 {waitSeconds} 秒内未等到窗口（标题正则「{definition.Win32TitleRegex}」）",
+                    string.Format(Strings.T("Code.LaunchService.008", "已启动前置程序，但 {0} 秒内未等到窗口（标题正则「{1}」）"), waitSeconds, definition.Win32TitleRegex),
                     processId);
             }
 

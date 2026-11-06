@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Resources;
 
@@ -43,7 +44,7 @@ public sealed class PipelineDefaults
         {
             if (IsEmpty)
             {
-                return "无默认值";
+                return Strings.T("Code.PipelineDefaults.001", "无默认值");
             }
 
             List<string> parts = [];
@@ -112,7 +113,7 @@ public sealed class PipelineDefaults
                     {
                         warnings?.Add(
                             $"default_pipeline.json 的 `{section.Name}` 段里写了 `{field}`，"
-                            + "本工具只模拟 Default 段，可达性分析可能偏保守");
+                            + Strings.T("Code.PipelineDefaults.002", "本工具只模拟 Default 段，可达性分析可能偏保守"));
                     }
                 }
             }

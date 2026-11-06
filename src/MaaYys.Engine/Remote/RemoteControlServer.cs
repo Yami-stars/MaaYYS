@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Remote;
 
@@ -547,7 +548,7 @@ public sealed class RemoteControlServer : IDisposable
                     ok = stopped,
                     message = stopped ? "已请求停止" : "当前没有正在运行的队列",
                 }).ConfigureAwait(false);
-                return (stopped ? 200 : 409, stopped ? "已请求停止" : "空闲");
+                return (stopped ? 200 : 409, stopped ? "已请求停止" : Strings.T("Code.RemoteControlServer.001", "空闲"));
             }
 
             default:

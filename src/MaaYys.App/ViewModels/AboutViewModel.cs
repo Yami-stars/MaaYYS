@@ -1,6 +1,7 @@
 using System.IO;
 using System.Reflection;
 using MaaYys.App.Services;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -21,7 +22,7 @@ public sealed class AboutViewModel : SettingsSectionViewModel
         get
         {
             Version? version = Assembly.GetExecutingAssembly().GetName().Version;
-            return version is null ? "未知" : $"{version.Major}.{version.Minor}.{version.Build}";
+            return version is null ? Strings.T("Code.AboutViewModel.002", "未知") : $"{version.Major}.{version.Minor}.{version.Build}";
         }
     }
 
@@ -36,16 +37,16 @@ public sealed class AboutViewModel : SettingsSectionViewModel
             }
             catch (Exception ex)
             {
-                return $"不可用（{ex.Message}）";
+                return string.Format(Strings.T("Code.AboutViewModel.003", "不可用（{0}）"), ex.Message);
             }
         }
     }
 
     /// <summary>配置清单路径（<c>config/maayys.json</c>）。</summary>
-    public string ConfigPath => Workspace?.Configurations.Path ?? "（未加载）";
+    public string ConfigPath => Workspace?.Configurations.Path ?? Strings.T("Code.AboutViewModel.004", "（未加载）");
 
     /// <summary>实例清单路径。</summary>
-    public string InstanceStorePath => Workspace?.Store.Path ?? "（未加载）";
+    public string InstanceStorePath => Workspace?.Store.Path ?? Strings.T("Code.AboutViewModel.004", "（未加载）");
 
     /// <summary>资源清单路径。</summary>
     public string InterfacePath => Workspace?.Resources.InterfacePath ?? "（未找到 resource/interface.json）";
@@ -55,6 +56,6 @@ public sealed class AboutViewModel : SettingsSectionViewModel
 
     /// <summary>配置文件是否已落盘（没落盘说明改设置只改了内存）。</summary>
     public string ConfigState => Workspace is null
-        ? "工作区未加载"
-        : File.Exists(ConfigPath) ? "已落盘" : "尚未生成（首次保存设置时创建）";
+        ? Strings.T("Code.AboutViewModel.001", "工作区未加载")
+        : File.Exists(ConfigPath) ? Strings.T("Code.AboutViewModel.005", "已落盘") : Strings.T("Code.AboutViewModel.006", "尚未生成（首次保存设置时创建）");
 }

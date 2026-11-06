@@ -5,8 +5,10 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -128,7 +130,7 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
 
         if (workspace is not null)
         {
-            workspace.Log.Write(LogLevel.Debug, "System", "日志页已打开", "lifecycle");
+            workspace.Log.Write(LogLevel.Debug, "System", Strings.T("Code.LogsViewModel.001", "日志页已打开"), "lifecycle");
         }
 
         Rebuild();
@@ -147,13 +149,30 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
     /// <summary>一批新行已追加（界面据此滚动到底部，避免每行都触发一次 ScrollIntoView）。</summary>
     public event EventHandler? BatchAppended;    public ObservableCollection<LogRowViewModel> Rows { get; } = [];
 
-    public ObservableCollection<string> LevelChoices { get; } =
-        [.. LevelThresholds.Select(LogLevels.ThresholdLabel)];
+    /// <summary>
+    /// 级别 / 来源下拉。D3：用稳定集合 + 可刷新条目（见 <see cref="LocalizedOptions"/>），
+    /// 切语言时选中下标不会被清成 -1，也不会把过滤条件悄悄改成「全部」。
+    /// </summary>
+    public LocalizedOptions LevelChoices { get; } = LocalizedOptions.Create(
+        [.. LevelThresholds.Select(level => LocalizedOption.Dynamic(() => LogLevels.ThresholdLabel(level)))]);
 
-    public ObservableCollection<string> SourceChoices { get; } =
-        ["全部来源", "Engine", "Agent", "Runner", "Timer", "System"];
+    public LocalizedOptions SourceChoices { get; } = LocalizedOptions.Create(
+        LocalizedOption.Of("Code.LogsViewModel.002", "全部来源"),
+        LocalizedOption.Literal("Engine"),
+        LocalizedOption.Literal("Agent"),
+        LocalizedOption.Literal("Runner"),
+        LocalizedOption.Literal("Timer"),
+        LocalizedOption.Literal("System"));
 
     public ObservableCollection<string> TimeFormats { get; } = [.. LogOptions.TimeFormatPresets];
+
+    /// <summary>D3：语言切换时只刷新条目文字，不重建集合。</summary>
+    protected override void OnLanguageChanged()
+    {
+        LevelChoices.Refresh();
+        SourceChoices.Refresh();
+        base.OnLanguageChanged();
+    }
 
     public ICommand ClearCommand { get; }
 
@@ -256,11 +275,11 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
             LogBuffer? buffer = _workspace?.Log;
             if (buffer is null)
             {
-                return "日志不可用（未加载工作区）";
+                return Strings.T("Code.LogsViewModel.003", "日志不可用（未加载工作区）");
             }
 
-            return $"显示 {Rows.Count} 条 · 缓冲 {buffer.Count} 条"
-                + (buffer.Dropped > 0 ? $" · 已淘汰 {buffer.Dropped} 条" : string.Empty);
+            return string.Format(Strings.T("Code.LogsViewModel.004", "显示 {0} 条 · 缓冲 {1} 条"), Rows.Count, buffer.Count)
+                + (buffer.Dropped > 0 ? string.Format(Strings.T("Code.LogsViewModel.005", " · 已淘汰 {0} 条"), buffer.Dropped) : string.Empty);
         }
     }
 
@@ -272,7 +291,7 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
 
     private LogLevel MinLevel => LevelThresholds[_levelIndex];
 
-    private string? SourceFilter => _sourceIndex <= 0 ? null : SourceChoices[_sourceIndex];
+    private string? SourceFilter => _sourceIndex <= 0 ? null : SourceChoices[_sourceIndex].Text;
 
     private void OnTick(object? sender, EventArgs e) => Refresh();
 
@@ -387,13 +406,13 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
         Rows.Clear();
         _seenSeq = 0;
         _seenVersion = -1;
-        Message = "已清空当前日志";
+        Message = Strings.T("Code.LogsViewModel.006", "已清空当前日志");
         RaiseCounts();
 
         if (_workspace is not null)
         {
             // 清空动作本身也留一条，避免「点了没反应」的错觉
-            _workspace.Log.Write(LogLevel.Info, "System", "日志已由用户清空", "lifecycle");
+            _workspace.Log.Write(LogLevel.Info, "System", Strings.T("Code.LogsViewModel.007", "日志已由用户清空"), "lifecycle");
         }
     }
 
@@ -403,20 +422,20 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
         LogBuffer? buffer = _workspace?.Log;
         if (buffer is null)
         {
-            Message = "日志不可用：未加载工作区";
+            Message = Strings.T("Code.LogsViewModel.008", "日志不可用：未加载工作区");
             return;
         }
 
         LogEntry[] entries = buffer.Query(MinLevel, SourceFilter, Keyword);
         if (entries.Length == 0)
         {
-            Message = "当前过滤条件下没有可导出的日志";
+            Message = Strings.T("Code.LogsViewModel.009", "当前过滤条件下没有可导出的日志");
             return;
         }
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "导出运行日志",
+            Title = Strings.T("Code.LogsViewModel.010", "导出运行日志"),
             Filter = "文本日志 (*.txt)|*.txt|CSV 表格 (*.csv)|*.csv",
             FileName = $"maayys-log-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
             AddExtension = true,
@@ -434,10 +453,10 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
         try
         {
             int shots = ExportShots(entries, dialog.FileName);
-            string header = $"MaaYys 运行日志 · {entries.Length} 条 · 导出 {DateTime.Now:yyyy-MM-dd HH:mm:ss}"
-                + $" · 级别≥{LogLevels.Label(MinLevel)}"
-                + (SourceFilter is null ? string.Empty : $" · 来源 {SourceFilter}")
-                + (string.IsNullOrWhiteSpace(Keyword) ? string.Empty : $" · 关键字「{Keyword}」");
+            string header = string.Format(Strings.T("Code.LogsViewModel.011", "MaaYys 运行日志 · {0} 条 · 导出 {1:yyyy-MM-dd HH:mm:ss}"), entries.Length, DateTime.Now)
+                + string.Format(Strings.T("Code.LogsViewModel.012", " · 级别≥{0}"), LogLevels.Label(MinLevel))
+                + (SourceFilter is null ? string.Empty : string.Format(Strings.T("Code.LogsViewModel.013", " · 来源 {0}"), SourceFilter))
+                + (string.IsNullOrWhiteSpace(Keyword) ? string.Empty : string.Format(Strings.T("Code.LogsViewModel.014", " · 关键字「{0}」"), Keyword));
 
             string text = csv
                 ? LogExporter.ToCsv(entries, options)
@@ -446,12 +465,12 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
             // BOM：Excel 直接双击 CSV 不乱码
             File.WriteAllText(dialog.FileName, text, new UTF8Encoding(true));
 
-            Message = $"已导出 {entries.Length} 条到 {dialog.FileName}" + (shots > 0 ? $"（截图 {shots} 张）" : string.Empty);
+            Message = string.Format(Strings.T("Code.LogsViewModel.015", "已导出 {0} 条到 {1}"), entries.Length, dialog.FileName) + (shots > 0 ? string.Format(Strings.T("Code.LogsViewModel.016", "（截图 {0} 张）"), shots) : string.Empty);
             buffer.Write(LogLevel.Info, "System", Message, "lifecycle");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            Message = $"导出失败：{ex.Message}";
+            Message = string.Format(Strings.T("Code.LogsViewModel.017", "导出失败：{0}"), ex.Message);
         }
     }
 
@@ -501,19 +520,19 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
         LogEntry[] entries = buffer.Query(MinLevel, SourceFilter, Keyword, MaxRows);
         if (entries.Length == 0)
         {
-            Message = "当前过滤条件下没有可复制的日志";
+            Message = Strings.T("Code.LogsViewModel.018", "当前过滤条件下没有可复制的日志");
             return;
         }
 
         try
         {
             Clipboard.SetText(LogExporter.ToText(entries, FormatOptions()));
-            Message = $"已复制 {entries.Length} 条到剪贴板";
+            Message = string.Format(Strings.T("Code.LogsViewModel.019", "已复制 {0} 条到剪贴板"), entries.Length);
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException)
         {
             // 剪贴板被其他进程占用是常态，不当作错误弹出
-            Message = "复制失败：剪贴板被占用，请稍后重试";
+            Message = Strings.T("Code.LogsViewModel.020", "复制失败：剪贴板被占用，请稍后重试");
         }
     }
 

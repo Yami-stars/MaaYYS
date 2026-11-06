@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows.Input;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -29,8 +31,21 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
 
     public ICommand PickPostScriptCommand { get; }
 
-    /// <summary>完成后动作的下拉文案（顺序与 <see cref="RunSettings.AfterCompletionKinds"/> 一致）。</summary>
-    public IReadOnlyList<string> AfterCompletionOptions { get; } = ["无动作", "退出程序", "关机"];
+    /// <summary>
+    /// 完成后动作的下拉文案（顺序与 <see cref="RunSettings.AfterCompletionKinds"/> 一致）。
+    /// <para>D3：稳定集合，切语言只刷文字（见 <see cref="LocalizedOptions"/>）。</para>
+    /// </summary>
+    public LocalizedOptions AfterCompletionOptions { get; } = LocalizedOptions.Keys(
+        ("Code.RunSettingsViewModel.001", "无动作"),
+        ("Code.RunSettingsViewModel.002", "退出程序"),
+        ("Code.RunSettingsViewModel.003", "关机"));
+
+    /// <summary>D3：语言切换时刷新下拉条目文字，不重建集合。</summary>
+    protected override void OnLanguageChanged()
+    {
+        AfterCompletionOptions.Refresh();
+        base.OnLanguageChanged();
+    }
 
     // ---- 执行策略 ----
 
@@ -129,8 +144,8 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
             // 定时器正在跑就按新间隔重启（否则要等下次启动程序才生效）
             bool restarted = Workspace?.Timers.ApplyInterval() ?? false;
             Message = restarted
-                ? $"轮询间隔已改为 {Settings.Run.TimerPollSeconds} 秒（调度器已重启）"
-                : $"轮询间隔已改为 {Settings.Run.TimerPollSeconds} 秒";
+                ? string.Format(Strings.T("Code.RunSettingsViewModel.011", "轮询间隔已改为 {0} 秒（调度器已重启）"), Settings.Run.TimerPollSeconds)
+                : string.Format(Strings.T("Code.RunSettingsViewModel.012", "轮询间隔已改为 {0} 秒"), Settings.Run.TimerPollSeconds);
         }
     }
 
@@ -160,12 +175,18 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
 
         set
         {
+            if (value < 0)
+            {
+                OnPropertyChanged(nameof(AfterCompletionIndex));
+                return;
+            }
+
             int index = Math.Clamp(value, 0, AfterCompletionOptions.Count - 1);
             if (index == 2 && AfterCompletionIndex != 2)
             {
                 var confirm = System.Windows.MessageBox.Show(
-                    "队列正常跑完后将执行关机命令（60 秒倒计时，可用 shutdown /a 取消）。\n确定要选「关机」吗？",
-                    "确认危险操作",
+                    Strings.T("Code.RunSettingsViewModel.024", "队列正常跑完后将执行关机命令（60 秒倒计时，可用 shutdown /a 取消）。\n确定要选「关机」吗？"),
+                    Strings.T("Code.RunSettingsViewModel.004", "确认危险操作"),
                     System.Windows.MessageBoxButton.YesNo,
                     System.Windows.MessageBoxImage.Warning);
                 if (confirm != System.Windows.MessageBoxResult.Yes)
@@ -183,7 +204,7 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
 
             Settings.Run.AfterCompletion = kind;
             SaveSettings();
-            Log($"完成后动作改为「{AfterCompletionOptions[index]}」");
+            Log(string.Format(Strings.T("Code.RunSettingsViewModel.005", "完成后动作改为「{0}」"), AfterCompletionOptions[index].Text));
         }
     }
 
@@ -221,9 +242,9 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
         }
     }
 
-    public string PreScriptSummary => DescribeScript(PreScriptPath, "队列开始前执行");
+    public string PreScriptSummary => DescribeScript(PreScriptPath, Strings.T("Code.RunSettingsViewModel.013", "队列开始前执行"));
 
-    public string PostScriptSummary => DescribeScript(PostScriptPath, "队列结束后执行（成功或失败都会执行）");
+    public string PostScriptSummary => DescribeScript(PostScriptPath, Strings.T("Code.RunSettingsViewModel.014", "队列结束后执行（成功或失败都会执行）"));
 
     /// <summary>策略摘要（页面顶部一句话，长跑前扫一眼就知道会不会卡死不会自愈）。</summary>
     public string PolicySummary
@@ -232,25 +253,25 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
         {
             RunSettings run = Settings.Run;
             string stall = run.StallTimeoutSeconds == 0
-                ? "不检测停滞（任务卡住会一直等）"
-                : $"{run.StallTimeoutSeconds} 秒无事件即判定卡死";
-            string retry = run.MaxRetries == 0 ? "失败不重试" : $"失败重试 {run.MaxRetries} 次（间隔 {run.RetryDelayMs / 1000.0:0.#} 秒）";
-            string stop = run.StopOnFailure ? "失败即停队列" : "失败后继续跑后续任务";
-            string duration = run.MaxDurationSeconds == 0 ? "单任务不限时长" : $"单任务上限 {run.MaxDurationSeconds / 60} 分钟";
+                ? Strings.T("Code.RunSettingsViewModel.015", "不检测停滞（任务卡住会一直等）")
+                : string.Format(Strings.T("Code.RunSettingsViewModel.016", "{0} 秒无事件即判定卡死"), run.StallTimeoutSeconds);
+            string retry = run.MaxRetries == 0 ? Strings.T("Code.RunSettingsViewModel.017", "失败不重试") : string.Format(Strings.T("Code.RunSettingsViewModel.018", "失败重试 {0} 次（间隔 {1:0.#} 秒）"), run.MaxRetries, run.RetryDelayMs / 1000.0);
+            string stop = run.StopOnFailure ? Strings.T("Code.RunSettingsViewModel.019", "失败即停队列") : Strings.T("Code.RunSettingsViewModel.020", "失败后继续跑后续任务");
+            string duration = run.MaxDurationSeconds == 0 ? Strings.T("Code.RunSettingsViewModel.021", "单任务不限时长") : string.Format(Strings.T("Code.RunSettingsViewModel.022", "单任务上限 {0} 分钟"), run.MaxDurationSeconds / 60);
             return $"{stall} · {retry} · {stop} · {duration}";
         }
     }
 
     private static string DescribeScript(string path, string hint)
         => string.IsNullOrWhiteSpace(path)
-            ? $"未配置（{hint}）"
-            : File.Exists(path) ? path : $"文件不存在：{path}";
+            ? string.Format(Strings.T("Code.RunSettingsViewModel.023", "未配置（{0}）"), hint)
+            : File.Exists(path) ? path : string.Format(Strings.T("Code.RunSettingsViewModel.006", "文件不存在：{0}"), path);
 
     private void PickScript(bool isPre)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = isPre ? "选择前置脚本" : "选择后置脚本",
+            Title = isPre ? Strings.T("Code.RunSettingsViewModel.007", "选择前置脚本") : Strings.T("Code.RunSettingsViewModel.008", "选择后置脚本"),
             Filter = "脚本与程序|*.bat;*.cmd;*.exe;*.ps1|所有文件|*.*",
             CheckFileExists = true,
         };
@@ -283,7 +304,7 @@ public sealed class RunSettingsViewModel : SettingsSectionViewModel
         run.TimerPollSeconds = defaults.TimerPollSeconds;
         run.PreventSleep = defaults.PreventSleep;
         SaveSettings();
-        Message = "已恢复默认策略";
-        Log("运行策略已恢复默认");
+        Message = Strings.T("Code.RunSettingsViewModel.009", "已恢复默认策略");
+        Log(Strings.T("Code.RunSettingsViewModel.010", "运行策略已恢复默认"));
     }
 }

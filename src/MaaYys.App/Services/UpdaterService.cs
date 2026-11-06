@@ -6,6 +6,7 @@ using MaaYys.App.ViewModels;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Update;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -107,7 +108,7 @@ public sealed class UpdaterService : IDisposable
         }
         catch (Exception ex)
         {
-            _workspace.Log.Write(LogLevel.Warn, "Updater", $"检查更新失败：{ex.Message}", "update");
+            _workspace.Log.Write(LogLevel.Warn, "Updater", string.Format(Strings.T("Code.UpdaterService.001", "检查更新失败：{0}"), ex.Message), "update");
             return Complete(new UpdateCheckResult { Current = current, Error = ex.Message });
         }
 
@@ -118,7 +119,7 @@ public sealed class UpdaterService : IDisposable
 
         if (!SemanticVersion.TryParse(release.TagName, out SemanticVersion? latest) || latest is null)
         {
-            return Complete(new UpdateCheckResult { Current = current, Error = $"无法解析版本号：{release.TagName}" });
+            return Complete(new UpdateCheckResult { Current = current, Error = string.Format(Strings.T("Code.UpdaterService.002", "无法解析版本号：{0}"), release.TagName) });
         }
 
         bool ignored = !string.IsNullOrWhiteSpace(settings.IgnoredVersion) &&
@@ -157,14 +158,14 @@ public sealed class UpdaterService : IDisposable
         if (_workspace.Configurations.Settings.Update.AutoDownload &&
             _workspace.Configurations.Settings.Update.AutoInstall)
         {
-            _workspace.Log.Write(LogLevel.Info, "Updater", "检测到新版本且已开启自动更新，开始后台下载并安装…", "update");
+            _workspace.Log.Write(LogLevel.Info, "Updater", Strings.T("Code.UpdaterService.003", "检测到新版本且已开启自动更新，开始后台下载并安装…"), "update");
             await InstallAsync(result, cancellationToken).ConfigureAwait(false);
         }
         else
         {
             _workspace.Notifier?.ShowToast(
-                "发现新版本",
-                $"{result.StatusText}，可到「设置 → 更新」手动更新。");
+                Strings.T("Code.UpdaterService.004", "发现新版本"),
+                string.Format(Strings.T("Code.UpdaterService.005", "{0}，可到「设置 → 更新」手动更新。"), result.StatusText));
         }
     }
 
@@ -175,8 +176,8 @@ public sealed class UpdaterService : IDisposable
     {
         if (!result.CanDownload)
         {
-            _workspace.Log.Write(LogLevel.Warn, "Updater", "未找到适用于 Windows 的更新包，无法自动安装。", "update");
-            _workspace.Notifier?.ShowToast("无法更新", "未找到适用于 Windows 的更新包（Release 资产命名可能未命中）。");
+            _workspace.Log.Write(LogLevel.Warn, "Updater", Strings.T("Code.UpdaterService.006", "未找到适用于 Windows 的更新包，无法自动安装。"), "update");
+            _workspace.Notifier?.ShowToast(Strings.T("Code.UpdaterService.007", "无法更新"), Strings.T("Code.UpdaterService.008", "未找到适用于 Windows 的更新包（Release 资产命名可能未命中）。"));
             return;
         }
 
@@ -185,7 +186,7 @@ public sealed class UpdaterService : IDisposable
         string source = UpdateProgressText.SourceName(result.Asset!.BrowserDownloadUrl);
 
         // P6.30：卡片只显示「游戏资源正在更新」一句话；下载了多少、多快，看运行日志里那行。
-        const string title = "游戏资源正在更新";
+        string title = Strings.T("Code.UpdaterService.020", "游戏资源正在更新");
 
         RaiseProgress("downloading", title);
 
@@ -231,14 +232,14 @@ public sealed class UpdaterService : IDisposable
         }
         catch (OperationCanceledException)
         {
-            _workspace.Log.Write(LogLevel.Warn, "Updater", "更新下载已取消。", "update");
-            RaiseProgress("failed", "更新已取消。", isError: true);
+            _workspace.Log.Write(LogLevel.Warn, "Updater", Strings.T("Code.UpdaterService.009", "更新下载已取消。"), "update");
+            RaiseProgress("failed", Strings.T("Code.UpdaterService.010", "更新已取消。"), isError: true);
             return;
         }
         catch (Exception ex)
         {
-            _workspace.Log.Write(LogLevel.Error, "Updater", $"更新包下载失败：{ex.Message}", "update");
-            RaiseProgress("failed", "更新失败。", isError: true);
+            _workspace.Log.Write(LogLevel.Error, "Updater", string.Format(Strings.T("Code.UpdaterService.011", "更新包下载失败：{0}"), ex.Message), "update");
+            RaiseProgress("failed", Strings.T("Code.UpdaterService.012", "更新失败。"), isError: true);
             return;
         }
 
@@ -253,12 +254,12 @@ public sealed class UpdaterService : IDisposable
         string exeName = Path.GetFileName(Environment.ProcessPath) ?? "MaaYys.exe";
         string appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
 
-        _workspace.Log.Write(LogLevel.Info, "Updater", $"更新包已就绪，准备重启以完成安装（来自 {result.Asset.BrowserDownloadUrl}）。", "update");
-        _workspace.Notifier?.ShowToast("即将更新", $"正在重启以安装 {result.Latest}，请勿关闭窗口…");
+        _workspace.Log.Write(LogLevel.Info, "Updater", string.Format(Strings.T("Code.UpdaterService.013", "更新包已就绪，准备重启以完成安装（来自 {0}）。"), result.Asset.BrowserDownloadUrl), "update");
+        _workspace.Notifier?.ShowToast(Strings.T("Code.UpdaterService.014", "即将更新"), string.Format(Strings.T("Code.UpdaterService.015", "正在重启以安装 {0}，请勿关闭窗口…"), result.Latest));
 
         if (!OperatingSystem.IsWindows())
         {
-            _workspace.Log.Write(LogLevel.Warn, "Updater", "当前平台不支持自动安装，请手动解压更新包并覆盖程序目录。", "update");
+            _workspace.Log.Write(LogLevel.Warn, "Updater", Strings.T("Code.UpdaterService.016", "当前平台不支持自动安装，请手动解压更新包并覆盖程序目录。"), "update");
             return;
         }
 
@@ -276,8 +277,8 @@ public sealed class UpdaterService : IDisposable
         }
         catch (Exception ex)
         {
-            _workspace.Log.Write(LogLevel.Error, "Updater", $"启动更新脚本失败：{ex.Message}", "update");
-            _workspace.Notifier?.ShowToast("更新失败", $"无法启动更新脚本：{ex.Message}");
+            _workspace.Log.Write(LogLevel.Error, "Updater", string.Format(Strings.T("Code.UpdaterService.017", "启动更新脚本失败：{0}"), ex.Message), "update");
+            _workspace.Notifier?.ShowToast(Strings.T("Code.UpdaterService.018", "更新失败"), string.Format(Strings.T("Code.UpdaterService.019", "无法启动更新脚本：{0}"), ex.Message));
             return;
         }
 

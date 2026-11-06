@@ -1,6 +1,8 @@
 using System.Windows.Input;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -17,8 +19,21 @@ namespace MaaYys.App.ViewModels;
 /// </summary>
 public sealed class WindowSettingsViewModel : SettingsSectionViewModel
 {
-    /// <summary>下拉选项（顺序必须与 <see cref="TraySettings.CloseActions"/> 一致）。</summary>
-    public IReadOnlyList<string> CloseActions { get; } = ["每次询问", "收进托盘继续运行", "直接退出"];
+    /// <summary>
+    /// 下拉选项（顺序必须与 <see cref="TraySettings.CloseActions"/> 一致）。
+    /// <para>D3：稳定集合，切语言只刷文字（见 <see cref="LocalizedOptions"/>）。</para>
+    /// </summary>
+    public LocalizedOptions CloseActions { get; } = LocalizedOptions.Keys(
+        ("Code.WindowSettingsViewModel.008", "每次询问"),
+        ("Code.WindowSettingsViewModel.009", "收进托盘继续运行"),
+        ("Code.WindowSettingsViewModel.010", "直接退出"));
+
+    /// <summary>D3：语言切换时刷新下拉条目文字，不重建集合。</summary>
+    protected override void OnLanguageChanged()
+    {
+        CloseActions.Refresh();
+        base.OnLanguageChanged();
+    }
 
     public WindowSettingsViewModel(InstanceWorkspace? workspace)
         : base(workspace)
@@ -43,7 +58,7 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
             SaveSettings();   // Sanitize 会把「关闭进托盘」降级成询问、关掉相关的两个勾选
             OnPropertyChanged(nameof(CloseActionIndex));
             OnPropertyChanged(nameof(TrayHint));
-            Log(value ? "已显示托盘图标" : "已隐藏托盘图标（关闭与最小化改为直接退出）");
+            Log(value ? Strings.T("Code.WindowSettingsViewModel.001", "已显示托盘图标") : Strings.T("Code.WindowSettingsViewModel.002", "已隐藏托盘图标（关闭与最小化改为直接退出）"));
         }
     }
 
@@ -67,7 +82,7 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
             SaveSettings();
             OnPropertyChanged(nameof(CloseActionIndex));
             OnPropertyChanged(nameof(TrayHint));
-            Log($"关闭主窗口时：{CloseActions[value]}");
+            Log(string.Format(Strings.T("Code.WindowSettingsViewModel.003", "关闭主窗口时：{0}"), CloseActions[value].Text));
         }
     }
 
@@ -84,7 +99,7 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
 
             Settings.Tray.MinimizeToTray = value;
             SaveSettings();
-            Log(value ? "最小化时收进托盘" : "最小化时留在任务栏");
+            Log(value ? Strings.T("Code.WindowSettingsViewModel.004", "最小化时收进托盘") : Strings.T("Code.WindowSettingsViewModel.005", "最小化时留在任务栏"));
         }
     }
 
@@ -111,14 +126,14 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
         {
             if (!Settings.Tray.ShowIcon)
             {
-                return "托盘图标已关闭：点 × 会直接退出，最小化只到任务栏。想让它挂后台跑请先打开上面的开关。";
+                return Strings.T("Code.WindowSettingsViewModel.011", "托盘图标已关闭：点 × 会直接退出，最小化只到任务栏。想让它挂后台跑请先打开上面的开关。");
             }
 
             return Settings.Tray.CloseAction switch
             {
-                "tray" => "点 × 时收进托盘继续运行；退出请用托盘菜单的「退出 MaaYys」。",
-                "exit" => "点 × 时直接退出（任务队列会一起停）。",
-                _ => "点 × 时询问一次，可勾「记住我的选择」不再问。",
+                "tray" => Strings.T("Code.WindowSettingsViewModel.012", "点 × 时收进托盘继续运行；退出请用托盘菜单的「退出 MaaYys」。"),
+                "exit" => Strings.T("Code.WindowSettingsViewModel.013", "点 × 时直接退出（任务队列会一起停）。"),
+                _ => Strings.T("Code.WindowSettingsViewModel.014", "点 × 时询问一次，可勾「记住我的选择」不再问。"),
             };
         }
     }
@@ -131,14 +146,14 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
             WindowSettings window = Settings.Window;
             if (!window.HasPosition)
             {
-                return "还没记录：下次启动按默认尺寸居中打开（退出或收进托盘时才记录）。";
+                return Strings.T("Code.WindowSettingsViewModel.015", "还没记录：下次启动按默认尺寸居中打开（退出或收进托盘时才记录）。");
             }
 
             string size = $"{Math.Round(window.Width)}×{Math.Round(window.Height)}";
             string position = window.Maximized
-                ? "最大化打开"
-                : $"左上角 ({Math.Round(window.Left!.Value)}, {Math.Round(window.Top!.Value)})";
-            return $"已记录：{size} · {position}（物理像素，与显示器实际坐标一致）。";
+                ? Strings.T("Code.WindowSettingsViewModel.016", "最大化打开")
+                : string.Format(Strings.T("Code.WindowSettingsViewModel.017", "左上角 ({0}, {1})"), Math.Round(window.Left!.Value), Math.Round(window.Top!.Value));
+            return string.Format(Strings.T("Code.WindowSettingsViewModel.018", "已记录：{0} · {1}（物理像素，与显示器实际坐标一致）。"), size, position);
         }
     }
 
@@ -146,7 +161,7 @@ public sealed class WindowSettingsViewModel : SettingsSectionViewModel
     {
         Settings.Window.Reset();
         SaveSettings();
-        Message = "已清除窗口位置记忆，下次启动回到默认尺寸并居中";
-        Log("清除窗口位置记忆");
+        Message = Strings.T("Code.WindowSettingsViewModel.006", "已清除窗口位置记忆，下次启动回到默认尺寸并居中");
+        Log(Strings.T("Code.WindowSettingsViewModel.007", "清除窗口位置记忆"));
     }
 }

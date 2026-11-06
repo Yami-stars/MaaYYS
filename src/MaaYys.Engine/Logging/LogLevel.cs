@@ -1,3 +1,5 @@
+using MaaYys.Engine.Localization;
+
 namespace MaaYys.Engine.Logging;
 
 /// <summary>
@@ -38,12 +40,12 @@ public static class LogLevels
     /// <summary>中文名（界面下拉与徽标提示用）。</summary>
     public static string Label(LogLevel level) => level switch
     {
-        LogLevel.Trace => "追踪",
-        LogLevel.Debug => "调试",
-        LogLevel.Info => "信息",
-        LogLevel.Warn => "警告",
-        LogLevel.Error => "错误",
-        _ => "信息",
+        LogLevel.Trace => Strings.T("Code.LogLevel.001", "追踪"),
+        LogLevel.Debug => Strings.T("Code.LogLevel.002", "调试"),
+        LogLevel.Info => Strings.T("Code.LogLevel.003", "信息"),
+        LogLevel.Warn => Strings.T("Code.LogLevel.004", "警告"),
+        LogLevel.Error => Strings.T("Code.LogLevel.005", "错误"),
+        _ => Strings.T("Code.LogLevel.003", "信息"),
     };
 
     /// <summary>
@@ -78,5 +80,5 @@ public static class LogLevels
 
     /// <summary>过滤阈值名（界面下拉文案）。</summary>
     public static string ThresholdLabel(LogLevel min) =>
-        min == LogLevel.Trace ? "全部级别" : $"{Label(min)}及以上";
+        min == LogLevel.Trace ? Strings.T("Code.LogLevel.006", "全部级别") : string.Format(Strings.T("Code.LogLevel.007", "{0}及以上"), Label(min));
 }

@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 
+using MaaYys.Engine.Localization;
+
 namespace MaaYys.Engine.Cleanup;
 
 /// <summary>图片缓存的当前占用。</summary>
@@ -23,8 +25,8 @@ public sealed class ImageCacheSnapshot
 
     /// <summary>给界面直接用的一句话。</summary>
     public string Summary => FileCount == 0
-        ? "暂无图片缓存"
-        : $"{FileCount} 张图片 · {ResourceAuditResult.FormatBytes(Bytes)}"
+        ? Strings.T("Code.ImageCache.001", "暂无图片缓存")
+        : string.Format(Strings.T("Code.ImageCache.002", "{0} 张图片 · {1}"), FileCount, ResourceAuditResult.FormatBytes(Bytes))
           + (Directories.Count > 0 ? $"（{string.Join(" / ", Directories)}）" : string.Empty);
 }
 
@@ -37,9 +39,9 @@ public sealed record ImageCacheClearOutcome(
 {
     [JsonIgnore]
     public string Summary => Deleted == 0 && Failed == 0
-        ? "图片缓存已经是空的"
-        : $"已删除 {Deleted} 张图片，释放 {ResourceAuditResult.FormatBytes(FreedBytes)}"
-          + (Failed > 0 ? $"；{Failed} 个文件被占用，跳过" : string.Empty);
+        ? Strings.T("Code.ImageCache.003", "图片缓存已经是空的")
+        : string.Format(Strings.T("Code.ImageCache.004", "已删除 {0} 张图片，释放 {1}"), Deleted, ResourceAuditResult.FormatBytes(FreedBytes))
+          + (Failed > 0 ? string.Format(Strings.T("Code.ImageCache.005", "；{0} 个文件被占用，跳过"), Failed) : string.Empty);
 }
 
 /// <summary>

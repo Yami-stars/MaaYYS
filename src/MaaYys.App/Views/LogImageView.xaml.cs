@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views;
 
@@ -19,14 +20,14 @@ public partial class LogImageView : Window
         InitializeComponent();
         _bitmap = bitmap;
         Shot.Source = bitmap;
-        Caption.Text = $"{caption}  ·  {bitmap.PixelWidth}×{bitmap.PixelHeight}（点击「另存为」保存原图尺寸）";
+        Caption.Text = string.Format(Strings.T("Code.LogImageView.xaml.001", "{0}  ·  {1}×{2}（点击「另存为」保存原图尺寸）"), caption, bitmap.PixelWidth, bitmap.PixelHeight);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "保存截图",
+            Title = Strings.T("Code.LogImageView.xaml.002", "保存截图"),
             Filter = "PNG 图片 (*.png)|*.png",
             FileName = $"maayys-shot-{DateTime.Now:yyyyMMdd-HHmmss}.png",
             AddExtension = true,
@@ -47,7 +48,7 @@ public partial class LogImageView : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            MessageBox.Show(this, $"保存失败：{ex.Message}", "日志截图", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, string.Format(Strings.T("Code.LogImageView.xaml.003", "保存失败：{0}"), ex.Message), Strings.T("Code.LogImageView.xaml.004", "日志截图"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

@@ -1,3 +1,5 @@
+using MaaYys.Engine.Localization;
+
 namespace MaaYys.Engine.Scheduling;
 
 /// <summary>
@@ -102,10 +104,10 @@ public static class TimerRules
         mask &= AllWeekdays;
         return mask switch
         {
-            AllWeekdays => "每天",
-            Workdays => "工作日",
-            Weekend => "周末",
-            0 => "未选择",
+            AllWeekdays => Strings.T("Code.TimerRules.001", "每天"),
+            Workdays => Strings.T("Code.TimerRules.002", "工作日"),
+            Weekend => Strings.T("Code.TimerRules.003", "周末"),
+            0 => Strings.T("Code.TimerRules.004", "未选择"),
             _ => string.Join("、", DisplayOrder
                 .Where(d => IncludesWeekday(mask, d))
                 .Select(ShortName)),
@@ -115,12 +117,12 @@ public static class TimerRules
     /// <summary>周几的单字名（周一 → 一）。</summary>
     public static string ShortName(DayOfWeek day) => day switch
     {
-        DayOfWeek.Monday => "一",
-        DayOfWeek.Tuesday => "二",
-        DayOfWeek.Wednesday => "三",
-        DayOfWeek.Thursday => "四",
-        DayOfWeek.Friday => "五",
-        DayOfWeek.Saturday => "六",
-        _ => "日",
+        DayOfWeek.Monday => Strings.T("Code.TimerRules.005", "一"),
+        DayOfWeek.Tuesday => Strings.T("Code.TimerRules.006", "二"),
+        DayOfWeek.Wednesday => Strings.T("Code.TimerRules.007", "三"),
+        DayOfWeek.Thursday => Strings.T("Code.TimerRules.008", "四"),
+        DayOfWeek.Friday => Strings.T("Code.TimerRules.009", "五"),
+        DayOfWeek.Saturday => Strings.T("Code.TimerRules.010", "六"),
+        _ => Strings.T("Code.TimerRules.011", "日"),
     };
 }

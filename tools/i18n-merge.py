@@ -13,6 +13,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOC = ROOT / "src" / "MaaYys.Engine" / "Localization"
 
+for name in ("strings.zh-CN.json", "strings.en-US.json"):
+    if not (LOC / name).exists():
+        raise SystemExit(
+            f"缺少 {name}：D3 之后字典由 tools/i18n-extract.py 直接维护 strings.json，\n"
+            "本工具只用于历史单语言副本合并，不要拿它覆盖当前字典。")
+
 zh = json.loads((LOC / "strings.zh-CN.json").read_text(encoding="utf-8"))
 en = json.loads((LOC / "strings.en-US.json").read_text(encoding="utf-8"))
 

@@ -4,6 +4,7 @@ using MaaYys.Engine.Logging;
 using MaaYys.Engine.Native;
 using MaaYys.Engine.Resources;
 using MaaYys.Engine.Session;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine;
 
@@ -153,7 +154,7 @@ public sealed class MaaYysEngine : IDisposable
                 options.PreferredScreencapMethod ?? MaaWin32ScreencapMethod.FramePool,
                 options.MouseMethod,
                 options.KeyboardMethod);
-            return new MaaYysEngine(resource, tasker, direct, null, null, ControllerKind.Win32, direct.ScreencapMethod, "未启用自动回退");
+            return new MaaYysEngine(resource, tasker, direct, null, null, ControllerKind.Win32, direct.ScreencapMethod, Strings.T("Code.MaaYysEngine.001", "未启用自动回退"));
         }
         catch
         {
@@ -179,7 +180,7 @@ public sealed class MaaYysEngine : IDisposable
         {
             MaaNullController controller = MaaNullController.Create();
             return new MaaYysEngine(resource, tasker, null, null, controller, ControllerKind.Null, 0,
-                "空控制器（干跑，1x1 静态截图）", marshalToSynchronizationContext);
+                Strings.T("Code.MaaYysEngine.002", "空控制器（干跑，1x1 静态截图）"), marshalToSynchronizationContext);
         }
         catch
         {
@@ -315,7 +316,7 @@ public sealed class MaaYysEngine : IDisposable
         }
         catch (OperationCanceledException)
         {
-            return new EngineConnectResult(false, MaaStatus.Failed, null, ConnectDiagnostic, "连接已取消");
+            return new EngineConnectResult(false, MaaStatus.Failed, null, ConnectDiagnostic, Strings.T("Code.MaaYysEngine.003", "连接已取消"));
         }
         catch (Exception ex)
         {
@@ -324,20 +325,20 @@ public sealed class MaaYysEngine : IDisposable
 
         if (status != MaaStatus.Succeeded)
         {
-            Log?.Error("Engine", $"控制器连接失败（{status}）", "connect", ConnectDiagnostic);
-            return new EngineConnectResult(false, status, null, ConnectDiagnostic, $"控制器连接失败（{status}）");
+            Log?.Error("Engine", string.Format(Strings.T("Code.MaaYysEngine.004", "控制器连接失败（{0}）"), status), "connect", ConnectDiagnostic);
+            return new EngineConnectResult(false, status, null, ConnectDiagnostic, string.Format(Strings.T("Code.MaaYysEngine.004", "控制器连接失败（{0}）"), status));
         }
 
         if (!_tasker.BindResource(_resource))
         {
-            Log?.Error("Engine", "BindResource 失败（任务器无法绑定资源）", "connect");
-            return new EngineConnectResult(false, MaaStatus.Failed, Uuid, ConnectDiagnostic, "BindResource 失败");
+            Log?.Error("Engine", Strings.T("Code.MaaYysEngine.005", "BindResource 失败（任务器无法绑定资源）"), "connect");
+            return new EngineConnectResult(false, MaaStatus.Failed, Uuid, ConnectDiagnostic, Strings.T("Code.MaaYysEngine.006", "BindResource 失败"));
         }
 
         if (!_tasker.BindController(ControllerHandle))
         {
-            Log?.Error("Engine", "BindController 失败（任务器无法绑定控制器）", "connect");
-            return new EngineConnectResult(false, MaaStatus.Failed, Uuid, ConnectDiagnostic, "BindController 失败");
+            Log?.Error("Engine", Strings.T("Code.MaaYysEngine.007", "BindController 失败（任务器无法绑定控制器）"), "connect");
+            return new EngineConnectResult(false, MaaStatus.Failed, Uuid, ConnectDiagnostic, Strings.T("Code.MaaYysEngine.008", "BindController 失败"));
         }
 
         lock (_gate)
@@ -347,7 +348,7 @@ public sealed class MaaYysEngine : IDisposable
 
         Log?.Info(
             "Engine",
-            _connected ? $"控制器已连接：{Controller} · {Uuid ?? "无 uuid"}" : "控制器已连接，但任务器未就绪",
+            _connected ? $"控制器已连接：{Controller} · {Uuid ?? "无 uuid"}" : Strings.T("Code.MaaYysEngine.009", "控制器已连接，但任务器未就绪"),
             "connect",
             ConnectDiagnostic);
 
@@ -359,15 +360,15 @@ public sealed class MaaYysEngine : IDisposable
             if (_agentSession is null)
             {
                 Console.Error.WriteLine("[engine] agent 子进程启动失败，自定义动作/识别将不可用（已降级）");
-                Log?.Warn("Engine", "agent 子进程启动失败：自定义动作/识别不可用（已降级）", "agent");
+                Log?.Warn("Engine", Strings.T("Code.MaaYysEngine.010", "agent 子进程启动失败：自定义动作/识别不可用（已降级）"), "agent");
             }
             else
             {
                 Console.WriteLine(
-                    $"[engine] agent 已连接：{_agentSession.ActionNames.Length} 动作 / {_agentSession.RecognitionNames.Length} 识别 @port {_agentSession.Port}");
+                    string.Format(Strings.T("Code.MaaYysEngine.025", "[engine] agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port));
                 Log?.Info(
                     "Engine",
-                    $"agent 已连接：{_agentSession.ActionNames.Length} 动作 / {_agentSession.RecognitionNames.Length} 识别 @port {_agentSession.Port}",
+                    string.Format(Strings.T("Code.MaaYysEngine.011", "agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port),
                     "agent");
 
                 // P5.5：合并 agent 子进程输出（stdout/stderr → 日志面板）
@@ -376,7 +377,7 @@ public sealed class MaaYysEngine : IDisposable
         }
 
         return new EngineConnectResult(_connected, MaaStatus.Succeeded, Uuid, ConnectDiagnostic,
-            _connected ? null : "任务器未就绪（资源/控制器绑定不完整）");
+            _connected ? null : Strings.T("Code.MaaYysEngine.012", "任务器未就绪（资源/控制器绑定不完整）"));
     }
 
     /// <summary>断开连接（可重连；仅停止控制器与任务器状态，不释放资源）。</summary>
@@ -393,7 +394,7 @@ public sealed class MaaYysEngine : IDisposable
             _connected = false;
         }
 
-        Tasks.MarkStopped("连接已断开");
+        Tasks.MarkStopped(Strings.T("Code.MaaYysEngine.013", "连接已断开"));
     }
 
     /// <summary>
@@ -441,7 +442,7 @@ public sealed class MaaYysEngine : IDisposable
         ThrowIfDisposed();
         if (bundlePaths is null || bundlePaths.Count == 0)
         {
-            return new ResourceLoadResult(false, "资源链为空", []);
+            return new ResourceLoadResult(false, Strings.T("Code.MaaYysEngine.014", "资源链为空"), []);
         }
 
         var fresh = new MaaResource();
@@ -478,12 +479,12 @@ public sealed class MaaYysEngine : IDisposable
         catch (OperationCanceledException)
         {
             fresh.Dispose();
-            return new ResourceLoadResult(false, "资源加载已取消", loaded);
+            return new ResourceLoadResult(false, Strings.T("Code.MaaYysEngine.015", "资源加载已取消"), loaded);
         }
         catch (Exception ex)
         {
             fresh.Dispose();
-            Log?.Error("Engine", $"资源链加载失败：{ex.Message}", "resource", ex.Message);
+            Log?.Error("Engine", string.Format(Strings.T("Code.MaaYysEngine.016", "资源链加载失败：{0}"), ex.Message), "resource", ex.Message);
             return new ResourceLoadResult(false, ex.Message, loaded);
         }
 
@@ -493,7 +494,7 @@ public sealed class MaaYysEngine : IDisposable
             if (_disposed)
             {
                 fresh.Dispose();
-                return new ResourceLoadResult(false, "引擎已释放", loaded);
+                return new ResourceLoadResult(false, Strings.T("Code.MaaYysEngine.017", "引擎已释放"), loaded);
             }
 
             // 已连接：新资源必须能重新绑定到任务器，否则整体放弃，旧资源继续用
@@ -502,7 +503,7 @@ public sealed class MaaYysEngine : IDisposable
                 fresh.Dispose();
                 return new ResourceLoadResult(
                     false,
-                    "新资源无法绑定到任务器（可能有任务正在运行，请先停止任务）",
+                    Strings.T("Code.MaaYysEngine.018", "新资源无法绑定到任务器（可能有任务正在运行，请先停止任务）"),
                     loaded);
             }
 
@@ -514,7 +515,7 @@ public sealed class MaaYysEngine : IDisposable
         }
 
         previous.Dispose();
-        Log?.Info("Engine", $"资源链加载完成：{loaded.Count} 个包", "resource");
+        Log?.Info("Engine", string.Format(Strings.T("Code.MaaYysEngine.019", "资源链加载完成：{0} 个包"), loaded.Count), "resource");
         return new ResourceLoadResult(true, null, loaded);
     }
 
@@ -537,7 +538,7 @@ public sealed class MaaYysEngine : IDisposable
         long taskId = _tasker.PostTask(entry, pipelineOverride);
         if (taskId == 0)
         {
-            return TaskRun.Rejected(entry, "PostTask 返回 0：资源/控制器未绑定");
+            return TaskRun.Rejected(entry, Strings.T("Code.MaaYysEngine.020", "PostTask 返回 0：资源/控制器未绑定"));
         }
 
         TaskRun run = Tasks.Start(taskId, entry, pipelineOverride);
@@ -562,7 +563,7 @@ public sealed class MaaYysEngine : IDisposable
 
             if (cancellationToken.IsCancellationRequested && !run.IsTerminal)
             {
-                Tasks.MarkStopped("任务已取消");
+                Tasks.MarkStopped(Strings.T("Code.MaaYysEngine.021", "任务已取消"));
             }
 
             return Tasks.EnsureFinal(run, finalStatus);
@@ -585,8 +586,8 @@ public sealed class MaaYysEngine : IDisposable
                 return false;
             }
 
-            Tasks.MarkStopped("用户停止");
-            Log?.Info("Engine", "已请求停止当前任务", "control");
+            Tasks.MarkStopped(Strings.T("Code.MaaYysEngine.022", "用户停止"));
+            Log?.Info("Engine", Strings.T("Code.MaaYysEngine.023", "已请求停止当前任务"), "control");
             return true;
         }
         catch
@@ -693,8 +694,8 @@ public sealed class MaaYysEngine : IDisposable
 
         try
         {
-            Log?.Info("Engine", "引擎释放", "lifecycle");
-            Tasks.MarkStopped("引擎释放");
+            Log?.Info("Engine", Strings.T("Code.MaaYysEngine.024", "引擎释放"), "lifecycle");
+            Tasks.MarkStopped(Strings.T("Code.MaaYysEngine.024", "引擎释放"));
             _tasker.EventReceived -= OnTaskerEvent;
             _resource.EventReceived -= OnResourceEvent;
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Update;
 
@@ -28,10 +29,10 @@ public static class UpdateProgressText
 
         if (total <= 0)
         {
-            return $"正在使用「{name}」下载..... [{Size(received, received)} {speed}]";
+            return string.Format(Strings.T("Code.UpdateProgressText.001", "正在使用「{0}」下载..... [{1} {2}]"), name, Size(received, received), speed);
         }
 
-        return $"正在使用「{name}」下载..... [{Size(received, total)}/{Size(total, total)} ({Percent(received, total)}) {speed}]";
+        return string.Format(Strings.T("Code.UpdateProgressText.002", "正在使用「{0}」下载..... [{1}/{2} ({3}) {4}]"), name, Size(received, total), Size(total, total), Percent(received, total), speed);
     }
 
     /// <summary>把字节数按「与总量同一单位」显示，保留三位小数。</summary>
@@ -79,7 +80,7 @@ public static class UpdateProgressText
     {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
         {
-            return "更新源";
+            return Strings.T("Code.UpdateProgressText.003", "更新源");
         }
 
         string host = uri.Host;

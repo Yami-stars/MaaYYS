@@ -103,11 +103,13 @@
             <WrapPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="{l10n:Loc LogsView.TextBlock3.Text}" Style="{StaticResource FieldLabel}" />
                 <ComboBox Width="92" Height="26" Margin="0,0,10,0"
+                          ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                           ItemsSource="{Binding LevelChoices}"
                           SelectedIndex="{Binding LevelIndex, Mode=TwoWay}" />
 
                 <TextBlock Text="{l10n:Loc LogsView.TextBlock4.Text}" Style="{StaticResource FieldLabel}" />
                 <ComboBox Width="96" Height="26" Margin="0,0,10,0"
+                          ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                           ItemsSource="{Binding SourceChoices}"
                           SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" />
 

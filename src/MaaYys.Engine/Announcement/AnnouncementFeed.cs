@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Announcement;
 
@@ -67,7 +68,7 @@ public sealed class AnnouncementFeed : IDisposable
 
         if (string.IsNullOrWhiteSpace(url))
         {
-            return AnnouncementResult.Fail("公告源地址为空", now);
+            return AnnouncementResult.Fail(Strings.T("Code.AnnouncementFeed.002", "公告源地址为空"), now);
         }
 
         if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri? uri) ||
@@ -92,7 +93,7 @@ public sealed class AnnouncementFeed : IDisposable
                     return new AnnouncementResult(true, [], null, now);
                 }
 
-                return AnnouncementResult.Fail($"公告源返回 HTTP {(int)response.StatusCode}", now);
+                return AnnouncementResult.Fail(string.Format(Strings.T("Code.AnnouncementFeed.003", "公告源返回 HTTP {0}"), (int)response.StatusCode), now);
             }
 
             byte[] bytes = await ReadCappedAsync(response, MaxBodyBytes, cancellationToken).ConfigureAwait(false);
@@ -100,15 +101,15 @@ public sealed class AnnouncementFeed : IDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return AnnouncementResult.Fail("已取消", now);
+            return AnnouncementResult.Fail(Strings.T("Code.AnnouncementFeed.001", "已取消"), now);
         }
         catch (TaskCanceledException)
         {
-            return AnnouncementResult.Fail("请求超时（15 秒）", now);
+            return AnnouncementResult.Fail(Strings.T("Code.AnnouncementFeed.004", "请求超时（15 秒）"), now);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            return AnnouncementResult.Fail($"网络请求失败：{ex.Message}", now);
+            return AnnouncementResult.Fail(string.Format(Strings.T("Code.AnnouncementFeed.005", "网络请求失败：{0}"), ex.Message), now);
         }
 
         if (text.Length == 0)
@@ -123,7 +124,7 @@ public sealed class AnnouncementFeed : IDisposable
         }
         catch (JsonException ex)
         {
-            return AnnouncementResult.Fail($"公告格式错误：{ex.Message}", now);
+            return AnnouncementResult.Fail(string.Format(Strings.T("Code.AnnouncementFeed.006", "公告格式错误：{0}"), ex.Message), now);
         }
     }
 
@@ -141,7 +142,7 @@ public sealed class AnnouncementFeed : IDisposable
             return ParseJson(trimmed);
         }
 
-        return [Trim(new AnnouncementItem(string.Empty, "公告", text))];
+        return [Trim(new AnnouncementItem(string.Empty, Strings.T("Code.AnnouncementFeed.007", "公告"), text))];
     }
 
     private static IReadOnlyList<AnnouncementItem> ParseJson(string json)
@@ -191,7 +192,7 @@ public sealed class AnnouncementFeed : IDisposable
     private static AnnouncementItem ReadItem(JsonElement element)
         => new(
             ReadString(element, "date") ?? ReadString(element, "time") ?? string.Empty,
-            ReadString(element, "title") ?? "公告",
+            ReadString(element, "title") ?? Strings.T("Code.AnnouncementFeed.007", "公告"),
             ReadString(element, "body") ?? ReadString(element, "content") ?? ReadString(element, "text") ?? string.Empty);
 
     private static string? ReadString(JsonElement element, string name)
@@ -219,13 +220,13 @@ public sealed class AnnouncementFeed : IDisposable
     private static AnnouncementItem Trim(AnnouncementItem item)
     {
         string body = item.Body.Length > MaxItemBodyChars
-            ? item.Body[..MaxItemBodyChars] + "\n…（内容过长，已截断）"
+            ? item.Body[..MaxItemBodyChars] + Strings.T("Code.AnnouncementFeed.008", "\n…（内容过长，已截断）")
             : item.Body;
 
         string title = item.Title.Trim();
         return item with
         {
-            Title = title.Length == 0 ? "公告" : title,
+            Title = title.Length == 0 ? Strings.T("Code.AnnouncementFeed.007", "公告") : title,
             Body = body.Trim(),
             Date = item.Date.Trim(),
         };

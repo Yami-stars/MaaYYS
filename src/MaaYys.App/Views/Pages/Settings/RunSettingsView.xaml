@@ -155,6 +155,7 @@
                         <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock25.Text}" />
                         <ComboBox Grid.Column="1" Margin="0,0,12,0"
                                   Style="{StaticResource SettingsCombo}"
+                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                                   ItemsSource="{Binding AfterCompletionOptions}"
                                   SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}" />
                         <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"

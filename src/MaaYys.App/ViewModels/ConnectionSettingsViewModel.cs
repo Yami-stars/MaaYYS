@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -41,7 +42,7 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 
             Settings.Connection.ScreencapMethod = value;
             SaveSettings();
-            Log($"截图方式改为 {value}（下次连接生效）");
+            Log(string.Format(Strings.T("Code.ConnectionSettingsViewModel.001", "截图方式改为 {0}（下次连接生效）"), value));
         }
     }
 
@@ -57,7 +58,7 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 
             Settings.Connection.InputMethod = value;
             SaveSettings();
-            Log($"鼠标方式改为 {value}（下次连接生效）");
+            Log(string.Format(Strings.T("Code.ConnectionSettingsViewModel.002", "鼠标方式改为 {0}（下次连接生效）"), value));
         }
     }
 
@@ -73,7 +74,7 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 
             Settings.Connection.KeyboardMethod = value;
             SaveSettings();
-            Log($"键盘方式改为 {value}（下次连接生效）");
+            Log(string.Format(Strings.T("Code.ConnectionSettingsViewModel.003", "键盘方式改为 {0}（下次连接生效）"), value));
         }
     }
 
@@ -110,8 +111,8 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 
     /// <summary>预览帧率说明（0 与普通值文案不同，避免用户以为坏了）。</summary>
     public string PreviewFpsHint => PreviewFps == 0
-        ? "已关闭实时预览：主界面「多实例」页不会刷新画面，最省 CPU。"
-        : $"每秒刷新 {PreviewFps} 帧；调高更流畅但更吃 CPU。";
+        ? Strings.T("Code.ConnectionSettingsViewModel.004", "已关闭实时预览：主界面「多实例」页不会刷新画面，最省 CPU。")
+        : string.Format(Strings.T("Code.ConnectionSettingsViewModel.005", "每秒刷新 {0} 帧；调高更流畅但更吃 CPU。"), PreviewFps);
 
     public ICommand ApplyToAllCommand { get; }
 
@@ -144,8 +145,8 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
         }
 
         Message = touched == 0
-            ? "没有桌面端实例需要应用"
-            : $"已应用到 {touched} 个桌面端实例（下次连接生效）";
+            ? Strings.T("Code.ConnectionSettingsViewModel.006", "没有桌面端实例需要应用")
+            : string.Format(Strings.T("Code.ConnectionSettingsViewModel.007", "已应用到 {0} 个桌面端实例（下次连接生效）"), touched);
         Log(Message);
     }
 }

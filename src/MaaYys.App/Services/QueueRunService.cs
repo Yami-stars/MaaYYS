@@ -8,6 +8,7 @@ using MaaYys.Engine.Config;
 using MaaYys.Engine.Execution;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Notification;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -124,7 +125,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             throw new InvalidOperationException("队列为空：先添加任务");
         }
 
-        return await ExecuteAsync([.. items], 0, "单次运行");
+        return await ExecuteAsync([.. items], 0, Strings.T("Code.QueueRunService.001", "单次运行"));
     }
 
     /// <summary>运行前置检查：未释放、未忙、当前实例已连且引擎就绪。</summary>
@@ -171,22 +172,22 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             _sleepToken = SleepGuard.Acquire();
             if (SleepGuard.IsActive)
             {
-                _workspace.Log.Debug("Runner", "已阻止系统休眠（队列结束后自动恢复）", "queue");
+                _workspace.Log.Debug("Runner", Strings.T("Code.QueueRunService.002", "已阻止系统休眠（队列结束后自动恢复）"), "queue");
             }
         }
 
         _workspace.Log.Write(
             LogLevel.Info,
             "Runner",
-            $"开始执行{groupName}：{items.Count(i => i.Enabled)} 项启用 / 共 {items.Count} 项"
-                + (startIndex > 0 ? $"，从第 {startIndex + 1} 项开始" : string.Empty),
-            "queue");
+            string.Format(Strings.T("Code.QueueRunService.003", "开始执行{0}：{1} 项启用 / 共 {2} 项"), groupName, items.Count(i => i.Enabled), items.Count)
+                + (startIndex > 0 ? string.Format(Strings.T("Code.QueueRunService.004", "，从第 {0} 项开始"), startIndex + 1) : string.Empty),
+            LogCategories.QueueStarted);
 
         Task<ExecutionSummary> task;
         try
         {
             // P6.2：前置脚本（失败只记日志，不阻断任务）
-            await RunScriptAsync(run.PreScriptPath, "前置脚本").ConfigureAwait(true);
+            await RunScriptAsync(run.PreScriptPath, Strings.T("Code.QueueRunService.005", "前置脚本")).ConfigureAwait(true);
             task = executor.RunAsync(items, Math.Clamp(startIndex, 0, items.Count));
         }
         catch
@@ -289,25 +290,25 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             case TaskRunStatus.Running:
                 // Info 而不是 Debug：这是用户最关心的「现在在跑哪个任务」，
                 // 一键长草页右侧的运行日志只收 Info 及以上，降到 Debug 就看不见了。
-                _workspace.Log.Info("Runner", $"开始执行：{name}", "queue");
+                _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.006", "开始执行：{0}"), name), LogCategories.QueueStarted);
                 break;
             case TaskRunStatus.Done:
-                _workspace.Log.Info("Runner", $"完成：{name}{duration}", "queue");
+                _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.007", "完成：{0}{1}"), name, duration), "queue");
                 break;
             case TaskRunStatus.Failed:
                 _workspace.Log.Error(
                     "Runner",
-                    $"失败：{name}{duration}{(string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}")}",
+                    string.Format(Strings.T("Code.QueueRunService.037", "失败：{0}{1}{2}"), name, duration, string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}"),
                     "queue");
                 break;
             case TaskRunStatus.Skipped:
                 _workspace.Log.Warn(
                     "Runner",
-                    $"跳过：{name}{(string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}")}",
+                    string.Format(Strings.T("Code.QueueRunService.038", "跳过：{0}{1}"), name, string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}"),
                     "queue");
                 break;
             case TaskRunStatus.Stopped:
-                _workspace.Log.Warn("Runner", $"已停止：{name}", "queue");
+                _workspace.Log.Warn("Runner", string.Format(Strings.T("Code.QueueRunService.008", "已停止：{0}"), name), "queue");
                 break;
         }
     }
@@ -327,13 +328,13 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             _workspace.Log.Write(
                 level,
                 "Runner",
-                $"{groupName}结束：{summary.Outcome} · 成功 {summary.Succeeded} · 失败 {summary.Failed} · 跳过 {summary.Skipped}"
+                string.Format(Strings.T("Code.QueueRunService.009", "{0}结束：{1} · 成功 {2} · 失败 {3} · 跳过 {4}"), groupName, summary.Outcome, summary.Succeeded, summary.Failed, summary.Skipped)
                     + (string.IsNullOrWhiteSpace(summary.Message) ? string.Empty : $" · {summary.Message}"),
                 "queue.detail");
         }
         catch (AggregateException ex)
         {
-            _workspace.Log.Error("Runner", $"{groupName}执行异常：{ex.InnerException?.Message ?? ex.Message}", "queue");
+            _workspace.Log.Error("Runner", string.Format(Strings.T("Code.QueueRunService.010", "{0}执行异常：{1}"), groupName, ex.InnerException?.Message ?? ex.Message), "queue");
         }
     }
 
@@ -342,13 +343,13 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         switch (state)
         {
             case ExecutionState.Paused:
-                _workspace.Log.Warn("Runner", "队列已暂停（继续时从当前任务重跑）", "queue");
+                _workspace.Log.Warn("Runner", Strings.T("Code.QueueRunService.011", "队列已暂停（继续时从当前任务重跑）"), "queue");
                 break;
             case ExecutionState.Stopping:
-                _workspace.Log.Info("Runner", "正在停止队列…", "queue");
+                _workspace.Log.Info("Runner", Strings.T("Code.QueueRunService.012", "正在停止队列…"), "queue");
                 break;
             case ExecutionState.Idle:
-                _workspace.Log.Debug("Runner", "队列回到空闲", "queue");
+                _workspace.Log.Debug("Runner", Strings.T("Code.QueueRunService.013", "队列回到空闲"), "queue");
                 break;
         }
 
@@ -377,11 +378,11 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         {
             try
             {
-                RunScriptAsync(run.PostScriptPath, "后置脚本").GetAwaiter().GetResult();
+                RunScriptAsync(run.PostScriptPath, Strings.T("Code.QueueRunService.014", "后置脚本")).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
-                _workspace.Log.Error("Runner", $"后置脚本执行异常：{ex.Message}", "queue");
+                _workspace.Log.Error("Runner", string.Format(Strings.T("Code.QueueRunService.015", "后置脚本执行异常：{0}"), ex.Message), "queue");
             }
         }
 
@@ -451,7 +452,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             if (idle >= notify.StuckTimeoutSeconds)
             {
                 _stuckFired = true;
-                FireNotify(NotificationTrigger.Stuck, "任务可能卡住了", $"已 {idle:F0} 秒无任何任务进展，请检查游戏是否失去响应。");
+                FireNotify(NotificationTrigger.Stuck, Strings.T("Code.QueueRunService.016", "任务可能卡住了"), string.Format(Strings.T("Code.QueueRunService.017", "已 {0:F0} 秒无任何任务进展，请检查游戏是否失去响应。"), idle));
             }
         }
 
@@ -463,7 +464,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             {
                 _reminderCount++;
                 int minutes = (int)elapsedMin;
-                FireNotify(NotificationTrigger.Test, "队列仍在运行", $"已连续运行约 {minutes} 分钟。", sendExternal: false);
+                FireNotify(NotificationTrigger.Test, Strings.T("Code.QueueRunService.018", "队列仍在运行"), string.Format(Strings.T("Code.QueueRunService.019", "已连续运行约 {0} 分钟。"), minutes), sendExternal: false);
             }
         }
     }
@@ -475,14 +476,14 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             return;
         }
 
-        string name = string.IsNullOrWhiteSpace(groupName) ? "未命名配置组" : groupName;
+        string name = string.IsNullOrWhiteSpace(groupName) ? Strings.T("Code.QueueRunService.020", "未命名配置组") : groupName;
         if (outcome == ExecutionOutcome.Completed)
         {
-            FireNotify(NotificationTrigger.Completed, "队列完成", $"配置组「{name}」已正常跑完。");
+            FireNotify(NotificationTrigger.Completed, Strings.T("Code.QueueRunService.021", "队列完成"), string.Format(Strings.T("Code.QueueRunService.022", "配置组「{0}」已正常跑完。"), name));
         }
         else if (failed > 0 || outcome == ExecutionOutcome.Failed)
         {
-            FireNotify(NotificationTrigger.Failed, "队列失败", $"配置组「{name}」有 {failed} 个任务失败（{outcome}）。");
+            FireNotify(NotificationTrigger.Failed, Strings.T("Code.QueueRunService.023", "队列失败"), string.Format(Strings.T("Code.QueueRunService.024", "配置组「{0}」有 {1} 个任务失败（{2}）。"), name, failed, outcome));
         }
     }
 
@@ -499,7 +500,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             {
                 if (t.Exception is { } ex)
                 {
-                    _workspace.Log.Error("Notify", $"通知异常：{ex.InnerException?.Message ?? ex.Message}", "notify");
+                    _workspace.Log.Error("Notify", string.Format(Strings.T("Code.QueueRunService.025", "通知异常：{0}"), ex.InnerException?.Message ?? ex.Message), "notify");
                 }
             },
             TaskContinuationOptions.OnlyOnFaulted);
@@ -511,7 +512,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     /// </summary>
     private void ApplyAfterCompletion(string kind)
     {
-        _workspace.Log.Info("Runner", $"整轮完成：按设置执行完成后动作「{Describe(kind)}」", "queue");
+        _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.026", "整轮完成：按设置执行完成后动作「{0}」"), Describe(kind)), "queue");
 
         void Dispatch(Action action)
         {
@@ -545,16 +546,16 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
             {
-                _workspace.Log.Error("Runner", $"关机命令执行失败：{ex.Message}", "queue");
+                _workspace.Log.Error("Runner", string.Format(Strings.T("Code.QueueRunService.027", "关机命令执行失败：{0}"), ex.Message), "queue");
             }
         }
     }
 
     private static string Describe(string kind) => kind switch
     {
-        "exit" => "退出程序",
-        "shutdown" => "关机",
-        _ => "无动作",
+        "exit" => Strings.T("Code.QueueRunService.028", "退出程序"),
+        "shutdown" => Strings.T("Code.QueueRunService.029", "关机"),
+        _ => Strings.T("Code.QueueRunService.030", "无动作"),
     };
 
     /// <summary>
@@ -571,11 +572,11 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         string full = Environment.ExpandEnvironmentVariables(path.Trim());
         if (!File.Exists(full))
         {
-            _workspace.Log.Warn("Runner", $"{label}不存在，已跳过：{full}", "script");
+            _workspace.Log.Warn("Runner", string.Format(Strings.T("Code.QueueRunService.031", "{0}不存在，已跳过：{1}"), label, full), "script");
             return;
         }
 
-        _workspace.Log.Info("Runner", $"开始执行{label}：{full}", "script");
+        _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.032", "开始执行{0}：{1}"), label, full), "script");
         (int exitCode, bool timedOut, string? error) = await Task.Run(() =>
         {
             try
@@ -590,7 +591,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
                 using Process? process = Process.Start(psi);
                 if (process is null)
                 {
-                    return (0, false, "进程未能启动");
+                    return (0, false, Strings.T("Code.QueueRunService.033", "进程未能启动"));
                 }
 
                 bool exited = process.WaitForExit((int)ScriptTimeout.TotalMilliseconds);
@@ -604,15 +605,15 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
 
         if (error is not null)
         {
-            _workspace.Log.Error("Runner", $"{label}启动失败：{error}", "script");
+            _workspace.Log.Error("Runner", string.Format(Strings.T("Code.QueueRunService.034", "{0}启动失败：{1}"), label, error), "script");
         }
         else if (timedOut)
         {
-            _workspace.Log.Warn("Runner", $"{label}超过 {ScriptTimeout.TotalSeconds:F0} 秒未结束，已放弃等待", "script");
+            _workspace.Log.Warn("Runner", string.Format(Strings.T("Code.QueueRunService.035", "{0}超过 {1:F0} 秒未结束，已放弃等待"), label, ScriptTimeout.TotalSeconds), "script");
         }
         else
         {
-            _workspace.Log.Info("Runner", $"{label}结束（退出码 {exitCode}）", "script");
+            _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.036", "{0}结束（退出码 {1}）"), label, exitCode), "script");
         }
     }
 

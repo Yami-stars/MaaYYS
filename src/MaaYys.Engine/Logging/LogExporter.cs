@@ -1,4 +1,5 @@
 using System.Text;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Logging;
 
@@ -44,7 +45,7 @@ public static class LogExporter
 
         if (entry.Thumbnail is not null)
         {
-            builder.Append(" [截图 ").Append(ShotFileName(entry)).Append(']');
+            builder.Append(Strings.T("Code.LogExporter.001", " [截图 ")).Append(ShotFileName(entry)).Append(']');
         }
 
         return builder.ToString();
@@ -59,7 +60,7 @@ public static class LogExporter
         ArgumentNullException.ThrowIfNull(options);
 
         var builder = new StringBuilder(entries.Count * 96);
-        builder.AppendLine(header ?? $"MaaYys 运行日志 · {entries.Count} 条 · 时间格式 {options.TimeFormat}");
+        builder.AppendLine(header ?? string.Format(Strings.T("Code.LogExporter.002", "MaaYys 运行日志 · {0} 条 · 时间格式 {1}"), entries.Count, options.TimeFormat));
         builder.AppendLine(new string('-', 60));
 
         foreach (LogEntry entry in entries)
@@ -77,7 +78,7 @@ public static class LogExporter
         ArgumentNullException.ThrowIfNull(options);
 
         var builder = new StringBuilder(entries.Count * 120);
-        builder.AppendLine("时间,级别,来源,实例,分类,消息,详情,截图");
+        builder.AppendLine(Strings.T("Code.LogExporter.003", "时间,级别,来源,实例,分类,消息,详情,截图"));
 
         foreach (LogEntry entry in entries)
         {

@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -63,13 +64,13 @@ public sealed class TrayIconService : IDisposable
     {
         _statusItem = new WinForms.ToolStripMenuItem("MaaYys") { Enabled = false };
 
-        var showItem = new WinForms.ToolStripMenuItem("显示主界面");
+        var showItem = new WinForms.ToolStripMenuItem(Strings.T("Code.TrayIconService.001", "显示主界面"));
         showItem.Click += (_, _) => ShowRequested?.Invoke(this, EventArgs.Empty);
 
-        var logsItem = new WinForms.ToolStripMenuItem("打开日志目录");
+        var logsItem = new WinForms.ToolStripMenuItem(Strings.T("Code.TrayIconService.002", "打开日志目录"));
         logsItem.Click += (_, _) => OpenLogsAction?.Invoke();
 
-        var exitItem = new WinForms.ToolStripMenuItem("退出 MaaYys");
+        var exitItem = new WinForms.ToolStripMenuItem(Strings.T("Code.TrayIconService.003", "退出 MaaYys"));
         exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
 
         _menu = new WinForms.ContextMenuStrip

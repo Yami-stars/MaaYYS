@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Devices;
 
@@ -88,11 +89,11 @@ public static class GameWindowVisibility
 
         detail = (opaqueFixed, clickThroughFixed) switch
         {
-            (true, true) => "alpha 0→255 + 移除点击穿透",
+            (true, true) => Strings.T("Code.GameWindowVisibility.002", "alpha 0→255 + 移除点击穿透"),
             (true, false) => "alpha 0→255",
-            _ => "移除点击穿透",
+            _ => Strings.T("Code.GameWindowVisibility.003", "移除点击穿透"),
         };
-        Log($"hwnd=0x{hwnd.ToInt64():X} 修复幽灵窗口：{detail}");
+        Log(string.Format(Strings.T("Code.GameWindowVisibility.001", "hwnd=0x{0:X} 修复幽灵窗口：{1}"), hwnd.ToInt64(), detail));
         return true;
     }
 
@@ -151,7 +152,7 @@ public static class GameWindowVisibility
         bool fixedStyle = EnsureVisible(hwnd, out string styleDetail);
         detail = string.Join(
             " + ",
-            new[] { restored ? "从最小化恢复" : null, fixedStyle ? styleDetail : null }
+            new[] { restored ? Strings.T("Code.GameWindowVisibility.004", "从最小化恢复") : null, fixedStyle ? styleDetail : null }
                 .Where(s => !string.IsNullOrEmpty(s)));
         return restored || fixedStyle;
     }

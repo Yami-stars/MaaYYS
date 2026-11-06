@@ -10,6 +10,7 @@ using MaaYys.Engine.Devices;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Resources;
 using MaaYys.Engine.Session;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -90,19 +91,40 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
 
     /// <summary>标签条副标题：已连接时给实时帧率，否则给配置摘要。</summary>
     public string TabSubtitle => State == InstanceState.Connected
-        ? $"已连接 · {ActualFps:F0}fps"
+        ? string.Format(Strings.T("Code.InstanceViewModel.019", "已连接 · {0:F0}fps"), ActualFps)
         : Definition.DeviceSummary;
 
     // ---- 运行态 ----
 
     private InstanceState _state = InstanceState.Disconnected;
-    private string _resourceStatus = "未加载资源";
+    private string _resourceStatus = Strings.T("Code.InstanceViewModel.001", "未加载资源");
+    private bool _isResourceLoading;
+
+    /// <summary>
+    /// 资源链是否正在加载 / 切换（D3）。给代码判断用：以前靠状态文案以「正在加载…」
+    /// 开头来猜，一旦文案翻成英文就会失效。
+    /// </summary>
+    public bool IsResourceLoading
+    {
+        get => _isResourceLoading;
+        private set => SetProperty(ref _isResourceLoading, value);
+    }
 
     /// <summary>资源加载状态文案（连接后按实例配置的资源集加载；失败不影响预览）。</summary>
     public string ResourceStatus
     {
         get => _resourceStatus;
         private set => SetProperty(ref _resourceStatus, value);
+    }
+
+    /// <summary>统一设置状态文案，并同步结构化加载标记（D3）。</summary>
+    private void SetResourceStatus(string status, bool loading = false)
+    {
+        IsResourceLoading = loading;
+        if (SetProperty(ref _resourceStatus, status))
+        {
+            OnPropertyChanged(nameof(ResourceStatus));
+        }
     }
 
     /// <summary>当前已加载的资源集（未加载为 null）。</summary>
@@ -128,10 +150,10 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
 
     public string StateText => State switch
     {
-        InstanceState.Connecting => "连接中",
-        InstanceState.Connected => "已连接",
-        InstanceState.Error => "异常",
-        _ => "未连接",
+        InstanceState.Connecting => Strings.T("Code.InstanceViewModel.020", "连接中"),
+        InstanceState.Connected => Strings.T("Code.InstanceViewModel.021", "已连接"),
+        InstanceState.Error => Strings.T("Code.InstanceViewModel.022", "异常"),
+        _ => Strings.T("Code.InstanceViewModel.002", "未连接"),
     };
 
     private bool _isBusy;
@@ -147,7 +169,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private string _statusText = "未连接";
+    private string _statusText = Strings.T("Code.InstanceViewModel.002", "未连接");
     public string StatusText
     {
         get => _statusText;
@@ -161,7 +183,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _diagnostic, value);
     }
 
-    private string _frameInfo = "无画面";
+    private string _frameInfo = Strings.T("Code.InstanceViewModel.023", "无画面");
     public string FrameInfo
     {
         get => _frameInfo;
@@ -214,7 +236,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             {
                 // 切到后台：停泵并释放预览缓冲（保留文字提示，画面等切回来再抓）
                 ClearPreview();
-                FrameInfo = "后台实例（切换到此标签恢复预览）";
+                FrameInfo = Strings.T("Code.InstanceViewModel.024", "后台实例（切换到此标签恢复预览）");
             }
         }
     }
@@ -232,8 +254,8 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         if (errors.Count > 0)
         {
             State = InstanceState.Error;
-            StatusText = $"配置无效：{errors[0]}";
-            LogConnect(LogLevel.Error, $"配置无效：{errors[0]}");
+            StatusText = string.Format(Strings.T("Code.InstanceViewModel.003", "配置无效：{0}"), errors[0]);
+            LogConnect(LogLevel.Error, string.Format(Strings.T("Code.InstanceViewModel.003", "配置无效：{0}"), errors[0]));
             return;
         }
 
@@ -241,10 +263,10 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         State = InstanceState.Connecting;
         PreviewSource = null;
         Diagnostic = string.Empty;
-        LogConnect(LogLevel.Info, $"开始连接（{Definition.DeviceSummary}）");
+        LogConnect(LogLevel.Info, string.Format(Strings.T("Code.InstanceViewModel.025", "开始连接（{0}）"), Definition.DeviceSummary));
         try
         {
-            StatusText = $"正在定位设备（{Definition.DeviceSummary}）…";
+            StatusText = string.Format(Strings.T("Code.InstanceViewModel.004", "正在定位设备（{0}）…"), Definition.DeviceSummary);
             DeviceDescriptor? device = await ResolveDeviceAsync(Definition).ConfigureAwait(true);
 
             // P6.2：没找到窗口时按「启动设置」拉起前置程序（游戏本体）再重试一次
@@ -275,7 +297,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             {
                 State = InstanceState.Error;
                 StatusText = Definition.DeviceKind == InstanceDeviceKind.Win32
-                    ? $"未找到匹配窗口（标题正则「{Definition.Win32TitleRegex}」）。可在「设置 → 启动」里配置前置程序路径，连接时自动启动游戏"
+                    ? string.Format(Strings.T("Code.InstanceViewModel.026", "未找到匹配窗口（标题正则「{0}」）。可在「设置 → 启动」里配置前置程序路径，连接时自动启动游戏"), Definition.Win32TitleRegex)
                     : $"未找到 ADB 设备（{Definition.AdbAddress}），请确认模拟器已启动且 adb 已连接";
                 LogConnect(LogLevel.Warn, StatusText);
                 return;
@@ -283,9 +305,9 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
 
             if (!DeviceLease.TryAcquire(device.LeaseKey, Id, out string? holder))
             {
-                string holderName = _store.Find(holder ?? string.Empty)?.Name ?? holder ?? "其他实例";
+                string holderName = _store.Find(holder ?? string.Empty)?.Name ?? holder ?? Strings.T("Code.InstanceViewModel.040", "其他实例");
                 State = InstanceState.Error;
-                StatusText = $"设备已被实例「{holderName}」占用（同一设备不能多实例同时连接）";
+                StatusText = string.Format(Strings.T("Code.InstanceViewModel.005", "设备已被实例「{0}」占用（同一设备不能多实例同时连接）"), holderName);
                 LogConnect(LogLevel.Warn, StatusText);
                 return;
             }
@@ -314,14 +336,14 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             {
                 CleanupConnection();
                 State = InstanceState.Error;
-                StatusText = $"连接失败：{result.Error}";
+                StatusText = string.Format(Strings.T("Code.InstanceViewModel.006", "连接失败：{0}"), result.Error);
                 LogConnect(LogLevel.Error, StatusText);
                 return;
             }
 
             State = InstanceState.Connected;
-            StatusText = $"已连接 · {engine.Controller} · {engine.Uuid}";
-            LogConnect(LogLevel.Info, $"已连接（{engine.Controller}）");
+            StatusText = string.Format(Strings.T("Code.InstanceViewModel.007", "已连接 · {0} · {1}"), engine.Controller, engine.Uuid);
+            LogConnect(LogLevel.Info, string.Format(Strings.T("Code.InstanceViewModel.027", "已连接（{0}）"), engine.Controller));
 
             // 记住命中窗口：下次连接优先选它（游戏重开后按正则重扫）
             if (device.Kind == DeviceKind.Win32)
@@ -335,7 +357,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
                 // 被设上的 LAYERED/TRANSPARENT/alpha=0 —— 结果窗口在渲染、截图抓得到、桌面全透明。
                 if (GameWindowVisibility.EnsureVisible(_windowHandle, out string fixDetail))
                 {
-                    Diagnostic = $"已修复游戏窗口可见性：{fixDetail}";
+                    Diagnostic = string.Format(Strings.T("Code.InstanceViewModel.028", "已修复游戏窗口可见性：{0}"), fixDetail);
                 }
 
                 StartGhostWatch();
@@ -350,7 +372,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         {
             CleanupConnection();
             State = InstanceState.Error;
-            StatusText = $"连接异常：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.InstanceViewModel.008", "连接异常：{0}"), ex.Message);
             LogConnect(LogLevel.Error, StatusText);
         }
         finally
@@ -364,7 +386,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
     /// 否则面板在设备未启动时永远只有启动那一行，等于摆设。
     /// </summary>
     private void LogConnect(LogLevel level, string message)
-        => _logSink.Write(level, "Engine", $"实例「{DisplayName}」{message}", "connect");
+        => _logSink.Write(level, "Engine", string.Format(Strings.T("Code.InstanceViewModel.009", "实例「{0}」{1}"), DisplayName, message), "connect");
 
     /// <summary>
     /// 按实例配置的资源集加载资源链（P2.5）。失败只记录状态，**不影响已建立的连接与预览**——
@@ -378,26 +400,26 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         {
             // 实例默认值是 "base"，而真实清单里通常叫「官服/官服2/B站服…」：回退到第一个可用资源集
             chain = _resources.Chains.FirstOrDefault(c => c.IsUsable) ?? _resources.Chains[0];
-            fallbackNote = $"配置的资源集「{Definition.ResourceName}」不在清单中，已回退到「{chain.DisplayName}」";
+            fallbackNote = string.Format(Strings.T("Code.InstanceViewModel.029", "配置的资源集「{0}」不在清单中，已回退到「{1}」"), Definition.ResourceName, chain.DisplayName);
         }
 
         if (chain is null)
         {
-            ResourceStatus = _resources?.Loaded == true
-                ? $"资源集「{Definition.ResourceName}」不存在（可选：{string.Join(" / ", _resources.Chains.Select(c => c.Name))}）"
-                : "未找到 interface.json：仅预览模式，无法执行任务";
+            SetResourceStatus(_resources?.Loaded == true
+                ? string.Format(Strings.T("Code.InstanceViewModel.041", "资源集「{0}」不存在（可选：{1}）"), Definition.ResourceName, string.Join(" / ", _resources.Chains.Select(c => c.Name)))
+                : Strings.T("Code.InstanceViewModel.042", "未找到 interface.json：仅预览模式，无法执行任务"));
             ActiveResource = null;
             return;
         }
 
         if (!chain.IsUsable)
         {
-            ResourceStatus = $"资源集「{chain.DisplayName}」没有可加载的包";
+            SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.010", "资源集「{0}」没有可加载的包"), chain.DisplayName));
             ActiveResource = null;
             return;
         }
 
-        ResourceStatus = $"正在加载 {chain.DisplayName}…";
+        SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.011", "正在加载 {0}…"), chain.DisplayName), loading: true);
         ResourceLoadResult result = await engine.LoadResourceChainAsync(chain.BundlePaths).ConfigureAwait(true);
         if (result.Success)
         {
@@ -406,10 +428,10 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             // P3.5：渠道身份在界面上要能看见。包名只在 Adb 控制器下有意义
             // （Win32 桌面端由用户自己开游戏，脚本不去启动进程）。
             ChannelPackages packages = ChannelLayerResolver.ResolvePackages(chain);
-            ResourceStatus = $"资源已加载：{chain.DisplayName}（{result.LoadedBundles.Count} 个包）"
+            SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.030", "资源已加载：{0}（{1} 个包）"), chain.DisplayName, result.LoadedBundles.Count)
                              + (packages.IsEmpty ? string.Empty : $" · 渠道包名 {packages.Stop ?? "—"}")
-                             + (chain.IsComplete ? string.Empty : $" · ⚠ 缺 {chain.MissingPaths.Count} 个目录")
-                             + (fallbackNote is null ? string.Empty : $" · {fallbackNote}");
+                             + (chain.IsComplete ? string.Empty : string.Format(Strings.T("Code.InstanceViewModel.012", " · ⚠ 缺 {0} 个目录"), chain.MissingPaths.Count))
+                             + (fallbackNote is null ? string.Empty : $" · {fallbackNote}"));
 
             // 回退命中的资源集写回配置，避免每次连接都走回退
             if (fallbackNote is not null)
@@ -421,7 +443,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         else
         {
             ActiveResource = null;
-            ResourceStatus = $"资源加载失败：{result.Error}";
+            SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.013", "资源加载失败：{0}"), result.Error));
         }
     }
 
@@ -435,32 +457,32 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
     {
         if (_engine is null || State != InstanceState.Connected)
         {
-            return (false, "请先连接实例再切换资源集");
+            return (false, Strings.T("Code.InstanceViewModel.031", "请先连接实例再切换资源集"));
         }
 
         ResourceChain? chain = _resources?.Resolve(resourceName);
         if (chain is null)
         {
-            return (false, $"资源集「{resourceName}」不存在");
+            return (false, string.Format(Strings.T("Code.InstanceViewModel.032", "资源集「{0}」不存在"), resourceName));
         }
 
         if (!chain.IsUsable)
         {
-            return (false, $"资源集「{chain.DisplayName}」没有可加载的包");
+            return (false, string.Format(Strings.T("Code.InstanceViewModel.010", "资源集「{0}」没有可加载的包"), chain.DisplayName));
         }
 
-        ResourceStatus = $"正在切换到 {chain.DisplayName}…";
+        SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.014", "正在切换到 {0}…"), chain.DisplayName), loading: true);
         ResourceLoadResult result = await _engine.LoadResourceChainAsync(chain.BundlePaths, cancellationToken)
             .ConfigureAwait(true);
 
         if (!result.Success)
         {
-            ResourceStatus = $"切换失败（仍使用 {ActiveResource?.DisplayName ?? "旧资源"}）：{result.Error}";
-            return (false, result.Error ?? "未知错误");
+            SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.043", "切换失败（仍使用 {0}）：{1}"), ActiveResource?.DisplayName ?? Strings.T("Code.InstanceViewModel.044", "旧资源"), result.Error));
+            return (false, result.Error ?? Strings.T("Code.InstanceViewModel.033", "未知错误"));
         }
 
         ActiveResource = chain;
-        ResourceStatus = $"已切换到 {chain.DisplayName}（{result.LoadedBundles.Count} 个包）";
+        SetResourceStatus(string.Format(Strings.T("Code.InstanceViewModel.034", "已切换到 {0}（{1} 个包）"), chain.DisplayName, result.LoadedBundles.Count));
 
         Definition.ResourceName = resourceName;
         Definition.UpdatedAt = DateTimeOffset.Now;
@@ -594,7 +616,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
 
         if (GameWindowVisibility.EnsureVisible(_windowHandle, out string detail))
         {
-            Diagnostic = $"运行中修复游戏窗口可见性：{detail}";
+            Diagnostic = string.Format(Strings.T("Code.InstanceViewModel.035", "运行中修复游戏窗口可见性：{0}"), detail);
         }
     }
 
@@ -617,14 +639,14 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
                 }
 
                 ActualFps = _pump?.ActualFps ?? 0;
-                FrameInfo = $"{frame.Width}×{frame.Height} · 第 {frame.Sequence} 帧 · 非黑 {frame.NonBlackRatio:P1}"
+                FrameInfo = string.Format(Strings.T("Code.InstanceViewModel.036", "{0}×{1} · 第 {2} 帧 · 非黑 {3:P1}"), frame.Width, frame.Height, frame.Sequence, frame.NonBlackRatio)
                     + (frame.HasSevereBlackBorder
-                        ? $" · ⚠ 黑边 右{frame.Stats.BlackBorderRight}px 下{frame.Stats.BlackBorderBottom}px"
+                        ? string.Format(Strings.T("Code.InstanceViewModel.037", " · ⚠ 黑边 右{0}px 下{1}px"), frame.Stats.BlackBorderRight, frame.Stats.BlackBorderBottom)
                         : string.Empty);
             }
             catch (NotSupportedException ex)
             {
-                FrameInfo = $"位图转换失败：{ex.Message}";
+                FrameInfo = string.Format(Strings.T("Code.InstanceViewModel.038", "位图转换失败：{0}"), ex.Message);
             }
         });
 
@@ -647,9 +669,9 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         CleanupConnection();
         State = InstanceState.Disconnected;
         ClearPreview();
-        FrameInfo = "无画面";
-        StatusText = "已断开";
-        LogConnect(LogLevel.Info, "已断开连接");
+        FrameInfo = Strings.T("Code.InstanceViewModel.023", "无画面");
+        StatusText = Strings.T("Code.InstanceViewModel.015", "已断开");
+        LogConnect(LogLevel.Info, Strings.T("Code.InstanceViewModel.039", "已断开连接"));
     }
 
     private void ClearPreview()
@@ -671,7 +693,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         _windowHandle = IntPtr.Zero;
 
         ActiveResource = null;
-        ResourceStatus = "未加载资源";
+        SetResourceStatus(Strings.T("Code.InstanceViewModel.001", "未加载资源"));
 
         if (_leasedKey is not null)
         {
@@ -693,11 +715,11 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             Directory.CreateDirectory(dir);
             string path = Path.Combine(dir, $"shot-{Definition.Name}-{DateTime.Now:HHmmss}.bmp");
             ScreenshotResult? result = _engine.SaveScreenshot(path);
-            StatusText = result is null ? "截图保存失败" : $"已保存 {path}（{result.Width}×{result.Height}）";
+            StatusText = result is null ? Strings.T("Code.InstanceViewModel.016", "截图保存失败") : string.Format(Strings.T("Code.InstanceViewModel.017", "已保存 {0}（{1}×{2}）"), path, result.Width, result.Height);
         }
         catch (Exception ex)
         {
-            StatusText = $"保存失败：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.InstanceViewModel.018", "保存失败：{0}"), ex.Message);
         }
     }
 

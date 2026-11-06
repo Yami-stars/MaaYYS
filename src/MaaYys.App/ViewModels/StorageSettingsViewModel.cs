@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows.Input;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine.Cleanup;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -18,9 +20,9 @@ namespace MaaYys.App.ViewModels;
 public sealed class StorageSettingsViewModel : SettingsSectionViewModel
 {
     private bool _busy;
-    private string _cacheText = "正在统计…";
+    private string _cacheText = Strings.T("Code.StorageSettingsViewModel.001", "正在统计…");
     private string _cacheDetail = string.Empty;
-    private string _maintenanceText = "正在读取…";
+    private string _maintenanceText = Strings.T("Code.StorageSettingsViewModel.002", "正在读取…");
     private bool _hasError;
 
     public StorageSettingsViewModel(InstanceWorkspace? workspace)
@@ -52,8 +54,15 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
 
     public IReadOnlyList<string> TimeFormats { get; } = [.. LogOptions.TimeFormatPresets];
 
-    /// <summary>落盘级别可选项（不含 Trace：全量 Trace 落盘一天能写掉几个 GB）。</summary>
-    public IReadOnlyList<string> FileLevels { get; } = ["调试", "信息", "警告", "错误"];
+    /// <summary>
+    /// 落盘级别可选项（不含 Trace：全量 Trace 落盘一天能写掉几个 GB）。
+    /// <para>D3：稳定集合，切语言只刷文字（见 <see cref="LocalizedOptions"/>）。</para>
+    /// </summary>
+    public LocalizedOptions FileLevels { get; } = LocalizedOptions.Keys(
+        ("Code.StorageSettingsViewModel.003", "调试"),
+        ("Code.StorageSettingsViewModel.004", "信息"),
+        ("Code.StorageSettingsViewModel.005", "警告"),
+        ("Code.StorageSettingsViewModel.006", "错误"));
 
     private static readonly LogLevel[] FileLevelValues =
         [LogLevel.Debug, LogLevel.Info, LogLevel.Warn, LogLevel.Error];
@@ -143,8 +152,8 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
             Settings.FileLog.Enabled = value;
             SaveSettings();
             Message = value
-                ? $"已开启日志落盘：{Settings.FileLog.ResolveDirectory(AppContext.BaseDirectory)}"
-                : "已关闭日志落盘（现有文件保留，不再写入）";
+                ? string.Format(Strings.T("Code.StorageSettingsViewModel.014", "已开启日志落盘：{0}"), Settings.FileLog.ResolveDirectory(AppContext.BaseDirectory))
+                : Strings.T("Code.StorageSettingsViewModel.015", "已关闭日志落盘（现有文件保留，不再写入）");
             Log(Message);
             OnPropertyChanged(nameof(FileLogPath));
         }
@@ -225,13 +234,13 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
         {
             if (!Settings.FileLog.Enabled)
             {
-                return "未开启";
+                return Strings.T("Code.StorageSettingsViewModel.016", "未开启");
             }
 
             string directory = Settings.FileLog.ResolveDirectory(AppContext.BaseDirectory);
             string? current = Workspace?.FileLog.CurrentPath;
             return current is null
-                ? $"{directory}（尚未写入）"
+                ? string.Format(Strings.T("Code.StorageSettingsViewModel.017", "{0}（尚未写入）"), directory)
                 : current;
         }
     }
@@ -290,11 +299,28 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
 
     /// <summary>确认框文案（与 MAA 一致：先讲清「正常情况下不用清」）。</summary>
     public static string ConfirmText =>
-        "确认删除所有图片缓存？\n\n"
-        + "· 删除范围：debug、cache 目录下的全部图片（截图、调试用图）；\n"
-        + "· 日志文件（*.log）会保留，排查问题需要的记录不受影响；\n"
-        + "· 图片缓存会随运行重新生成，删除后部分界面需要重新截图，属正常现象。\n\n"
-        + "注意：此操作直接删除，不进入回收站，删除后无法恢复。";
+        Strings.T("Code.StorageSettingsViewModel.024", "确认删除所有图片缓存？\n\n")
+        + Strings.T("Code.StorageSettingsViewModel.025", "· 删除范围：debug、cache 目录下的全部图片（截图、调试用图）；\n")
+        + Strings.T("Code.StorageSettingsViewModel.026", "· 日志文件（*.log）会保留，排查问题需要的记录不受影响；\n")
+        + Strings.T("Code.StorageSettingsViewModel.027", "· 图片缓存会随运行重新生成，删除后部分界面需要重新截图，属正常现象。\n\n")
+        + Strings.T("Code.StorageSettingsViewModel.018", "注意：此操作直接删除，不进入回收站，删除后无法恢复。");
+
+    /// <summary>D3：切换语言后重算两块缓存型状态文字。</summary>
+    protected override void OnLanguageChanged()
+    {
+        FileLevels.Refresh();
+        try
+        {
+            RefreshCache();
+            RefreshMaintenance();
+        }
+        catch
+        {
+            // 统计/读盘失败不该影响语言切换本身
+        }
+
+        base.OnLanguageChanged();
+    }
 
     public void RefreshCache()
     {
@@ -303,12 +329,12 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
             ImageCacheSnapshot snapshot = ImageCache.Scan(AppContext.BaseDirectory);
             CacheText = snapshot.Summary;
             CacheDetail = snapshot.Directories.Count == 0
-                ? $"{AppContext.BaseDirectory} 下还没有缓存目录"
+                ? string.Format(Strings.T("Code.StorageSettingsViewModel.019", "{0} 下还没有缓存目录"), AppContext.BaseDirectory)
                 : $"{Path.Combine(AppContext.BaseDirectory, string.Join("、", snapshot.Directories))}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CacheText = "统计失败";
+            CacheText = Strings.T("Code.StorageSettingsViewModel.007", "统计失败");
             CacheDetail = ex.Message;
             HasError = true;
         }
@@ -318,7 +344,7 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
     {
         if (System.Windows.MessageBox.Show(
                 ConfirmText,
-                "清理图片缓存",
+                Strings.T("Code.StorageSettingsViewModel.020", "清理图片缓存"),
                 System.Windows.MessageBoxButton.YesNo,
                 System.Windows.MessageBoxImage.Warning,
                 System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes)
@@ -334,7 +360,7 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
     {
         IsBusy = true;
         HasError = false;
-        Message = "正在清理…";
+        Message = Strings.T("Code.StorageSettingsViewModel.008", "正在清理…");
 
         try
         {
@@ -355,7 +381,7 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             HasError = true;
-            Message = $"清理失败：{ex.Message}";
+            Message = string.Format(Strings.T("Code.StorageSettingsViewModel.009", "清理失败：{0}"), ex.Message);
         }
         finally
         {
@@ -370,7 +396,7 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
         string statePath = StatePath;
         if (!File.Exists(statePath))
         {
-            MaintenanceText = "尚未整理。资源版本更新后会自动清理旧版本残留（不可达节点、未引用模板/模型、*.bak）";
+            MaintenanceText = Strings.T("Code.StorageSettingsViewModel.010", "尚未整理。资源版本更新后会自动清理旧版本残留（不可达节点、未引用模板/模型、*.bak）");
             return;
         }
 
@@ -378,12 +404,12 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
         {
             ResourceState? state = JsonSerializer.Deserialize<ResourceState>(File.ReadAllText(statePath));
             MaintenanceText = state is null
-                ? "状态文件无法解析"
+                ? Strings.T("Code.StorageSettingsViewModel.021", "状态文件无法解析")
                 : $"上次整理：{state.PrunedAt:yyyy-MM-dd HH:mm}（资源 {state.Version}）\n{state.Summary}";
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            MaintenanceText = $"状态文件读取失败：{ex.Message}";
+            MaintenanceText = string.Format(Strings.T("Code.StorageSettingsViewModel.011", "状态文件读取失败：{0}"), ex.Message);
         }
     }
 
@@ -400,11 +426,11 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
         {
             Directory.CreateDirectory(directory);
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{directory}\"") { UseShellExecute = true })?.Dispose();
-            Message = $"已打开：{directory}";
+            Message = string.Format(Strings.T("Code.StorageSettingsViewModel.012", "已打开：{0}"), directory);
         }
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Message = $"打开目录失败：{ex.Message}";
+            Message = string.Format(Strings.T("Code.StorageSettingsViewModel.013", "打开目录失败：{0}"), ex.Message);
         }
     }
 
@@ -412,8 +438,8 @@ public sealed class StorageSettingsViewModel : SettingsSectionViewModel
     {
         Workspace?.FileLog.Flush();
         Message = Workspace?.FileLog.LastError is { } error
-            ? $"刷盘失败：{error}"
-            : $"已刷盘：{FileLogPath}";
+            ? string.Format(Strings.T("Code.StorageSettingsViewModel.022", "刷盘失败：{0}"), error)
+            : string.Format(Strings.T("Code.StorageSettingsViewModel.023", "已刷盘：{0}"), FileLogPath);
         OnPropertyChanged(nameof(FileLogPath));
         OnPropertyChanged(nameof(FileLogError));
     }

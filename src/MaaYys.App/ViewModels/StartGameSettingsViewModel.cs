@@ -52,6 +52,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     private ConnectionChoice? _selectedKeyboard;
     private string _testResult = string.Empty;
     private bool _testing;
+    private bool _hasFastestResult;
 
     public StartGameSettingsViewModel(InstanceWorkspace? workspace)
     {
@@ -83,7 +84,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
         if (Connections.Count == 0)
         {
-            Connections.Add(new ConnectionChoice("Win32", "桌面版（Windows）"));
+            Connections.Add(new ConnectionChoice("Win32", Strings.T("Code.StartGameSettingsViewModel.008", "桌面版（Windows）")));
         }
 
         // 截图 / 输入方式：值就是 MaaFramework 的方法名，括号里是给用户的中文说明
@@ -202,6 +203,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         _ = Task.Run(() =>
         {
             string message;
+            bool hasFastest = false;
             try
             {
                 MaaYysEngine? engine = _workspace?.Current?.Engine;
@@ -218,6 +220,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
                         ? Strings.T("TasksView.StartGame.Test.Failed", "截图失败，请检查连接与截图方式")
                         : string.Format(Strings.T("TasksView.StartGame.Fastest", "最快截图耗时: {0}ms ({1})"),
                             watch.ElapsedMilliseconds, method);
+                    hasFastest = frame is not null;
                 }
             }
             catch (Exception ex)
@@ -228,17 +231,29 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             Post(() =>
             {
                 TestResult = message;
+                _hasFastestResult = hasFastest;
                 _testing = false;
                 (TestScreenshotCommand as RelayCommand)?.RaiseCanExecuteChanged();
             });
         });
     }
 
+    /// <summary>D3：语言切换时重取占位文案（已有实测耗时则保留历史结果）。</summary>
+    protected override void OnLanguageChanged()
+    {
+        if (!_hasFastestResult)
+        {
+            TestResult = Strings.T("TasksView.StartGame.Fastest.Pending", "最快截图耗时: —");
+        }
+
+        base.OnLanguageChanged();
+    }
+
     private void RefreshTestResult()
     {
-        if (_testResult.StartsWith("最快截图耗时:", StringComparison.Ordinal)
-            || _testResult.StartsWith("Fastest", StringComparison.Ordinal))
+        if (_hasFastestResult)
         {
+            _hasFastestResult = false;
             TestResult = Strings.T("TasksView.StartGame.Fastest.Pending", "最快截图耗时: —");
         }
     }
@@ -296,7 +311,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             }
             else
             {
-                workspace.Notifier.ShowToast("客户端类型已生效", "当前实例定义已更新，下次连接加载「官服」资源集");
+                workspace.Notifier.ShowToast(Strings.T("Code.StartGameSettingsViewModel.001", "客户端类型已生效"), Strings.T("Code.StartGameSettingsViewModel.002", "当前实例定义已更新，下次连接加载「官服」资源集"));
             }
         }
 
@@ -315,8 +330,8 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     {
         (bool success, string message) = await current.SwitchResourceAsync(clientType).ConfigureAwait(true);
         Post(() => workspace.Notifier.ShowToast(
-            success ? "客户端类型已生效" : "资源集切换失败",
-            success ? $"当前实例已切换到「{label}」" : message));
+            success ? Strings.T("Code.StartGameSettingsViewModel.001", "客户端类型已生效") : "资源集切换失败",
+            success ? string.Format(Strings.T("Code.StartGameSettingsViewModel.009", "当前实例已切换到「{0}」"), label) : message));
     }
 
     /// <summary>
@@ -327,19 +342,19 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     {
         if (current.State != InstanceState.Connected)
         {
-            workspace.Notifier.ShowToast("连接配置已生效", "当前实例定义已更新，下次连接使用新的控制器类型");
+            workspace.Notifier.ShowToast(Strings.T("Code.StartGameSettingsViewModel.003", "连接配置已生效"), Strings.T("Code.StartGameSettingsViewModel.004", "当前实例定义已更新，下次连接使用新的控制器类型"));
             return;
         }
 
         if (workspace.Runner.IsBusy)
         {
-            workspace.Notifier.ShowToast("连接配置已保存", "任务运行中，为避免打断，新的控制器类型将在下次连接时生效");
+            workspace.Notifier.ShowToast(Strings.T("Code.StartGameSettingsViewModel.005", "连接配置已保存"), Strings.T("Code.StartGameSettingsViewModel.006", "任务运行中，为避免打断，新的控制器类型将在下次连接时生效"));
             return;
         }
 
         current.DisconnectCommand.Execute(null);
         current.ConnectCommand.Execute(null);
-        workspace.Notifier.ShowToast("连接配置已生效", "当前实例已按新的控制器类型重新连接");
+        workspace.Notifier.ShowToast(Strings.T("Code.StartGameSettingsViewModel.003", "连接配置已生效"), Strings.T("Code.StartGameSettingsViewModel.007", "当前实例已按新的控制器类型重新连接"));
     }
 
     private void Save(Action<ConnectionSettings> mutate)
@@ -376,21 +391,21 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     private static string DescribeScreencap(string method) => method switch
     {
-        "FramePool" => "FramePool（前台，最快）",
-        "PrintWindow" => "PrintWindow（后台，稳定，可靠）",
-        "GDI" => "GDI（兼容，较慢）",
-        "DXGI_DesktopDup" => "DXGI 桌面复制（高性能）",
-        "DXGI_DesktopDup_Window" => "DXGI 窗口复制（后台）",
+        "FramePool" => Strings.T("Code.StartGameSettingsViewModel.010", "FramePool（前台，最快）"),
+        "PrintWindow" => Strings.T("Code.StartGameSettingsViewModel.011", "PrintWindow（后台，稳定，可靠）"),
+        "GDI" => Strings.T("Code.StartGameSettingsViewModel.012", "GDI（兼容，较慢）"),
+        "DXGI_DesktopDup" => Strings.T("Code.StartGameSettingsViewModel.013", "DXGI 桌面复制（高性能）"),
+        "DXGI_DesktopDup_Window" => Strings.T("Code.StartGameSettingsViewModel.014", "DXGI 窗口复制（后台）"),
         _ => method,
     };
 
     private static string DescribeInput(string method) => method switch
     {
-        "SendMessage" => "SendMessage（后台，稳定）",
-        "PostMessage" => "PostMessage（后台，异步）",
-        "PostMessageWithCursorPos" => "PostMessage（后台，带光标位置）",
-        "Seize" => "Seize（前台，完全抢鼠标）",
-        "LegacyEvent" => "LegacyEvent（兼容旧版）",
+        "SendMessage" => Strings.T("Code.StartGameSettingsViewModel.015", "SendMessage（后台，稳定）"),
+        "PostMessage" => Strings.T("Code.StartGameSettingsViewModel.016", "PostMessage（后台，异步）"),
+        "PostMessageWithCursorPos" => Strings.T("Code.StartGameSettingsViewModel.017", "PostMessage（后台，带光标位置）"),
+        "Seize" => Strings.T("Code.StartGameSettingsViewModel.018", "Seize（前台，完全抢鼠标）"),
+        "LegacyEvent" => Strings.T("Code.StartGameSettingsViewModel.019", "LegacyEvent（兼容旧版）"),
         _ => method,
     };
 }

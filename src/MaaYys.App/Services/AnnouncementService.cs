@@ -1,6 +1,7 @@
 using MaaYys.Engine.Announcement;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -50,7 +51,7 @@ public sealed class AnnouncementService : IDisposable
         if (!await _gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
             // 已有一次在飞，避免连点刷新打出一堆并发请求
-            return _last ?? AnnouncementResult.Fail("正在拉取中", DateTimeOffset.Now);
+            return _last ?? AnnouncementResult.Fail(Strings.T("Code.AnnouncementService.002", "正在拉取中"), DateTimeOffset.Now);
         }
 
         try
@@ -74,14 +75,14 @@ public sealed class AnnouncementService : IDisposable
                     LogLevel.Info,
                     "Announce",
                     result.Items.Count == 0
-                        ? "公告已刷新：暂无公告"
-                        : $"公告已刷新：{result.Items.Count} 条",
+                        ? Strings.T("Code.AnnouncementService.003", "公告已刷新：暂无公告")
+                        : string.Format(Strings.T("Code.AnnouncementService.004", "公告已刷新：{0} 条"), result.Items.Count),
                     "announcement");
             }
             else
             {
                 _lastError = result.Error;
-                _workspace.Log.Write(LogLevel.Warn, "Announce", $"公告拉取失败：{result.Error}", "announcement");
+                _workspace.Log.Write(LogLevel.Warn, "Announce", string.Format(Strings.T("Code.AnnouncementService.001", "公告拉取失败：{0}"), result.Error), "announcement");
             }
 
             return result;

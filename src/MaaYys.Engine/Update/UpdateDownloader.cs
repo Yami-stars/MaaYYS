@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Net.Http;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.Engine.Update;
 
@@ -29,12 +30,12 @@ public sealed class UpdateCheckResult
 
     /// <summary>给人看的状态文案（覆盖全部分支，UI 直接绑它）。</summary>
     public string StatusText => Error is not null
-        ? $"更新检查失败：{Error}"
+        ? string.Format(Strings.T("Code.UpdateDownloader.001", "更新检查失败：{0}"), Error)
         : Latest is null
-            ? "仓库暂无发布（Release）"
+            ? Strings.T("Code.UpdateDownloader.002", "仓库暂无发布（Release）")
             : !Available
-                ? $"已是最新（{Current}）"
-                : $"发现新版本 {Latest}（当前 {Current}）";
+                ? string.Format(Strings.T("Code.UpdateDownloader.003", "已是最新（{0}）"), Current)
+                : string.Format(Strings.T("Code.UpdateDownloader.004", "发现新版本 {0}（当前 {1}）"), Latest, Current);
 
     /// <summary>是否可下载（有资产 + 网络地址）。</summary>
     public bool CanDownload => Asset is { BrowserDownloadUrl: { Length: > 0 } };

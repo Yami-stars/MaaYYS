@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MaaYys.App.Services;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views.Controls;
 
@@ -40,8 +41,8 @@ public partial class GuideOverlay : UserControl
     {
         StepTitle.Text = step.Title;
         StepBody.Text = step.Body;
-        StepProgress.Text = $"第 {index + 1} / {total} 步";
-        NextButton.Content = index >= total - 1 ? "完成" : "下一步";
+        StepProgress.Text = string.Format(Strings.T("Code.GuideOverlay.xaml.001", "第 {0} / {1} 步"), index + 1, total);
+        NextButton.Content = index >= total - 1 ? Strings.T("Code.GuideOverlay.xaml.002", "完成") : Strings.T("Code.GuideOverlay.xaml.003", "下一步");
         PrevButton.Visibility = index == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         Card.Visibility = Visibility.Visible;

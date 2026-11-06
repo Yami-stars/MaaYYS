@@ -3,6 +3,7 @@ using MaaYys.App.ViewModels;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
 using MaaYys.Engine.Notification;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Services;
 
@@ -80,11 +81,11 @@ public sealed class NotificationService
 
         if (result.Failed)
         {
-            _workspace.Log.Warn("Notify", $"外部通知发送失败（{trigger}）：{result.Error}", "notify");
+            _workspace.Log.Warn("Notify", string.Format(Strings.T("Code.NotificationService.001", "外部通知发送失败（{0}）：{1}"), trigger, result.Error), "notify");
         }
         else if (result.Sent)
         {
-            _workspace.Log.Info("Notify", $"外部通知已发送（{trigger}）", "notify");
+            _workspace.Log.Info("Notify", string.Format(Strings.T("Code.NotificationService.002", "外部通知已发送（{0}）"), trigger), "notify");
         }
     }
 

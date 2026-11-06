@@ -7,6 +7,7 @@ using System.Windows.Media;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Ui;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views;
 
@@ -42,8 +43,8 @@ public partial class MainWindow
     {
         ApplyTrayVisibility();
         _tray?.ShowBalloon(
-            "MaaYys 已在后台启动",
-            TrayOptions.ShowBalloon ? "双击托盘图标可以打开主界面。" : string.Empty);
+            Strings.T("Code.MainWindow.Tray.001", "MaaYys 已在后台启动"),
+            TrayOptions.ShowBalloon ? Strings.T("Code.MainWindow.Tray.002", "双击托盘图标可以打开主界面。") : string.Empty);
     }
 
     /// <summary>构造期接好关闭行为、托盘与位置还原（截图模式下只保留关闭时的资源释放）。</summary>
@@ -213,7 +214,7 @@ public partial class MainWindow
 
         if (TrayOptions.ShowBalloon)
         {
-            _tray?.ShowBalloon("MaaYys 仍在运行", "任务队列继续执行，双击托盘图标可以叫回窗口。");
+            _tray?.ShowBalloon(Strings.T("Code.MainWindow.Tray.003", "MaaYys 仍在运行"), Strings.T("Code.MainWindow.Tray.004", "任务队列继续执行，双击托盘图标可以叫回窗口。"));
         }
     }
 

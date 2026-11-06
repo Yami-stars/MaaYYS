@@ -29,14 +29,14 @@ public sealed class TaskLogRow
     public bool IsProgress { get; init; }
 
     /// <summary>
-    /// 是否「任务开始」分隔行（P6.40）。
+    /// 是否「任务开始」分隔行（P6.40 / D3）：由 Category 判定，与文案语言无关。
     /// <para>
     /// 界面里每条日志是一个小卡片，但「开始执行：自动公招」这类标题如果也套卡片，
     /// 一屏十几个框会糊成一片。对齐 MAA 的做法：标题单独一种形态 —— 两侧各一条横线、
     /// 文字居中，把卡片流分隔成一段一段，读起来才有层次。
     /// </para>
     /// </summary>
-    public bool IsDivider => Message.StartsWith("开始执行", StringComparison.Ordinal);
+    public bool IsDivider { get; init; }
 
     /// <summary>
     /// 「游戏资源已更新。」这类完成提示（P6.30）：强调色 + 可点，点了跳「设置 → 更新」。
@@ -166,6 +166,7 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
     {
         IsProgress = string.Equals(entry.Category, LogCategories.UpdateProgress, StringComparison.Ordinal),
         IsNotice = string.Equals(entry.Category, LogCategories.UpdateDone, StringComparison.Ordinal),
+        IsDivider = string.Equals(entry.Category, LogCategories.QueueStarted, StringComparison.Ordinal),
     };
 
     private void TrimRows()
@@ -191,7 +192,7 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
         // P6.29：更新下载进度也要进来看得见 —— 它和任务流程一样是「用户此刻在等的事」，
         // 而且下载期间队列通常正停着，日志栏全靠这行显示「程序还活着」。
         bool isTaskFlow = e.Category.StartsWith("Tasker.Task", StringComparison.Ordinal)
-                          || string.Equals(e.Category, "queue", StringComparison.Ordinal)
+                          || e.Category.StartsWith("queue", StringComparison.Ordinal)
                           || e.Category.StartsWith("update", StringComparison.Ordinal)
                           || string.Equals(e.Category, LogCategories.UpdateProgress, StringComparison.Ordinal);
         if (!isTaskFlow || e.Level < LogLevel.Info)

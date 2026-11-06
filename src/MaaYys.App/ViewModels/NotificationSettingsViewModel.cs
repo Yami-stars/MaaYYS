@@ -3,6 +3,7 @@ using System.Windows.Input;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Notification;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -221,20 +222,20 @@ public sealed class NotificationSettingsViewModel : SettingsSectionViewModel
             NotificationSettings n = Settings.Notification;
             if (!n.ExternalEnabled)
             {
-                return "外部通知已关闭（开启后按下方触发条件发送 Webhook）";
+                return Strings.T("Code.NotificationSettingsViewModel.007", "外部通知已关闭（开启后按下方触发条件发送 Webhook）");
             }
 
             if (string.IsNullOrWhiteSpace(n.WebhookUrl))
             {
-                return "外部通知已启用，但还没填 Webhook 地址";
+                return Strings.T("Code.NotificationSettingsViewModel.008", "外部通知已启用，但还没填 Webhook 地址");
             }
 
             if (!n.OnComplete && !n.OnFailure && !n.OnStuck)
             {
-                return "外部通知已启用，但没有任何触发条件被勾选";
+                return Strings.T("Code.NotificationSettingsViewModel.009", "外部通知已启用，但没有任何触发条件被勾选");
             }
 
-            return "外部通知就绪：队列完成 / 失败 / 卡住时会向 Webhook 发请求";
+            return Strings.T("Code.NotificationSettingsViewModel.010", "外部通知就绪：队列完成 / 失败 / 卡住时会向 Webhook 发请求");
         }
     }
 
@@ -244,8 +245,8 @@ public sealed class NotificationSettingsViewModel : SettingsSectionViewModel
         get
         {
             var context = new NotificationContext(
-                "标题示例",
-                "正文示例：配置组「日常」已跑完",
+                Strings.T("Code.NotificationSettingsViewModel.011", "标题示例"),
+                Strings.T("Code.NotificationSettingsViewModel.012", "正文示例：配置组「日常」已跑完"),
                 DateTimeOffset.Now,
                 NotificationTrigger.Test);
             return Engine.Notification.NotificationService.Substitute(
@@ -257,26 +258,26 @@ public sealed class NotificationSettingsViewModel : SettingsSectionViewModel
     {
         if (Workspace?.Notifier is null)
         {
-            Message = "当前环境不支持发送（无工作区）";
+            Message = Strings.T("Code.NotificationSettingsViewModel.001", "当前环境不支持发送（无工作区）");
             return;
         }
 
         NotificationSettings n = Settings.Notification;
         if (!n.ExternalReady())
         {
-            Message = "未发送：外部通知未就绪 —— " + ExternalStatus;
+            Message = Strings.T("Code.NotificationSettingsViewModel.002", "未发送：外部通知未就绪 —— ") + ExternalStatus;
             return;
         }
 
-        Message = "正在发送测试消息…";
+        Message = Strings.T("Code.NotificationSettingsViewModel.003", "正在发送测试消息…");
         await Workspace.Notifier.NotifyAsync(
             NotificationTrigger.Test,
-            "MaaYys 测试消息",
-            "如果你收到了这条消息，说明外部通知配置正确。",
+            Strings.T("Code.NotificationSettingsViewModel.013", "MaaYys 测试消息"),
+            Strings.T("Code.NotificationSettingsViewModel.014", "如果你收到了这条消息，说明外部通知配置正确。"),
             default).ConfigureAwait(false);
 
         Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
-            Message = "测试消息已发出（成功与否见下方运行日志；接收端应已收到一条 POST 请求）"));
+            Message = Strings.T("Code.NotificationSettingsViewModel.004", "测试消息已发出（成功与否见下方运行日志；接收端应已收到一条 POST 请求）")));
     }
 
     private void ResetToDefaults()
@@ -297,7 +298,7 @@ public sealed class NotificationSettingsViewModel : SettingsSectionViewModel
         SaveSettings();
         OnPropertyChanged(nameof(ExternalStatus));
         OnPropertyChanged(nameof(WebhookMethodIndex));
-        Message = "已恢复默认通知设置";
-        Log("通知设置已恢复默认");
+        Message = Strings.T("Code.NotificationSettingsViewModel.005", "已恢复默认通知设置");
+        Log(Strings.T("Code.NotificationSettingsViewModel.006", "通知设置已恢复默认"));
     }
 }

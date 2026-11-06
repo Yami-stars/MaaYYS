@@ -3,6 +3,7 @@ using System.Windows.Input;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Logging;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -109,7 +110,7 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
             string? error = AutoStartService.Apply(value, Settings.Startup.SilentStart);
             if (error is not null)
             {
-                Message = $"开机自启设置失败：{error}";
+                Message = string.Format(Strings.T("Code.StartupSettingsViewModel.001", "开机自启设置失败：{0}"), error);
                 OnPropertyChanged(nameof(AutoStartWithWindows));
                 return;
             }
@@ -118,7 +119,7 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
             SaveSettings();
             OnPropertyChanged(nameof(AutoStartWithWindows));
             OnPropertyChanged(nameof(AutoStartStatus));
-            Message = value ? "已加入开机启动项" : "已移除开机启动项";
+            Message = value ? Strings.T("Code.StartupSettingsViewModel.002", "已加入开机启动项") : Strings.T("Code.StartupSettingsViewModel.003", "已移除开机启动项");
             Log(Message);
         }
     }
@@ -143,7 +144,7 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
                 string? error = AutoStartService.Apply(true, value);
                 if (error is not null)
                 {
-                    Message = $"静默启动设置失败：{error}";
+                    Message = string.Format(Strings.T("Code.StartupSettingsViewModel.004", "静默启动设置失败：{0}"), error);
                 }
             }
 
@@ -171,14 +172,14 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
         {
             if (string.IsNullOrWhiteSpace(PreProgramPath))
             {
-                return "未配置：连接时若没找到游戏窗口，会直接报「未找到匹配窗口」";
+                return Strings.T("Code.StartupSettingsViewModel.007", "未配置：连接时若没找到游戏窗口，会直接报「未找到匹配窗口」");
             }
 
             return File.Exists(PreProgramPath)
                 ? PreProgramWaitSeconds > 0
-                    ? $"已配置：找不到窗口时启动它，最多等 {PreProgramWaitSeconds} 秒"
-                    : "已配置：启动后不等待窗口（立即重试连接，通常需要配合较慢的游戏启动）"
-                : $"路径不存在：{PreProgramPath}";
+                    ? string.Format(Strings.T("Code.StartupSettingsViewModel.008", "已配置：找不到窗口时启动它，最多等 {0} 秒"), PreProgramWaitSeconds)
+                    : Strings.T("Code.StartupSettingsViewModel.009", "已配置：启动后不等待窗口（立即重试连接，通常需要配合较慢的游戏启动）")
+                : string.Format(Strings.T("Code.StartupSettingsViewModel.010", "路径不存在：{0}"), PreProgramPath);
         }
     }
 
@@ -189,8 +190,8 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
         {
             string? command = AutoStartService.CurrentCommand();
             return string.IsNullOrWhiteSpace(command)
-                ? "注册表里没有启动项"
-                : $"注册表命令：{command}";
+                ? Strings.T("Code.StartupSettingsViewModel.011", "注册表里没有启动项")
+                : string.Format(Strings.T("Code.StartupSettingsViewModel.012", "注册表命令：{0}"), command);
         }
     }
 
@@ -198,7 +199,7 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "选择前置程序",
+            Title = Strings.T("Code.StartupSettingsViewModel.005", "选择前置程序"),
             Filter = "可执行文件|*.exe;*.lnk;*.bat;*.cmd|所有文件|*.*",
             CheckFileExists = true,
         };
@@ -206,7 +207,7 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
         if (dialog.ShowDialog() == true)
         {
             PreProgramPath = dialog.FileName;
-            Message = $"已选择：{System.IO.Path.GetFileName(dialog.FileName)}";
+            Message = string.Format(Strings.T("Code.StartupSettingsViewModel.006", "已选择：{0}"), System.IO.Path.GetFileName(dialog.FileName));
         }
     }
 
@@ -233,14 +234,14 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
 
             LaunchMessage = result.Outcome switch
             {
-                LaunchOutcome.WindowReady => "已启动，窗口已出现，可以连接了",
+                LaunchOutcome.WindowReady => Strings.T("Code.StartupSettingsViewModel.013", "已启动，窗口已出现，可以连接了"),
                 LaunchOutcome.WindowMissing => result.Message,
                 LaunchOutcome.NotFound => result.Message,
                 LaunchOutcome.Failed => result.Message,
-                _ => "未配置前置程序路径",
+                _ => Strings.T("Code.StartupSettingsViewModel.014", "未配置前置程序路径"),
             };
             Log(
-                $"手动启动前置程序：{result.Outcome} · {result.Message}",
+                string.Format(Strings.T("Code.StartupSettingsViewModel.015", "手动启动前置程序：{0} · {1}"), result.Outcome, result.Message),
                 result.Outcome == LaunchOutcome.WindowReady ? LogLevel.Info : LogLevel.Warn);
         }
         finally

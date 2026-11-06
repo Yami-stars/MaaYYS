@@ -2,9 +2,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
+using MaaYys.App.Localization;
 using MaaYys.App.Services;
 using MaaYys.Engine.Config;
 using MaaYys.Engine.Devices;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -28,7 +30,7 @@ public sealed class TaskSelectionItem : ViewModelBase
 
     public string? Group { get; }
 
-    public string GroupLabel => string.IsNullOrWhiteSpace(Group) ? "未分组" : Group!;
+    public string GroupLabel => string.IsNullOrWhiteSpace(Group) ? Strings.T("Code.InstancesViewModel.001", "未分组") : Group!;
 
     private bool _isSelected;
     public bool IsSelected
@@ -140,8 +142,8 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
     /// <summary>可选项来源提示（interface.json 是否就位）。</summary>
     public string CatalogHint => _workspace.Catalog.Loaded
-        ? $"资源/任务清单来自 {_workspace.Catalog.InterfacePath}（资源 {_workspace.Catalog.ResourceNames.Count} 个 · 任务 {_workspace.Catalog.TaskCount} 个）"
-        : _workspace.Catalog.Errors.FirstOrDefault() ?? "未读取到 interface.json，使用默认选项";
+        ? string.Format(Strings.T("Code.InstancesViewModel.002", "资源/任务清单来自 {0}（资源 {1} 个 · 任务 {2} 个）"), _workspace.Catalog.InterfacePath, _workspace.Catalog.ResourceNames.Count, _workspace.Catalog.TaskCount)
+        : _workspace.Catalog.Errors.FirstOrDefault() ?? Strings.T("Code.InstancesViewModel.034", "未读取到 interface.json，使用默认选项");
 
     /// <summary>清单文件路径（界面上让用户知道配置存哪）。</summary>
     public string StorePath => _workspace.Store.Path;
@@ -154,14 +156,24 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<int> FpsOptions { get; } = [2, 5, 10, 15, 30];
 
-    public IReadOnlyList<string> KindOptions { get; } = ["桌面端（Win32）", "模拟器（ADB）"];
+    /// <summary>设备类型下拉（编辑器目前用 XAML 内联项，此集合供后续复用；D3 起为稳定集合）。</summary>
+    public LocalizedOptions KindOptions { get; } = LocalizedOptions.Keys(
+        ("Code.InstancesViewModel.003", "桌面端（Win32）"),
+        ("Code.InstancesViewModel.004", "模拟器（ADB）"));
+
+    /// <summary>D3：语言切换时刷新选项文字。</summary>
+    protected override void OnLanguageChanged()
+    {
+        KindOptions.Refresh();
+        base.OnLanguageChanged();
+    }
 
     /// <summary>任务勾选项（按草稿的 TaskEntries 还原选中态）。</summary>
     public ObservableCollection<TaskSelectionItem> TaskSelections { get; } = [];
 
     public string TaskSummary => _workspace.Catalog.TaskCount == 0
-        ? "尚无任务清单（interface.json 在 P3.6 产出后可勾选）"
-        : $"已勾选 {TaskSelections.Count(t => t.IsSelected)} / {TaskSelections.Count} 个任务";
+        ? Strings.T("Code.InstancesViewModel.035", "尚无任务清单（interface.json 在 P3.6 产出后可勾选）")
+        : string.Format(Strings.T("Code.InstancesViewModel.005", "已勾选 {0} / {1} 个任务"), TaskSelections.Count(t => t.IsSelected), TaskSelections.Count);
 
     /// <summary>当前实例的资源加载/切换状态（P2.5）。</summary>
     public string ResourceHint => Selected?.ResourceStatus ?? string.Empty;
@@ -203,8 +215,8 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         {
             TaskConfiguration? group = CurrentConfiguration();
             return group is null
-                ? "尚无配置组，点「新建配置组」开始"
-                : $"{group.Name} · {group.Summary} · 存于 {Path.GetFileName(_workspace.Configurations.Path)}";
+                ? Strings.T("Code.InstancesViewModel.006", "尚无配置组，点「新建配置组」开始")
+                : string.Format(Strings.T("Code.InstancesViewModel.007", "{0} · {1} · 存于 {2}"), group.Name, group.Summary, Path.GetFileName(_workspace.Configurations.Path));
         }
     }
 
@@ -612,7 +624,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
     {
         InstanceViewModel? created = _workspace.Add();
         Selected = created;
-        Message = created is null ? "新建失败" : $"已新建实例「{created.DisplayName}」";
+        Message = created is null ? Strings.T("Code.InstancesViewModel.008", "新建失败") : string.Format(Strings.T("Code.InstancesViewModel.009", "已新建实例「{0}」"), created.DisplayName);
         HasError = created is null;
         _ = DetectAsync();
     }
@@ -626,7 +638,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
         InstanceViewModel? copy = _workspace.Duplicate(Selected);
         Selected = copy;
-        Message = copy is null ? "复制失败" : $"已复制为「{copy.DisplayName}」";
+        Message = copy is null ? Strings.T("Code.InstancesViewModel.010", "复制失败") : string.Format(Strings.T("Code.InstancesViewModel.011", "已复制为「{0}」"), copy.DisplayName);
         HasError = copy is null;
     }
 
@@ -641,13 +653,13 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!_workspace.Remove(Selected, out string? error))
         {
             HasError = true;
-            Message = $"删除失败：{error}";
+            Message = string.Format(Strings.T("Code.InstancesViewModel.012", "删除失败：{0}"), error);
             return;
         }
 
         Selected = _workspace.Current ?? _workspace.Instances.FirstOrDefault();
         HasError = false;
-        Message = $"已删除实例「{name}」";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.013", "已删除实例「{0}」"), name);
         RaiseCommandStates();
     }
 
@@ -663,7 +675,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         }
 
         string target = ResourceName;
-        Message = $"正在切换资源集「{target}」…";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.014", "正在切换资源集「{0}」…"), target);
         HasError = false;
 
         (bool success, string message) = await Selected.SwitchResourceAsync(target).ConfigureAwait(true);
@@ -692,7 +704,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         Draft.ConfigurationName = created.Name;   // 新建即绑定，意图明确
         MarkDirty();
         HasError = false;
-        Message = $"已新建配置组「{created.Name}」，当前实例已切到该组";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.015", "已新建配置组「{0}」，当前实例已切到该组"), created.Name);
         RaiseCommandStates();
     }
 
@@ -702,7 +714,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (copy is null)
         {
             HasError = true;
-            Message = "复制失败：配置组不存在";
+            Message = Strings.T("Code.InstancesViewModel.016", "复制失败：配置组不存在");
             return;
         }
 
@@ -710,7 +722,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         Draft.ConfigurationName = copy.Name;      // 复制即绑定到副本
         MarkDirty();
         HasError = false;
-        Message = $"已复制为「{copy.Name}」（任务与选项一并复制）";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.017", "已复制为「{0}」（任务与选项一并复制）"), copy.Name);
         RaiseCommandStates();
     }
 
@@ -720,7 +732,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!_workspace.Configurations.Remove(name, out string? error))
         {
             HasError = true;
-            Message = $"删除失败：{error}";
+            Message = string.Format(Strings.T("Code.InstancesViewModel.012", "删除失败：{0}"), error);
             return;
         }
 
@@ -730,7 +742,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         ApplyTasksFromConfiguration();
         MarkDirty();
         HasError = false;
-        Message = $"已删除配置组「{name}」（上一版仍在 {Path.GetFileName(_workspace.Configurations.Path)}.bak 里）";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.018", "已删除配置组「{0}」（上一版仍在 {1}.bak 里）"), name, Path.GetFileName(_workspace.Configurations.Path));
         RaiseCommandStates();
     }
 
@@ -740,7 +752,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (target.Length == 0)
         {
             HasError = true;
-            Message = "重命名失败：请先在名字输入框填写新名字";
+            Message = Strings.T("Code.InstancesViewModel.019", "重命名失败：请先在名字输入框填写新名字");
             return;
         }
 
@@ -748,7 +760,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!_workspace.Configurations.Rename(old, target, out string? error))
         {
             HasError = old == target ? false : true;
-            Message = old == target ? "名字没有变化" : $"重命名失败：{error}";
+            Message = old == target ? Strings.T("Code.InstancesViewModel.020", "名字没有变化") : string.Format(Strings.T("Code.InstancesViewModel.021", "重命名失败：{0}"), error);
             return;
         }
 
@@ -764,7 +776,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
         MarkDirty();
         HasError = false;
-        Message = $"已重命名「{old}」→「{target}」";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.022", "已重命名「{0}」→「{1}」"), old, target);
         RaiseCommandStates();
     }
 
@@ -772,7 +784,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "导入配置组",
+            Title = Strings.T("Code.InstancesViewModel.023", "导入配置组"),
             Filter = "配置文件 (*.json)|*.json|所有文件 (*.*)|*.*",
             CheckFileExists = true,
         };
@@ -786,7 +798,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!result.Success)
         {
             HasError = true;
-            Message = $"导入失败：{result.Error}";
+            Message = string.Format(Strings.T("Code.InstancesViewModel.024", "导入失败：{0}"), result.Error);
             return;
         }
 
@@ -797,7 +809,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         HasError = false;
 
         string note = result.Errors.Count > 0 ? $"（{string.Join("；", result.Errors)}）" : string.Empty;
-        Message = $"已导入 {result.Imported.Count} 个配置组：{string.Join("、", result.Imported)}{note}";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.036", "已导入 {0} 个配置组：{1}{2}"), result.Imported.Count, string.Join("、", result.Imported), note);
         RaiseCommandStates();
     }
 
@@ -808,7 +820,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "导出配置组",
+            Title = Strings.T("Code.InstancesViewModel.025", "导出配置组"),
             Filter = "配置文件 (*.json)|*.json",
             DefaultExt = ".json",
             FileName = $"maayys-{safeName}.json",
@@ -822,12 +834,12 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!_workspace.Configurations.Export(dialog.FileName, SelectedConfigurationName))
         {
             HasError = true;
-            Message = "导出失败：无法写入目标文件";
+            Message = Strings.T("Code.InstancesViewModel.026", "导出失败：无法写入目标文件");
             return;
         }
 
         HasError = false;
-        Message = $"已导出配置组「{SelectedConfigurationName}」到 {dialog.FileName}";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.027", "已导出配置组「{0}」到 {1}"), SelectedConfigurationName, dialog.FileName);
     }
 
     private void SaveDraft()
@@ -841,7 +853,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (errors.Count > 0)
         {
             HasError = true;
-            Message = "保存失败：\n" + string.Join("\n", errors);
+            Message = Strings.T("Code.InstancesViewModel.037", "保存失败：\n") + string.Join("\n", errors);
             return;
         }
 
@@ -849,7 +861,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         if (!_workspace.Store.Update(Draft, out string? error))
         {
             HasError = true;
-            Message = $"保存失败：{error}";
+            Message = string.Format(Strings.T("Code.InstancesViewModel.028", "保存失败：{0}"), error);
             return;
         }
 
@@ -860,7 +872,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
         }
 
         HasError = false;
-        Message = $"已保存「{Draft.Name}」到 {System.IO.Path.GetFileName(_workspace.Store.Path)}";
+        Message = string.Format(Strings.T("Code.InstancesViewModel.029", "已保存「{0}」到 {1}"), Draft.Name, System.IO.Path.GetFileName(_workspace.Store.Path));
         IsDirty = false;
         Selected.NotifyDefinitionChanged();
         OnPropertyChanged(nameof(Instances));
@@ -877,7 +889,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
             string? titleRegex = isWin32 ? probing.Win32TitleRegex : null;
             string? classRegex = isWin32 && !string.IsNullOrWhiteSpace(probing.Win32ClassRegex) ? probing.Win32ClassRegex : null;
 
-            DeviceHint = "正在探测设备…";
+            DeviceHint = Strings.T("Code.InstancesViewModel.030", "正在探测设备…");
             IReadOnlyList<DeviceDescriptor> devices = await Task.Run(
                 () => DeviceScanner.ScanAll(titleRegex, classRegex, includeAdb: true)).ConfigureAwait(true);
 
@@ -894,7 +906,7 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
             if (matched.Count == 0)
             {
                 DeviceHint = isWin32
-                    ? $"未命中窗口（标题正则「{probing.Win32TitleRegex}」）——请确认游戏已启动"
+                    ? string.Format(Strings.T("Code.InstancesViewModel.031", "未命中窗口（标题正则「{0}」）——请确认游戏已启动"), probing.Win32TitleRegex)
                     : "未发现 ADB 设备——请确认模拟器已启动且 adb devices 能看到设备";
                 return;
             }
@@ -902,11 +914,11 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
             string first = matched[0].Kind == DeviceKind.Win32
                 ? $"{matched[0].DisplayName}（{matched[0].Detail}）"
                 : $"{matched[0].DisplayName}（{matched[0].Adb?.Address}）";
-            DeviceHint = $"命中 {matched.Count} 个设备，连接时优先使用：{first}";
+            DeviceHint = string.Format(Strings.T("Code.InstancesViewModel.032", "命中 {0} 个设备，连接时优先使用：{1}"), matched.Count, first);
         }
         catch (Exception ex)
         {
-            DeviceHint = $"探测失败：{ex.Message}";
+            DeviceHint = string.Format(Strings.T("Code.InstancesViewModel.033", "探测失败：{0}"), ex.Message);
         }
     }
 

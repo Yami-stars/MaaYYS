@@ -8,6 +8,7 @@ using MaaYys.App.Services;
 using MaaYys.Engine;
 using MaaYys.Engine.Devices;
 using MaaYys.Engine.Session;
+using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
@@ -145,7 +146,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private string _statusText = "未连接";
+    private string _statusText = Strings.T("Code.ConnectionViewModel.001", "未连接");
     public string StatusText
     {
         get => _statusText;
@@ -159,7 +160,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _diagnostic, value);
     }
 
-    private string _frameInfo = "无画面";
+    private string _frameInfo = Strings.T("Code.ConnectionViewModel.012", "无画面");
     public string FrameInfo
     {
         get => _frameInfo;
@@ -196,7 +197,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         }
 
         IsBusy = true;
-        StatusText = "正在扫描设备…";
+        StatusText = Strings.T("Code.ConnectionViewModel.002", "正在扫描设备…");
         try
         {
             string titleRegex = TitleRegex;
@@ -213,12 +214,12 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
 
             SelectedDevice = Devices.FirstOrDefault(d => d.Detail == previous) ?? Devices.FirstOrDefault();
             StatusText = found.Count == 0
-                ? $"未找到设备（标题正则「{TitleRegex}」，请确认游戏已启动）"
-                : $"发现 {found.Count} 个设备";
+                ? string.Format(Strings.T("Code.ConnectionViewModel.013", "未找到设备（标题正则「{0}」，请确认游戏已启动）"), TitleRegex)
+                : string.Format(Strings.T("Code.ConnectionViewModel.014", "发现 {0} 个设备"), found.Count);
         }
         catch (Exception ex)
         {
-            StatusText = $"扫描失败：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.ConnectionViewModel.003", "扫描失败：{0}"), ex.Message);
         }
         finally
         {
@@ -234,7 +235,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         }
 
         IsBusy = true;
-        StatusText = "连接中…";
+        StatusText = Strings.T("Code.ConnectionViewModel.004", "连接中…");
         Diagnostic = string.Empty;
         try
         {
@@ -257,12 +258,12 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
             EngineConnectResult result = await engine.ConnectAsync().ConfigureAwait(true);
             if (!result.Success)
             {
-                StatusText = $"连接失败：{result.Error}";
+                StatusText = string.Format(Strings.T("Code.ConnectionViewModel.005", "连接失败：{0}"), result.Error);
                 return;
             }
 
             IsConnected = true;
-            StatusText = $"已连接 · {engine.Controller} · {engine.Uuid}";
+            StatusText = string.Format(Strings.T("Code.ConnectionViewModel.006", "已连接 · {0} · {1}"), engine.Controller, engine.Uuid);
 
             // 控制器连接时会把最小化的游戏窗口 SW_RESTORE 回原位，但不还原最小化期间
             // 被设上的 LAYERED/TRANSPARENT/alpha=0 —— 表现为「预览有画面、桌面全透明」。
@@ -271,7 +272,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
                 _windowHandle = device.WindowHandle;
                 if (GameWindowVisibility.EnsureVisible(_windowHandle, out string fixDetail))
                 {
-                    Diagnostic = $"已修复游戏窗口可见性：{fixDetail}";
+                    Diagnostic = string.Format(Strings.T("Code.ConnectionViewModel.015", "已修复游戏窗口可见性：{0}"), fixDetail);
                 }
 
                 StartGhostWatch();
@@ -281,7 +282,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            StatusText = $"连接异常：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.ConnectionViewModel.007", "连接异常：{0}"), ex.Message);
         }
         finally
         {
@@ -332,7 +333,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
 
         if (GameWindowVisibility.EnsureVisible(_windowHandle, out string detail))
         {
-            Diagnostic = $"运行中修复游戏窗口可见性：{detail}";
+            Diagnostic = string.Format(Strings.T("Code.ConnectionViewModel.016", "运行中修复游戏窗口可见性：{0}"), detail);
         }
     }
 
@@ -353,14 +354,14 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
                     PreviewSource = bitmap;
                 }
                 ActualFps = _pump?.ActualFps ?? 0;
-                FrameInfo = $"{frame.Width}×{frame.Height} · 第 {frame.Sequence} 帧 · 非黑 {frame.NonBlackRatio:P1}"
+                FrameInfo = string.Format(Strings.T("Code.ConnectionViewModel.017", "{0}×{1} · 第 {2} 帧 · 非黑 {3:P1}"), frame.Width, frame.Height, frame.Sequence, frame.NonBlackRatio)
                     + (frame.HasSevereBlackBorder
-                        ? $" · ⚠ 黑边 右{frame.Stats.BlackBorderRight}px 下{frame.Stats.BlackBorderBottom}px"
+                        ? string.Format(Strings.T("Code.ConnectionViewModel.018", " · ⚠ 黑边 右{0}px 下{1}px"), frame.Stats.BlackBorderRight, frame.Stats.BlackBorderBottom)
                         : string.Empty);
             }
             catch (NotSupportedException ex)
             {
-                FrameInfo = $"位图转换失败：{ex.Message}";
+                FrameInfo = string.Format(Strings.T("Code.ConnectionViewModel.019", "位图转换失败：{0}"), ex.Message);
             }
         });
 
@@ -418,8 +419,8 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
         _windowHandle = IntPtr.Zero;
         IsConnected = false;
         ClearPreview();
-        FrameInfo = "无画面";
-        StatusText = "已断开";
+        FrameInfo = Strings.T("Code.ConnectionViewModel.012", "无画面");
+        StatusText = Strings.T("Code.ConnectionViewModel.008", "已断开");
     }
 
     private void SaveScreenshot()
@@ -435,11 +436,11 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
             Directory.CreateDirectory(dir);
             string path = Path.Combine(dir, $"shot-{DateTime.Now:HHmmss}.bmp");
             ScreenshotResult? result = _engine.SaveScreenshot(path);
-            StatusText = result is null ? "截图保存失败" : $"已保存 {path}（{result.Width}×{result.Height}）";
+            StatusText = result is null ? Strings.T("Code.ConnectionViewModel.009", "截图保存失败") : string.Format(Strings.T("Code.ConnectionViewModel.010", "已保存 {0}（{1}×{2}）"), path, result.Width, result.Height);
         }
         catch (Exception ex)
         {
-            StatusText = $"保存失败：{ex.Message}";
+            StatusText = string.Format(Strings.T("Code.ConnectionViewModel.011", "保存失败：{0}"), ex.Message);
         }
     }
 
