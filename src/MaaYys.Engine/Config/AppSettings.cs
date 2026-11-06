@@ -161,7 +161,8 @@ public sealed class ConnectionSettings
     /// <summary>
     /// 客户端类型（interface.json resource[].name）与连接配置（controller[].name）。
     /// P6.41：「打开游戏」常规设置面板里的两个全局选项，与截图/输入方式一样走设置落盘；
-    /// 换资源包 / 换控制器是「下次连接生效」，这里只负责记住选择。
+    /// F1：由 <see cref="ConnectionSettingsDefaults"/> 下发到当前实例（选中即生效）与
+    /// 新建实例（作为默认值），不再是只记住不消费的字段。
     /// </summary>
     [JsonPropertyName("client_type")]
     public string ClientType { get; set; } = string.Empty;

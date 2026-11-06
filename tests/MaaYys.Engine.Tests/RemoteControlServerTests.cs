@@ -448,14 +448,38 @@ public sealed class RemoteControlServerTests
         return client.SendAsync(request);
     }
 
-    /// <summary>取一个当前空闲的回环端口（拿完立刻释放，让 HttpListener 去绑）。</summary>
+    /// <summary>
+    /// 取一个当前空闲的回环端口（拿完立刻释放，让 HttpListener 去绑）。
+    /// <para>
+    /// 2026-11-06：避开 HTTP.sys 已注册 URL ACL 的系统端口（WinRM 5985/5986、47001 等）——
+    /// TcpListener 探到它们「空闲」，但非管理员的 HttpListener 绑定会直接「拒绝访问」，
+    /// 全量跑时偶发失败、单跑又通过，是典型的环境型 flaky。同时用锁 + 已用集合
+    /// 防止并发用例拿到同一个端口。
+    /// </para>
+    /// </summary>
+    private static readonly object PortGate = new();
+    private static readonly HashSet<int> UsedPorts = [];
+    private static readonly HashSet<int> ReservedPorts = [80, 443, 47001, 5985, 5986, 8080, 8443];
+
     private static int FreePort()
     {
-        TcpListener probe = new(IPAddress.Loopback, 0);
-        probe.Start();
-        int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
+        lock (PortGate)
+        {
+            for (int attempt = 0; attempt < 64; attempt++)
+            {
+                TcpListener probe = new(IPAddress.Loopback, 0);
+                probe.Start();
+                int port = ((IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
+
+                if (!ReservedPorts.Contains(port) && UsedPorts.Add(port))
+                {
+                    return port;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("无法取得可用的回环端口");
     }
 
     private sealed class FakeApi : IRemoteControlApi

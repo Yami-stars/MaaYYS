@@ -35,8 +35,9 @@ public sealed class ConnectionChoice
 /// <para>
 /// MAA 把连接相关的全局选项放在这个任务下，标题写明「以下选项为多任务共用」：
 /// 客户端类型 / 连接配置 / 截图方式 / 鼠标输入 / 键盘输入 / 截图测试 / 最快截图耗时。
-/// 这里全部接真实数据 —— 前两项来自 interface.json 的 resource[]/controller[]，
+/// 这里全部接真实数据 —— 前两项来自 interface.json 的 resource[]/controller[]（客户端类型按需求只保留「官服」），
 /// 后三项直接读写 <see cref="ConnectionSettings"/>（与「设置 → 连接」页同一份，改完立即落盘）。
+/// F1 起前两项选中后会立即作用于当前实例，并作为新建实例默认值。
 /// </para>
 /// </summary>
 public sealed class StartGameSettingsViewModel : ViewModelBase
@@ -57,22 +58,24 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         _workspace = workspace;
         _uiContext = SynchronizationContext.Current;
 
-        // 客户端类型 / 连接配置：来自当前加载的 interface.json（没加载到就给一组可读兜底）
+        // 客户端类型 / 连接配置：来自当前加载的 interface.json。
+        // 2026-11-06 按需求只保留「官服」：其余 7 个资源集与渠道服相关内容已归档到
+        // <workspace>/代存区（索引 README.md；接回步骤见 06-快速接入/恢复步骤.md）。
+        // 要放开时把下面这段换成 06-快速接入/ClientTypes.还原片段.cs.txt 的片段 1 即可。
         InterfaceConfig? config = workspace?.Resources.Config;
-        foreach (ResourceConfig resource in config?.Resources ?? [])
-        {
-            ClientTypes.Add(new ConnectionChoice(resource.Name, string.IsNullOrWhiteSpace(resource.Label)
-                ? resource.Name
-                : resource.Label!));
-        }
+        ResourceConfig? official = ConnectionSettingsDefaults.PickOfficialClient(config?.Resources ?? []);
+        ClientTypes.Add(official is null
+            ? new ConnectionChoice("base", "官服")
+            : new ConnectionChoice(official.Name, string.IsNullOrWhiteSpace(official.Label) ? official.Name : official.Label!));
 
-        if (ClientTypes.Count == 0)
-        {
-            ClientTypes.Add(new ConnectionChoice("base", "官服"));
-        }
-
+        // PlayCover（macOS）在 Windows 端没有对应控制器，过滤掉，避免留一个点不动的假选项
         foreach (ControllerConfig controller in config?.Controllers ?? [])
         {
+            if (ConnectionSettingsDefaults.ResolveDeviceKind(controller.Name) is null)
+            {
+                continue;
+            }
+
             Connections.Add(new ConnectionChoice(controller.Name, string.IsNullOrWhiteSpace(controller.Label)
                 ? controller.Name
                 : controller.Label!));
@@ -120,6 +123,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             if (SetProperty(ref _selectedClientType, value) && value is not null)
             {
                 Save(s => s.ClientType = value.Value);
+                ApplyToCurrent(clientType: value.Value, clientLabel: value.Label);
             }
         }
     }
@@ -132,6 +136,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             if (SetProperty(ref _selectedConnection, value) && value is not null)
             {
                 Save(s => s.ConnectionPreset = value.Value);
+                ApplyToCurrent(connectionPreset: value.Value);
             }
         }
     }
@@ -248,6 +253,93 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         {
             action();
         }
+    }
+
+    /// <summary>
+    /// F1：选中后立即把选择落到当前实例并持久化，让「官服 / 连接配置」不再是只记住不生效的选项。
+    /// 新建实例默认值由 <see cref="InstanceWorkspace.Add"/> 走同一套
+    /// <see cref="ConnectionSettingsDefaults"/> 规则处理。
+    /// </summary>
+    private void ApplyToCurrent(string? clientType = null, string? connectionPreset = null, string? clientLabel = null)
+    {
+        InstanceWorkspace? workspace = _workspace;
+        InstanceViewModel? current = workspace?.Current;
+        if (workspace is null || current is null)
+        {
+            return;
+        }
+
+        // 收敛判定：客户端类型只允许「官服」，且这个名字必须真的能在资源清单里解析到
+        string? officialName = ConnectionSettingsDefaults
+            .PickOfficialClient(workspace.Resources.Config?.Resources ?? [])?.Name;
+
+        var changed = ConnectionSettingsDefaults.ApplySelection(
+            current.Definition,
+            clientType,
+            connectionPreset,
+            name => string.Equals(name, officialName, StringComparison.Ordinal)
+                    && workspace.Resources.Resolve(name) is not null);
+
+        if (changed.Count == 0)
+        {
+            return;
+        }
+
+        current.NotifyDefinitionChanged();
+        workspace.Store.Save();
+
+        if (changed.Contains(nameof(InstanceDefinition.ResourceName)) && clientType is not null)
+        {
+            if (current.State == InstanceState.Connected)
+            {
+                _ = SwitchCurrentResourceAsync(workspace, current, clientType, clientLabel ?? clientType);
+            }
+            else
+            {
+                workspace.Notifier.ShowToast("客户端类型已生效", "当前实例定义已更新，下次连接加载「官服」资源集");
+            }
+        }
+
+        if (changed.Contains(nameof(InstanceDefinition.DeviceKind)))
+        {
+            ApplyControllerChange(workspace, current);
+        }
+    }
+
+    /// <summary>已连接时做不重连的资源集热切换（P2.5 现成能力）。</summary>
+    private async Task SwitchCurrentResourceAsync(
+        InstanceWorkspace workspace,
+        InstanceViewModel current,
+        string clientType,
+        string label)
+    {
+        (bool success, string message) = await current.SwitchResourceAsync(clientType).ConfigureAwait(true);
+        Post(() => workspace.Notifier.ShowToast(
+            success ? "客户端类型已生效" : "资源集切换失败",
+            success ? $"当前实例已切换到「{label}」" : message));
+    }
+
+    /// <summary>
+    /// 控制器类型变了必须重建连接：空闲时立即断开重连；正在跑任务时不打断，
+    /// 定义已经持久化，任务结束后重连即生效。
+    /// </summary>
+    private void ApplyControllerChange(InstanceWorkspace workspace, InstanceViewModel current)
+    {
+        if (current.State != InstanceState.Connected)
+        {
+            workspace.Notifier.ShowToast("连接配置已生效", "当前实例定义已更新，下次连接使用新的控制器类型");
+            return;
+        }
+
+        if (workspace.Runner.IsBusy)
+        {
+            workspace.Notifier.ShowToast("连接配置已保存", "任务运行中，为避免打断，新的控制器类型将在下次连接时生效");
+            return;
+        }
+
+        current.DisconnectCommand.Execute(null);
+        current.ConnectCommand.Execute(null);
+        workspace.Notifier.ShowToast("连接配置已生效", "当前实例已按新的控制器类型重新连接");
     }
 
     private void Save(Action<ConnectionSettings> mutate)

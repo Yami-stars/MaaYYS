@@ -237,6 +237,26 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
     public InstanceViewModel? Add(string? name = null)
     {
         InstanceDefinition created = Store.Add(name);
+
+        // F1：新建实例继承「打开游戏」常规设置的全局选项（客户端类型 / 连接配置 /
+        // 截图与输入方式 / 预览帧率 / 窗口正则）。客户端类型按 2026-11-06 决定收敛为「官服」：
+        // 历史配置里存过的渠道服名字会被下面的收敛判定挡掉并回落到官服。
+        ConnectionSettings settings = Configurations.Settings.Connection;
+        string? officialName = ConnectionSettingsDefaults
+            .PickOfficialClient(Resources.Config?.Resources ?? [])?.Name;
+        string clientType = ConnectionSettingsDefaults.ResolveClientType(
+            settings,
+            Resources.Config?.Resources ?? [],
+            name => string.Equals(name, officialName, StringComparison.Ordinal)
+                    && Resources.Resolve(name) is not null);
+        ConnectionSettingsDefaults.ApplyNewInstanceDefaults(
+            created,
+            settings,
+            clientType,
+            name => string.Equals(name, officialName, StringComparison.Ordinal)
+                    && Resources.Resolve(name) is not null);
+        Store.Save();
+
         SyncFromStore();
         InstanceViewModel? vm = Instances.FirstOrDefault(i => i.Id == created.Id);
         Current = vm;
