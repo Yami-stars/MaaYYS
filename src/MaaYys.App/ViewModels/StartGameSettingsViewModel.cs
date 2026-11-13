@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -9,23 +10,49 @@ using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.ViewModels;
 
-/// <summary>连接设置面板里的一格下拉项：Value 写进配置，Label 带中文说明（对齐 MAA 的写法）。</summary>
-public sealed class ConnectionChoice
+/// <summary>
+/// 连接设置面板里的一格下拉项：Value 写进配置，Label 是展示文字。
+/// <para>
+/// U3 起 Label 分成两种来源：资源集 / 控制器的名字来自 interface.json（用户资源数据，
+/// 任何语言下都原样显示），截图 / 输入方法的说明是字典文案（<c>SendMessage（后台，稳定）</c>）。
+/// 后者若在构造时就把 <c>Strings.T</c> 的结果存成字符串，语言切换后不会重取 ——
+/// 英文界面里标签已经是 Screenshot method，值还挂着中文说明。
+/// 所以本地化条目走 <see cref="Localized"/>，展示时现算 <see cref="Label"/>，
+/// 语言切换由 VM 调 <see cref="Refresh"/> 发通知，XAML 绑 <c>Label</c> 即可刷新。
+/// </para>
+/// </summary>
+public sealed class ConnectionChoice : INotifyPropertyChanged
 {
-    public ConnectionChoice(string value, string label)
+    private readonly Func<string> _labelFactory;
+
+    private ConnectionChoice(string value, Func<string> labelFactory)
     {
         Value = value;
-        Label = label;
+        _labelFactory = labelFactory;
     }
+
+    /// <summary>与语言无关的名字：资源集 / 控制器的 Label，属于用户资源配置而非界面文案。</summary>
+    public static ConnectionChoice Literal(string value, string label)
+        => new(value, () => label);
+
+    /// <summary>字典文案：截图 / 输入方式的说明，切语言要重取。</summary>
+    public static ConnectionChoice Localized(string value, string key, string fallback)
+        => new(value, () => Strings.T(key, fallback));
 
     public string Value { get; }
 
-    public string Label { get; }
+    public string Label => _labelFactory();
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>语言切换后调用：让绑定到 <see cref="Label"/> 的显示重新取值。</summary>
+    public void Refresh()
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
 
     /// <summary>
     /// P6.41：全局 ComboBox 是自绘模板（App.xaml 里 SelectionBoxItem 直接进 ContentPresenter），
-    /// DisplayMemberPath 在这套模板上不生效，选中项/展开项都会退回 ToString()。
-    /// 这里直接返回 Label，保证两种路径都显示中文说明，而不是类型全名。
+    /// DisplayMemberPath 在这套模板上不生效，没有 ItemTemplate 的场合会退回 ToString()。
+    /// 这里直接返回 Label，保证两种路径都显示说明，而不是类型全名。
     /// </summary>
     public override string ToString() => Label;
 }
@@ -66,8 +93,8 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         InterfaceConfig? config = workspace?.Resources.Config;
         ResourceConfig? official = ConnectionSettingsDefaults.PickOfficialClient(config?.Resources ?? []);
         ClientTypes.Add(official is null
-            ? new ConnectionChoice("base", "官服")
-            : new ConnectionChoice(official.Name, string.IsNullOrWhiteSpace(official.Label) ? official.Name : official.Label!));
+            ? ConnectionChoice.Literal("base", "官服")
+            : ConnectionChoice.Literal(official.Name, string.IsNullOrWhiteSpace(official.Label) ? official.Name : official.Label!));
 
         // PlayCover（macOS）在 Windows 端没有对应控制器，过滤掉，避免留一个点不动的假选项
         foreach (ControllerConfig controller in config?.Controllers ?? [])
@@ -77,26 +104,26 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
                 continue;
             }
 
-            Connections.Add(new ConnectionChoice(controller.Name, string.IsNullOrWhiteSpace(controller.Label)
+            Connections.Add(ConnectionChoice.Literal(controller.Name, string.IsNullOrWhiteSpace(controller.Label)
                 ? controller.Name
                 : controller.Label!));
         }
 
         if (Connections.Count == 0)
         {
-            Connections.Add(new ConnectionChoice("Win32", Strings.T("Code.StartGameSettingsViewModel.008", "桌面版（Windows）")));
+            Connections.Add(ConnectionChoice.Localized("Win32", "Code.StartGameSettingsViewModel.008", "桌面版（Windows）"));
         }
 
-        // 截图 / 输入方式：值就是 MaaFramework 的方法名，括号里是给用户的中文说明
+        // 截图 / 输入方式：值就是 MaaFramework 的方法名，括号里是给用户的说明（字典文案，随语言变）
         foreach (string method in InstanceDefinition.Win32ScreencapMethods)
         {
-            ScreencapMethods.Add(new ConnectionChoice(method, DescribeScreencap(method)));
+            ScreencapMethods.Add(CreateScreencap(method));
         }
 
         foreach (string method in InstanceDefinition.Win32InputMethods)
         {
-            MouseMethods.Add(new ConnectionChoice(method, DescribeInput(method)));
-            KeyboardMethods.Add(new ConnectionChoice(method, DescribeInput(method)));
+            MouseMethods.Add(CreateInput(method));
+            KeyboardMethods.Add(CreateInput(method));
         }
 
         ConnectionSettings connection = workspace?.Configurations.Settings.Connection ?? new ConnectionSettings();
@@ -246,6 +273,23 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             TestResult = Strings.T("TasksView.StartGame.Fastest.Pending", "最快截图耗时: —");
         }
 
+        // U3：截图 / 输入方式的说明是字典文案，构造时取值会在英文界面留下中文，这里逐条重取。
+        // 资源集 / 控制器的名字走 Literal，Refresh 是空操作（它们不随语言变）。
+        foreach (ConnectionChoice choice in ScreencapMethods)
+        {
+            choice.Refresh();
+        }
+
+        foreach (ConnectionChoice choice in MouseMethods)
+        {
+            choice.Refresh();
+        }
+
+        foreach (ConnectionChoice choice in KeyboardMethods)
+        {
+            choice.Refresh();
+        }
+
         base.OnLanguageChanged();
     }
 
@@ -389,23 +433,23 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         return items[index >= 0 ? index : Math.Clamp(fallback, 0, items.Count - 1)];
     }
 
-    private static string DescribeScreencap(string method) => method switch
+    private static ConnectionChoice CreateScreencap(string method) => method switch
     {
-        "FramePool" => Strings.T("Code.StartGameSettingsViewModel.010", "FramePool（前台，最快）"),
-        "PrintWindow" => Strings.T("Code.StartGameSettingsViewModel.011", "PrintWindow（后台，稳定，可靠）"),
-        "GDI" => Strings.T("Code.StartGameSettingsViewModel.012", "GDI（兼容，较慢）"),
-        "DXGI_DesktopDup" => Strings.T("Code.StartGameSettingsViewModel.013", "DXGI 桌面复制（高性能）"),
-        "DXGI_DesktopDup_Window" => Strings.T("Code.StartGameSettingsViewModel.014", "DXGI 窗口复制（后台）"),
-        _ => method,
+        "FramePool" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.010", "FramePool（前台，最快）"),
+        "PrintWindow" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.011", "PrintWindow（后台，稳定，可靠）"),
+        "GDI" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.012", "GDI（兼容，较慢）"),
+        "DXGI_DesktopDup" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.013", "DXGI 桌面复制（高性能）"),
+        "DXGI_DesktopDup_Window" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.014", "DXGI 窗口复制（后台）"),
+        _ => ConnectionChoice.Literal(method, method),
     };
 
-    private static string DescribeInput(string method) => method switch
+    private static ConnectionChoice CreateInput(string method) => method switch
     {
-        "SendMessage" => Strings.T("Code.StartGameSettingsViewModel.015", "SendMessage（后台，稳定）"),
-        "PostMessage" => Strings.T("Code.StartGameSettingsViewModel.016", "PostMessage（后台，异步）"),
-        "PostMessageWithCursorPos" => Strings.T("Code.StartGameSettingsViewModel.017", "PostMessage（后台，带光标位置）"),
-        "Seize" => Strings.T("Code.StartGameSettingsViewModel.018", "Seize（前台，完全抢鼠标）"),
-        "LegacyEvent" => Strings.T("Code.StartGameSettingsViewModel.019", "LegacyEvent（兼容旧版）"),
-        _ => method,
+        "SendMessage" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.015", "SendMessage（后台，稳定）"),
+        "PostMessage" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.016", "PostMessage（后台，异步）"),
+        "PostMessageWithCursorPos" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.017", "PostMessage（后台，带光标位置）"),
+        "Seize" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.018", "Seize（前台，完全抢鼠标）"),
+        "LegacyEvent" => ConnectionChoice.Localized(method, "Code.StartGameSettingsViewModel.019", "LegacyEvent（兼容旧版）"),
+        _ => ConnectionChoice.Literal(method, method),
     };
 }

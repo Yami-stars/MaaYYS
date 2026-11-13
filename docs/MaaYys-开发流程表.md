@@ -1,7 +1,7 @@
 # MaaYys 项目开发流程表
 
-> **版本 v3.4** ｜ 核定日期 **2026-11-07** ｜ 上一版 v3.3（2026-11-06，F1 接线 / 渠道服归档）
-> **代码基线**：U1 已撤回、F1 已关闭、**D3（i18n 代码层与运行日志）已完成**（C# 用户可见文案 / 运行日志正文 / 语言切换刷新 / 下拉稳定集合 / 抽取器与测试同步，见 §29）；渠道服内容仍归档在 `<workspace>/代存区`（仓库外，不进提交）；改动与文档同步后合并提交，工作区干净（HEAD 见 `git log -1`）
+> **版本 v3.5** ｜ 核定日期 **2026-11-13** ｜ 上一版 v3.4（2026-11-07，D3 i18n 代码层与运行日志）
+> **代码基线**：U1 已撤回、F1 已关闭、**D3 已完成**（C# 用户可见文案 / 运行日志正文 / 语言切换刷新 / 下拉稳定集合 / 抽取器与测试同步，见 §29）、**U3–U5 已收口**（连接面板文字本地化 / 大窗口间距分档 / 信息区保持 320 居中，见 §30）；渠道服内容仍归档在 `<workspace>/代存区`（仓库外，不进提交）；改动与文档同步后合并提交，工作区干净（HEAD 见 `git log -1`）
 > **工程基线**：`dotnet build` 0 警告 0 错误 ｜ `dotnet test` **501/501** ｜ `strings.json` zh-CN / en-US 各 **1056** 键
 > 功能基准：MaaYYs-win32 MXU v3.13.6 ｜ UI / 设置基准：MAA v5.16.5 / v6.20.1 ｜ 引擎：MaaFramework
 > 前置输入：《MaaYys-知识获取报告.md》｜ P1.6 评审结论：`docs/P1.6-技术方案评审.md`
@@ -20,17 +20,17 @@
 
 > **判定口径**：写进代码且通过构建 / 测试 = 已完成；只有 UI、没有下游生效链路 = 部分完成；
 > 需要真机 / 真实 Release / 外部环境才能验收 = 待验证；用户已明确表态不做的，单列 **0.6**，不算待办。
-> **一眼看全**：**已无阻塞项** —— U1 撤回、U2 提交、**F1 接线完成并关闭**；只剩 3 项可选优化（U3–U5）。下一个实质需求是 **D4（数据统计，P7.3 未开工）**（D3 已关闭，见 §29）；另有功能缺口 4 项（D2、D4–D6）· 实机验证 7 项（V，**V4 / V7 在渠道服归档期间无法验收**）· P8 全量未开工；「已决策不做 / 已失效」列在 0.6，别误当待办。
+> **一眼看全**：**已无阻塞项、无待决策项** —— U1 撤回、U2 提交、F1 接线关闭、D3 关闭，最后 3 项可选优化 U3–U5 已于 2026-11-13 逐项拍板并收口（见 §30）。下一个实质需求是 **D4（数据统计，P7.3 未开工，按用户要求等 P7 开工后再排）**；另有功能缺口 4 项（D2、D4–D6）· 实机验证 7 项（V，**V4 / V7 在渠道服归档期间无法验收**）· P8 全量未开工；「已决策不做 / 已失效」列在 0.6，别误当待办。
 
-### 0.1 需要用户拍板（可选优化，不阻塞）
+### 0.1 已拍板（可选优化，全部关闭）
 
 | # | 事项 | 现状 | 需要决定什么 |
 |---|---|---|---|
 | ~~U1~~ | ~~P6.40 窗口内侧高光去留~~ | ✅ 2026-11-06 用户决定**撤回**：`MainWindow.xaml` 内层 `Border` 与双主题 `WindowInnerBorderBrush` 已删除，外圈 1px 边线（P6.32 / P6.33）、日志小卡片、托盘 GUID、右栏补白均保留；对比证据 `debug/p640-border-compare.png`（浅/深各一组）、`debug/p640-cmp-zoom.png`（4× 放大）留档 | 已关闭，结论见 0.6 |
 | ~~U2~~ | ~~P6.41–P6.44 改动提交~~ | ✅ 2026-11-06 已一次性合并提交，工作区干净（四轮改动互相叠加在同一批文件上，不做交互式拆批） | 无需决定 |
-| U3 | P6.42 选项文字策略 | 窄窗口下长说明折行、选中项省略号 | 是否要「窗口小时改用短方法名（如 `SendMessage`）」 |
-| U4 | P6.42 间距条件化 | 收紧的间距 / 字号是统一生效的，没有做「仅小窗口触发」 | 是否要求大窗口恢复原来的宽松间距（需加尺寸触发器） |
-| U5 | P6.43 游戏信息区居中 | 已随连接面板一起挪到 320 居中列 | 是否保持；若要回到原 520 宽贴左，撤这一处即可 |
+| ~~U3~~ | ~~P6.42 选项文字策略~~ | ✅ 2026-11-13 用户选择**保留「方法名（说明）」**，不做短名切换。核查中发现真问题是 `ConnectionChoice.Label` 在构造时把 `Strings.T` 的结果存成字符串，切语言后不重取 —— 英文界面标签已是 `Screenshot method`、值还挂着中文说明（D3 遗漏）。改为 `ConnectionChoice.Localized` 延迟计算 + `Refresh()`，并给下拉补 `ToolTip` 兜住英文长文案的省略号（800 宽下 `PostMessage (background, with curso...`） | 已关闭，见 §30 |
+| ~~U4~~ | ~~P6.42 间距条件化~~ | ✅ 2026-11-13 用户选择**大窗口恢复宽松档**：新增 `WidthThresholdConverter` + `DataTrigger`（绑 `Window.ActualWidth`，阈值 1100），宽屏时下拉高 25→30、间距 4→8、字号 11.5→12.5，标签与「截图测试」按钮同步；窄窗口维持 P6.42 的紧凑档不动 | 已关闭，见 §30 |
+| ~~U5~~ | ~~P6.43 游戏信息区居中~~ | ✅ 2026-11-13 用户确认**保持 320 居中**：与上方连接面板同轴（大窗口下左沿与中心都对齐），不改动代码 | 已关闭，无需改动 |
 
 ### 0.2 当前代码的功能缺口（代码已写但没接完）
 
@@ -280,22 +280,22 @@
 |---|---|---|
 | P0–P4 | **100%** | 评审冻结、框架、资源、19 个 agent 能力全部闭环 |
 | P5 | **100%（代码）** | 队列 / 选项 / 执行引擎 / 定时 / 日志 5/5；M4 实机长跑仍欠（V1） |
-| P6 | **100%（计划内）** | 6.1–6.5 完成；6.6–6.44 为持续视觉打磨，最后 4 轮已合并提交；F1 已关闭（P6.47）、D3 已关闭（P6.48） |
+| P6 | **100%（计划内）** | 6.1–6.5 完成；6.6–6.44 为持续视觉打磨，最后 4 轮已合并提交；F1 已关闭（P6.47）、D3 已关闭（P6.48）、U3–U5 已收口（§30） |
 | P7 | **约 50%** | 远程控制完成、外部通知与更新部分完成、统计未开工 |
 | P8 | **0%** | 未开工 |
 
-### 6.2 工程基线（2026-11-07 实测）
+### 6.2 工程基线（2026-11-13 实测）
 
 | 项 | 值 |
 |---|---|
-| HEAD | 2026-11-07 合并提交（D3 i18n 代码层与运行日志 + 文档同步 v3.4），共 72 个提交；具体 hash 见 `git log -1` |
+| HEAD | 2026-11-13 合并提交（U3 连接下拉本地化修复 + U4 大窗口间距分档 + 文档同步 v3.5），共 73 个提交；具体 hash 见 `git log -1` |
 | 未提交 | **0 个**（工作区干净） |
-| 本次同步范围 | **提交内**：D3 的 63 个源码 / 字典 / 测试 / 工具文件（新增 `LocalizedText.cs`、`LocalizedOptions.cs`；`App.xaml` 共享 `LocalizedOptionTemplate`；`README.md` + 本文件 v3.4）；**仓库外（git 根是 `<repo>`，不进提交）**：`代存区/` 归档快照与手册、`<workspace>/MaaYss-开发流程表.md` 停更横幅、D3 临时脚本与映射（已清理） |
+| 本次同步范围 | **提交内**：U3 / U4 的 6 个文件（新增 `Converters/WidthThresholdConverter.cs`；`StartGameSettingsViewModel.cs` 的 `ConnectionChoice` 改工厂 + `Refresh`；`TasksView.xaml` 选中项绑 `Label`、`ToolTip`、尺寸触发器；`App.xaml` 注册转换器；`README.md` + 本文件 v3.5）；**仓库外（git 根是 `<repo>`，不进提交）**：`代存区/` 归档快照与手册、`<workspace>/MaaYss-开发流程表.md` 停更横幅、验收配置备份 `_u3_config_backup.json` |
 | 构建 | `dotnet build src/MaaYys.App/MaaYys.App.csproj -c Debug` → 0 警告 0 错误 |
-| 测试 | `dotnet test MaaYys.sln` → **501/501**（D3 的 `LocalizationTests` 新增 4 例；`RemoteControlServerTests.FreePort()` 改为真实 `HttpListener` 绑定探测，修掉 HTTP.sys 保留端口 10245 / 10246 的偶发失败） |
+| 测试 | `dotnet test MaaYys.sln` → **501/501**（U3 / U4 是界面层改动，未新增用例；D3 的 `LocalizationTests` 4 例与 `RemoteControlServerTests.FreePort()` 的 `HttpListener` 探测保持） |
 | 本地化 | `strings.json` zh-CN / en-US 各 **1056** 键（D3 新增 644 键：C# 文案 431 + 补翻 176 + 界面 / 最终 UI + 补漏 33，另含分类键）；两语言键集合由单测断言完全对齐 |
 | 验收配置 | 备份 `debug/maayys.p641bak`，每轮真机验收后还原，避免误点改变用户配置 |
-| 验收截图 | `debug/p641_*.png` / `*.jpg`、`p642_*.jpg`、`p643_*.jpg`、`p644b_*.jpg`；**D3**：`d3_en_main4.png`（主界面「No action」）、`d3_en_appearance.png`（Light / Follow system）、`d3_en_run.png` + `d3_en_run_tall2.png`（运行设置）、`d3_en_logs.png`（Info and above / All sources） |
+| 验收截图 | `debug/p641_*.png` / `*.jpg`、`p642_*.jpg`、`p643_*.jpg`、`p644b_*.jpg`；**D3**：`d3_en_main4.png`（主界面「No action」）、`d3_en_appearance.png`（Light / Follow system）、`d3_en_run.png` + `d3_en_run_tall2.png`（运行设置）、`d3_en_logs.png`（Info and above / All sources）；**U3 / U4**：`u5_final_800_zh.png`、`u5_final_800_en.png`、`u5_final_1400_zh.png`、`u4_800_long_en.png`（英文长文案截断证据）、`u4_compare_1400.png`（大窗口改造前后对比） |
 
 ### 6.3 验收操作约定（这几条踩过坑，照做能省时间）
 
@@ -315,7 +315,8 @@
 | **v3.1** | **2026-11-06** | **全量同步**：P6.41–P6.44 七文件合并提交、README 进度头与 P6 表纠正（「3/5」→6.1–6.5 全完成、「6.5 待开始」→已完成、单实例唤醒已落地、补 P6.41–P6.44 补记）、根目录 v1.2 旧副本加停更横幅；关闭 U2，剩余阻塞项收敛为 U1 + F1 |
 | **v3.2** | **2026-11-06** | **U1 收口**：按用户决定撤回 P6.40 内侧高光试做（删 `MainWindow.xaml` 内层 `Border` 与双主题 `WindowInnerBorderBrush`），保留外圈边线 / 日志小卡片 / 托盘 GUID / 右栏补白；关闭 U1、0.1 降级为「可选优化」、0.6 补记「已决策不做」；下一个实质需求明确为 **F1** |
 | v3.3 | 2026-11-06 | **F1 关闭 + 渠道服归档**：按用户确认语义接通 `ClientType` / `ConnectionPreset`（当前实例即时生效 + 新建实例默认值），客户端类型收敛为官服、连接配置过滤掉 Windows 不支持的 PlayCover；其余 7 个资源集与渠道服相关内容归档到 `代存区/` 并写接回手册；关闭 F1，0.6 补记「渠道服客户端类型」；工程基线测试数 480 → 497 |
-| **v3.4** | **2026-11-07** | **D3 关闭（i18n 三层收口）**：按用户选定范围一次做完 B1+B2+B3（C# 用户可见文案 / 运行日志正文 / 测试与抽取器工具），并按推荐执行三个决策点（不重建页面、历史日志不回译、`P1Probe` 不纳入）；修掉中文文本判定、语言切换后状态文字不刷新、下拉选项集合重建导致 `SelectedIndex` 被清空三个隐患；新增 §29 验收记录；修正 §0 的「引导五步」为**三步**（`GuideTour.Steps` 现为 3 条，§27/§28 归档里的「五步」是当时口径）；工程基线 497 → 501、字典 412 → 1056 键 |
+| v3.4 | 2026-11-07 | **D3 关闭（i18n 三层收口）**：按用户选定范围一次做完 B1+B2+B3（C# 用户可见文案 / 运行日志正文 / 测试与抽取器工具），并按推荐执行三个决策点（不重建页面、历史日志不回译、`P1Probe` 不纳入）；修掉中文文本判定、语言切换后状态文字不刷新、下拉选项集合重建导致 `SelectedIndex` 被清空三个隐患；新增 §29 验收记录；修正 §0 的「引导五步」为**三步**（`GuideTour.Steps` 现为 3 条，§27/§28 归档里的「五步」是当时口径）；工程基线 497 → 501、字典 412 → 1056 键 |
+| **v3.5** | **2026-11-13** | **U3–U5 收口（D3 之后的最后 3 项可选优化）**：U3 修掉 `ConnectionChoice.Label` 构造快照导致英文界面下拉值仍是中文（D3 遗漏），并补 `ToolTip` 兜住英文长文案省略号；U4 新增 `WidthThresholdConverter` + 触发器，窗口 ≥1100 时恢复宽松间距 / 字号，窄窗口维持紧凑档；U5 经用户确认保持 320 居中不动；新增 §30 验收记录；0.1「需要用户拍板」→「已拍板（全部关闭）」，工程基线测试数不变（501）、字典不变（1056） |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1046,3 +1047,47 @@ Adb 控制器下显式 `MaaControllerPostStartApp/StopApp`（新增绑定，Null
 **诚实标注**：C# 侧界面文案（状态文字「未连接」、二级页签「常规设置 / 高级设置」、下拉项「无动作」、Toast、托盘菜单、引导五步）与**运行日志**仍未翻；任务名 / 参数名（来自资源文件）与实例名 / 配置组名（用户数据）**不翻**。
 
 **下一步**：i18n 代码层文案与运行日志，或 6.5 任务设置面板。
+
+---
+
+## 30. U3–U5 收口验收（2026-11-13；连接面板文字策略 / 间距分档 / 信息区位置）
+
+> **范围**：§0.1 剩下的最后 3 项可选优化。用户 2026-11-13 逐项拍板：U3 只修本地化、U4 大窗口恢复宽松、U5 保持居中。P7.3 / D4 按用户要求「等 P7 开了再做」，本轮不碰。
+
+### 30.1 逐项结论
+
+| # | 决策 | 落地 |
+|---|---|---|
+| U3 | 保留「方法名（说明）」，不做短名切换 | `ConnectionChoice` 拆成 `Literal`（资源集 / 控制器名，不随语言变）与 `Localized`（截图 / 输入方式说明，现算 `Strings.T`）两种来源，实现 `INotifyPropertyChanged` + `Refresh()`；`StartGameSettingsViewModel.OnLanguageChanged()` 里对 3 个方法集合逐条刷新；`TasksView.xaml` 选中项模板从 `Text="{Binding}"`（走一次 `ToString()`）改为 `Text="{Binding Label}"`；下拉补 `ToolTip` 绑 `SelectedItem.Label` |
+| U4 | 大窗口恢复宽松档 | 新增 `Converters/WidthThresholdConverter.cs`（`IValueConverter`，阈值走 `ConverterParameter`）；`ConnectionCombo` / `ConnectionFieldLabel` 各加 `DataTrigger`，绑 `Window.ActualWidth` ≥ 1100 时下拉高 25→30、间距 4→8、字号 11.5→12.5、标签下边距 2→4；「截图测试」按钮同档 25→30 |
+| U5 | 保持 320 居中 | 无需改动。`GameInfoInner` 内层 320 居中与连接面板同轴，1400×820 实测左沿与中心都对齐 |
+
+### 30.2 为什么 U3 是 bug 不是「优化」
+
+`ConnectionChoice` 原先是 `Label { get; }`，值在构造函数里由 `DescribeScreencap` / `DescribeInput` 调 `Strings.T(...)` 生成一次。语言切换时 `ViewModelBase` 只发 `PropertyChanged(string.Empty)`，`OnLanguageChanged()` 只重取了「最快截图耗时」，这 5 个集合里的字符串原封不动。结果是英文界面里标签已经变成 `Screenshot method`，值还挂着 `FramePool（前台，最快）`——D3 的「下拉项」收口漏了这一处（`Code.StartGameSettingsViewModel.010–019` 的英文译文其实早就在字典里）。
+
+同时暴露一个模板层细节：选中项 `ContentPresenter` 里原先写的是 `Text="{Binding}"`，绑定路径为空 = 显示 `ConnectionChoice` 对象本身，实际靠 `ToString()`；这种写法只会求值一次，条目后续发 `PropertyChanged("Label")` 没有监听者，收起态不会刷新。必须写成 `Text="{Binding Label}"`。
+
+### 30.3 验收
+
+- `dotnet build MaaYys.sln` → **0 警告 0 错误**
+- `dotnet test MaaYys.sln --no-build` → **501/501**
+- `strings.json` zh-CN / en-US 各 **1056** 键（本轮无新增键，只改取值时机）
+- 真机截图（`--screenshot ... --lang ... --size ... --page 0`）：
+  - `debug/u5_final_800_zh.png`：800×600 紧凑档，5 个下拉 + 按钮 + 游戏信息区无裁切、无重叠
+  - `debug/u5_final_800_en.png`：同尺寸英文，值为 `FramePool (foreground, fastest)` / `SendMessage (background, stable)`，证明刷新链路生效
+  - `debug/u5_final_1400_zh.png`：1400×820 宽松档，下拉高 30、间距 8、字号 12.5，连接组仍 320 居中
+  - `debug/u4_800_long_en.png`：临时把截图方式 / 输入方式切到最长项后拍的英文最小窗口，`DXGI Window Duplication (bgroun...`、`PostMessage (background, with curso...` 截断 —— 这是补 `ToolTip` 的依据，测完配置已还原
+  - `debug/u4_compare_1400.png`：大窗口改造前后并排对比
+- 截图前后 `config/maayys.json` 与 `_u3_config_backup.json` 逐字段一致（`--lang` 仍只改内存）
+
+### 30.4 坑位留档
+
+- **`Style.Triggers` 必须在所有 `Setter` 之后**：插在 `ItemTemplate` setter 和 `Template` setter 之间会报 `MC3088 属性元素不能位于元素内容的中间`，编译器给的行号指向 `Template` setter，容易误判成模板本身的问题。
+- **`DataTemplate` 里的 `Text="{Binding}"` 不会跟随属性通知**：绑的是对象本身，只在渲染时走一次 `ToString()`。要随 `PropertyChanged` 刷新，必须绑具体属性名。
+- **尺寸触发器绑 `Window.ActualWidth` 而不是面板宽度**：面板宽度首帧为 0，触发器会先落回紧凑档再跳一次，窗口拖动时也会抖；窗口宽度在布局前就已知。
+- **`ComboBox` 的 `FontSize` 不要写死在 `ItemTemplate` / `ItemContainerStyle` 里**：写死之后分档触发器只改得到输入框，展开项和选中项会停在旧字号，「框变大了字没变」比不分档更难看。让它们走继承。
+
+### 30.5 剩余边界
+
+U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 —— 若要彻底不截断，只能加宽 320 列（会破坏 P6.43 的居中对称）或改用短名（用户已否决）。资源集 / 控制器名（`官服`、`桌面版（Windows）`）仍按 §29.2 的边界不翻译，英文界面显示中文属预期。

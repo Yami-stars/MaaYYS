@@ -12,6 +12,9 @@
             <!-- P6.18：提示框按内容类型选模板用（见 PlainTextContentConverter 的注释） -->
             <conv:PlainTextContentConverter x:Key="PlainTextContent" />
 
+            <!-- U4：宽度阈值比较（见 WidthThresholdConverter 的注释），阈值走 ConverterParameter -->
+            <conv:WidthThresholdConverter x:Key="WidthThreshold" />
+
             <!-- D3：本地化下拉条目模板。
                  不能用 DisplayMemberPath="Text" —— WPF 会把显示文字抓成字符串快照塞进
                  SelectionBoxItem，语言切换后条目自己发 PropertyChanged 也刷不新收起态，

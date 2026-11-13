@@ -80,6 +80,20 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+
+            <!-- U4：窗口 ≥1100 时恢复宽松档。收紧档是给 800×600 用的，在大窗口下
+                 5 个 25 高、间距 4 的下拉挤成一坨，四周是空的（1400×820 实测）。
+                 只改高度 / 间距 / 字号，宽度仍由外层 320 列决定，所以不会破坏 P6.43 的居中对齐。
+                 绑 Window.ActualWidth 而不是面板宽度：面板首帧为 0，触发器会先压回紧凑档再跳一次。 -->
+            <Style.Triggers>
+                <DataTrigger Value="True"
+                             Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window},
+                                       Converter={StaticResource WidthThreshold}, ConverterParameter=1100}">
+                    <Setter Property="Height" Value="30" />
+                    <Setter Property="Margin" Value="0,0,0,8" />
+                    <Setter Property="FontSize" Value="12.5" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- 「完成后」右侧的齿轮：低调到几乎隐形，悬停才变成强调色（和任务行里的齿轮同一套语言） -->
@@ -120,16 +134,26 @@
              P6.42：窗口变小时，下拉框宽度由外层 Grid 的 MaxWidth=320 列自适应（最小跟随中栏），
              展开列表宽度锁成输入框同宽、选项文字折行，选中项单行省略 —— 不再撑出窗口。 -->
         <!-- P6.42：间距/高度收紧，让最小窗口 800×600 也能一屏放下 5 个字段 + 按钮 + 耗时 -->
+        <!-- U4：与 ConnectionCombo 同一档口径（窗口 ≥1100 放宽），标签跟着下拉一起变大变松，
+             否则会出现「框变高了、标签还挤着」的半档状态。 -->
         <Style x:Key="ConnectionFieldLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Value="True"
+                             Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window},
+                                       Converter={StaticResource WidthThreshold}, ConverterParameter=1100}">
+                    <Setter Property="FontSize" Value="12.5" />
+                    <Setter Property="Margin" Value="0,0,0,4" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
-        <!-- 展开项行距同步收紧：否则列表仍按全局 10,6 的 padding 排，比缩小后的框还松 -->
+        <!-- 展开项行距同步收紧：否则列表仍按全局 10,6 的 padding 排，比缩小后的框还松。
+             U4：字号不写死，跟 ComboBox 的 FontSize 走 —— 大窗口那档放宽时它要一起变大。 -->
         <Style x:Key="ConnectionComboItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
             <Setter Property="Padding" Value="8,3" />
-            <Setter Property="FontSize" Value="11.5" />
         </Style>
 
         <Style x:Key="ConnectionCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
@@ -140,11 +164,17 @@
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource ConnectionComboItem}" />
+            <!-- U3：英文说明比中文长得多（PostMessage (background, with cursor position)），
+                 800 宽窗口里收起态一定会截断成「...curso...」。展开列表会折行给全文，
+                 但用户不展开就看不全 —— 补一条悬停提示兜住。绑 SelectedItem.Label 而不是
+                 固定字符串，切语言后条目自己发 PropertyChanged，提示文字跟着变。 -->
+            <Setter Property="ToolTip"
+                    Value="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}" />
             <Setter Property="ItemTemplate">
                 <Setter.Value>
                     <DataTemplate>
                         <!-- 展开项：列表宽度与输入框一致，长说明折行而不是把 Popup 撑宽 -->
-                        <TextBlock Text="{Binding Label}" FontSize="11.5"
+                        <TextBlock Text="{Binding Label}"
                                    TextWrapping="Wrap" VerticalAlignment="Center" />
                     </DataTemplate>
                 </Setter.Value>
@@ -176,13 +206,16 @@
                                 </ToggleButton.Template>
                             </ToggleButton>
 
-                            <!-- 选中项固定一行：窄框里折行会把文字裁掉半行 -->
+                            <!-- 选中项固定一行：窄框里折行会把文字裁掉半行。
+                                 U3：Content 是 ConnectionChoice 对象本身，这里必须绑 Label 而不是
+                                 整个对象 —— 绑对象只会走一次 ToString()，条目发 PropertyChanged("Label")
+                                 时没有监听者，切语言后收起态就停在旧语言上。 -->
                             <ContentPresenter Margin="8,0,26,0" VerticalAlignment="Center"
                                               IsHitTestVisible="False"
                                               Content="{TemplateBinding SelectionBoxItem}">
                                 <ContentPresenter.ContentTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding}" FontSize="11.5"
+                                        <TextBlock Text="{Binding Label}"
                                                    TextTrimming="CharacterEllipsis"
                                                    VerticalAlignment="Center" />
                                     </DataTemplate>
@@ -713,12 +746,26 @@
                                   SelectedItem="{Binding StartGame.SelectedKeyboard, Mode=TwoWay}" />
 
                         <!-- P6.42：按钮与耗时并排，省掉一行高度 —— 800×600 下才能一屏装完 -->
+                        <!-- U4：按钮高度跟下拉同步分档，否则大窗口里 30 高的框旁边挂一个 25 高的按钮 -->
                         <DockPanel Margin="0,2,0,4" LastChildFill="True">
                             <Button Content="{l10n:Loc TasksView.StartGame.TestButton}"
                                     Command="{Binding StartGame.TestScreenshotCommand}"
-                                    MinWidth="86" Height="25" HorizontalAlignment="Left"
+                                    MinWidth="86" HorizontalAlignment="Left"
                                     Padding="10,0" DockPanel.Dock="Left"
-                                    Background="{DynamicResource PanelBackgroundBrush}" />
+                                    Background="{DynamicResource PanelBackgroundBrush}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="Height" Value="25" />
+                                        <Style.Triggers>
+                                            <DataTrigger Value="True"
+                                                         Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window},
+                                                                   Converter={StaticResource WidthThreshold}, ConverterParameter=1100}">
+                                                <Setter Property="Height" Value="30" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <TextBlock Text="{Binding StartGame.TestResult}" FontSize="11"
                                        Margin="8,0,0,0" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis"
