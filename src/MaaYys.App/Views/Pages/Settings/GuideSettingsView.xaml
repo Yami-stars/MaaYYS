@@ -4,46 +4,36 @@
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc GuideSettingsView.TextBlock2.Text}" />
 
-            <TextBlock Text="{l10n:Loc GuideSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="{l10n:Loc GuideSettingsView.TextBlock2.Text}" />
-
-            <!-- ===== 当前状态 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock3.Text}" />
-
-                    <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" />
-
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="{Binding StartButtonText}" Width="150" Height="30"
-                                Command="{Binding StartCommand}" />
-                        <TextBlock Style="{StaticResource SettingsHint}" Margin="12,0,0,0"
-                                   VerticalAlignment="Center"
-                                   Text="{l10n:Loc GuideSettingsView.TextBlock5.Text}" />
-                    </StackPanel>
+        <!-- ===== 当前状态 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock3.Text}" />
+                <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="{Binding StartButtonText}" Width="150" Height="30"
+                            Command="{Binding StartCommand}" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{l10n:Loc GuideSettingsView.TextBlock5.Text}" />
                 </StackPanel>
-            </Border>
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 说明 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock6.Text}" />
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,2,0,0"
-                               Text="{l10n:Loc GuideSettingsView.TextBlock7.Text}" />
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Text="{l10n:Loc GuideSettingsView.TextBlock8.Text}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                       Text="{Binding Message}" />
-
-        </StackPanel>
-    </ScrollViewer>
+        <!-- ===== 说明 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc GuideSettingsView.TextBlock6.Text}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,2,0,0"
+                           Text="{l10n:Loc GuideSettingsView.TextBlock7.Text}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
+                           Text="{l10n:Loc GuideSettingsView.TextBlock8.Text}" />
+            </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                   Text="{Binding Message}" />
+    </StackPanel>
 </UserControl>

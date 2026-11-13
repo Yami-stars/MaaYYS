@@ -5,7 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             Background="{DynamicResource PanelBackgroundBrush}">
+             Background="Transparent">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="RemoteButton" TargetType="Button">
@@ -26,90 +26,85 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="18,16" MaxWidth="760">
-            <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RemoteSettingsView.TextBlock1.Text}" />
-            <TextBlock Style="{StaticResource SettingsHint}"
-                       Text="{l10n:Loc RemoteSettingsView.TextBlock2.Text}" />
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RemoteSettingsView.TextBlock1.Text}" />
+        <TextBlock Style="{StaticResource SettingsHint}"
+                   Text="{l10n:Loc RemoteSettingsView.TextBlock2.Text}" />
 
-            <!-- 开关与监听 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <CheckBox Content="{l10n:Loc RemoteSettingsView.CheckBox1.Content}" IsChecked="{Binding Enabled}" Margin="0,0,0,10" />
-                    <CheckBox Content="{l10n:Loc RemoteSettingsView.CheckBox2.Content}" IsChecked="{Binding AllowLan}" Margin="0,0,0,10" />
+        <!-- 开关与监听 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <CheckBox Content="{l10n:Loc RemoteSettingsView.CheckBox1.Content}" IsChecked="{Binding Enabled}" Margin="0,0,0,10" />
+                <CheckBox Content="{l10n:Loc RemoteSettingsView.CheckBox2.Content}" IsChecked="{Binding AllowLan}" Margin="0,0,0,10" />
+                <Border Background="{DynamicResource DangerSurfaceBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
+                        Visibility="{Binding HasLanWarning, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding LanWarning}" TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                </Border>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock4.Text}" />
+                <TextBox Style="{StaticResource SettingsTextBox}" Width="150" HorizontalAlignment="Left"
+                         Text="{Binding Port, UpdateSourceTrigger=LostFocus}" />
+                <TextBlock Style="{StaticResource SettingsHint}"
+                           Text="{l10n:Loc RemoteSettingsView.TextBlock5.Text}" />
+            </StackPanel>
+        </Border>
 
-                    <Border Background="{DynamicResource DangerSurfaceBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
-                            Visibility="{Binding HasLanWarning, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding LanWarning}" TextWrapping="Wrap" FontSize="12"
-                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                    </Border>
+        <!-- 运行状态 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock6.Text}" />
+                <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" FontSize="14" />
+                <TextBlock Style="{StaticResource SettingsHint}">
+                    <Run Text="{l10n:Loc RemoteSettingsView.TextBlock8.Prefix}" /><Run Text="{Binding EndpointText, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SettingsHint}">
+                    <Run Text="{l10n:Loc RemoteSettingsView.TextBlock9.Prefix}" /><Run Text="{Binding CounterText, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
 
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock4.Text}" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" Width="150" HorizontalAlignment="Left"
-                             Text="{Binding Port, UpdateSourceTrigger=LostFocus}" />
-                    <TextBlock Style="{StaticResource SettingsHint}"
-                               Text="{l10n:Loc RemoteSettingsView.TextBlock5.Text}" />
+        <!-- 令牌 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock10.Text}" />
+                <TextBox Style="{StaticResource SettingsTextBox}" IsReadOnly="True"
+                         FontFamily="Consolas" Text="{Binding Token, Mode=OneWay}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Style="{StaticResource RemoteButton}" Content="{l10n:Loc RemoteSettingsView.Button1.Content}" Command="{Binding CopyTokenCommand}" />
+                    <Button Style="{StaticResource RemoteButtonGhost}" Content="{l10n:Loc RemoteSettingsView.Button2.Content}" Command="{Binding ResetTokenCommand}" />
                 </StackPanel>
-            </Border>
+                <TextBlock Style="{StaticResource SettingsHint}"
+                           Text="{l10n:Loc RemoteSettingsView.TextBlock11.Text}" />
+            </StackPanel>
+        </Border>
 
-            <!-- 运行状态 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock6.Text}" />
-                    <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding StatusText}" FontSize="14" />
-                    <TextBlock Style="{StaticResource SettingsHint}">
-                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock8.Prefix}" /><Run Text="{Binding EndpointText, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Style="{StaticResource SettingsHint}">
-                        <Run Text="{l10n:Loc RemoteSettingsView.TextBlock9.Prefix}" /><Run Text="{Binding CounterText, Mode=OneWay}" />
-                    </TextBlock>
+        <!-- API 示例 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock12.Text}" />
+                <TextBox Style="{StaticResource SettingsTextBox}" Height="150" IsReadOnly="True"
+                         FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         Text="{Binding ApiExample, Mode=OneWay}" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Style="{StaticResource RemoteButtonGhost}" Content="{l10n:Loc RemoteSettingsView.Button3.Content}" Command="{Binding OpenSwaggerHintCommand}" />
                 </StackPanel>
-            </Border>
+            </StackPanel>
+        </Border>
 
-            <!-- 令牌 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock10.Text}" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" IsReadOnly="True"
-                             FontFamily="Consolas" Text="{Binding Token, Mode=OneWay}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Style="{StaticResource RemoteButton}" Content="{l10n:Loc RemoteSettingsView.Button1.Content}" Command="{Binding CopyTokenCommand}" />
-                        <Button Style="{StaticResource RemoteButtonGhost}" Content="{l10n:Loc RemoteSettingsView.Button2.Content}" Command="{Binding ResetTokenCommand}" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource SettingsHint}"
-                               Text="{l10n:Loc RemoteSettingsView.TextBlock11.Text}" />
-                </StackPanel>
-            </Border>
-
-            <!-- API 示例 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock12.Text}" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" Height="150" IsReadOnly="True"
-                             FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto"
-                             Text="{Binding ApiExample, Mode=OneWay}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Style="{StaticResource RemoteButtonGhost}" Content="{l10n:Loc RemoteSettingsView.Button3.Content}" Command="{Binding OpenSwaggerHintCommand}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- 端点表 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock13.Text}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock14.Text}" FontFamily="Consolas" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock15.Text}" FontFamily="Consolas" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock16.Text}" FontFamily="Consolas" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock17.Text}" FontFamily="Consolas" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Style="{StaticResource SettingsHint}"
-                       Text="{l10n:Loc RemoteSettingsView.TextBlock18.Text}" />
-            <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Message}"
-                       Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0" />
-        </StackPanel>
-    </ScrollViewer>
+        <!-- 端点表 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RemoteSettingsView.TextBlock13.Text}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock14.Text}" FontFamily="Consolas" />
+                <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock15.Text}" FontFamily="Consolas" />
+                <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock16.Text}" FontFamily="Consolas" />
+                <TextBlock Style="{StaticResource SettingsHint}" Text="{l10n:Loc RemoteSettingsView.TextBlock17.Text}" FontFamily="Consolas" />
+            </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsHint}"
+                   Text="{l10n:Loc RemoteSettingsView.TextBlock18.Text}" />
+        <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Message}"
+                   Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0" />
+    </StackPanel>
 </UserControl>

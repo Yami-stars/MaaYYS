@@ -3,102 +3,92 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc ConnectionSettingsView.TextBlock2.Text}" />
 
-            <TextBlock Text="{l10n:Loc ConnectionSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="{l10n:Loc ConnectionSettingsView.TextBlock2.Text}" />
+        <!-- ===== 输入与截图方式 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock3.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock4.Text}" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding ScreencapMethods}"
+                              SelectedItem="{Binding ScreencapMethod, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc ConnectionSettingsView.TextBlock5.Text}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock6.Text}" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding InputMethods}"
+                              SelectedItem="{Binding InputMethod, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc ConnectionSettingsView.TextBlock7.Text}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock8.Text}" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,0"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding InputMethods}"
+                              SelectedItem="{Binding KeyboardMethod, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc ConnectionSettingsView.TextBlock9.Text}" />
+                </Grid>
+                <Button Content="{l10n:Loc ConnectionSettingsView.Button1.Content}" MinWidth="140" Height="30" Margin="0,14,0,0"
+                        HorizontalAlignment="Left"
+                        Command="{Binding ApplyToAllCommand}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
+                           Text="{Binding Message}" />
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 输入与截图方式 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock3.Text}" />
+        <!-- ===== 实时预览 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock11.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock12.Text}" />
+                    <TextBox Grid.Column="1" Margin="0,0,12,0" Text="{Binding PreviewFps}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}" Text="{Binding PreviewFpsHint}" />
+                </Grid>
+            </StackPanel>
+        </Border>
 
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="260" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock4.Text}" />
-                        <ComboBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemsSource="{Binding ScreencapMethods}"
-                                  SelectedItem="{Binding ScreencapMethod, Mode=TwoWay}" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc ConnectionSettingsView.TextBlock5.Text}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock6.Text}" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemsSource="{Binding InputMethods}"
-                                  SelectedItem="{Binding InputMethod, Mode=TwoWay}" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc ConnectionSettingsView.TextBlock7.Text}" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock8.Text}" />
-                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,0"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemsSource="{Binding InputMethods}"
-                                  SelectedItem="{Binding KeyboardMethod, Mode=TwoWay}" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc ConnectionSettingsView.TextBlock9.Text}" />
-                    </Grid>
-
-                    <Button Content="{l10n:Loc ConnectionSettingsView.Button1.Content}" MinWidth="140" Height="30" Margin="0,14,0,0"
-                            HorizontalAlignment="Left"
-                            Command="{Binding ApplyToAllCommand}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
-                               Text="{Binding Message}" />
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 实时预览 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock11.Text}" />
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock12.Text}" />
-                        <TextBox Grid.Column="1" Margin="0,0,12,0" Text="{Binding PreviewFps}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}" Text="{Binding PreviewFpsHint}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 窗口匹配 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock14.Text}" />
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="260" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock15.Text}" />
-                        <TextBox Grid.Column="1" Margin="0,0,12,0" Text="{Binding Win32TitleRegex}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc ConnectionSettingsView.TextBlock16.Text}" />
-                    </Grid>
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Text="{l10n:Loc ConnectionSettingsView.TextBlock17.Text}" />
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
-    </ScrollViewer>
+        <!-- ===== 窗口匹配 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc ConnectionSettingsView.TextBlock14.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc ConnectionSettingsView.TextBlock15.Text}" />
+                    <TextBox Grid.Column="1" Margin="0,0,12,0" Text="{Binding Win32TitleRegex}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc ConnectionSettingsView.TextBlock16.Text}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
+                           Text="{l10n:Loc ConnectionSettingsView.TextBlock17.Text}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

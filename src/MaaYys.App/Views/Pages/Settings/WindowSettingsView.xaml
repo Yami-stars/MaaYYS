@@ -4,83 +4,69 @@
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc WindowSettingsView.TextBlock2.Text}" />
 
-            <TextBlock Text="{l10n:Loc WindowSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="{l10n:Loc WindowSettingsView.TextBlock2.Text}" />
+        <!-- ===== 托盘图标 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock3.Text}" />
+                <CheckBox IsChecked="{Binding ShowTrayIcon, Mode=TwoWay}"
+                          Content="{l10n:Loc WindowSettingsView.CheckBox1.Content}" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
+                           Text="{l10n:Loc WindowSettingsView.TextBlock4.Text}" />
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 托盘图标 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock3.Text}" />
+        <!-- ===== 关闭与最小化 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock5.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc WindowSettingsView.TextBlock6.Text}" />
+                    <ComboBox Grid.Column="1" Margin="0,0,12,0"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                              ItemsSource="{Binding CloseActions}"
+                              SelectedIndex="{Binding CloseActionIndex, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               VerticalAlignment="Center"
+                               Text="{Binding TrayHint}" />
+                </Grid>
+                <CheckBox IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                          IsEnabled="{Binding ShowTrayIcon}"
+                          Content="{l10n:Loc WindowSettingsView.CheckBox2.Content}" FontSize="12" Margin="0,16,0,0" />
+                <CheckBox IsChecked="{Binding ShowBalloon, Mode=TwoWay}"
+                          IsEnabled="{Binding ShowTrayIcon}"
+                          Content="{l10n:Loc WindowSettingsView.CheckBox3.Content}" FontSize="12" Margin="0,10,0,0" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
+                           Text="{l10n:Loc WindowSettingsView.TextBlock8.Text}" />
+            </StackPanel>
+        </Border>
 
-                    <CheckBox IsChecked="{Binding ShowTrayIcon, Mode=TwoWay}"
-                              Content="{l10n:Loc WindowSettingsView.CheckBox1.Content}" FontSize="12" Margin="0,4,0,0" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
-                               Text="{l10n:Loc WindowSettingsView.TextBlock4.Text}" />
+        <!-- ===== 窗口位置 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock9.Text}" />
+                <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding WindowSummary}" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="{l10n:Loc WindowSettingsView.Button1.Content}" MinWidth="140" Height="30"
+                            Command="{Binding ResetWindowCommand}" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{l10n:Loc WindowSettingsView.TextBlock11.Text}" />
                 </StackPanel>
-            </Border>
-
-            <!-- ===== 关闭与最小化 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock5.Text}" />
-
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="190" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc WindowSettingsView.TextBlock6.Text}" />
-                        <ComboBox Grid.Column="1" Margin="0,0,12,0"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}"
-                                  ItemsSource="{Binding CloseActions}"
-                                  SelectedIndex="{Binding CloseActionIndex, Mode=TwoWay}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   VerticalAlignment="Center"
-                                   Text="{Binding TrayHint}" />
-                    </Grid>
-
-                    <CheckBox IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
-                              IsEnabled="{Binding ShowTrayIcon}"
-                              Content="{l10n:Loc WindowSettingsView.CheckBox2.Content}" FontSize="12" Margin="0,16,0,0" />
-                    <CheckBox IsChecked="{Binding ShowBalloon, Mode=TwoWay}"
-                              IsEnabled="{Binding ShowTrayIcon}"
-                              Content="{l10n:Loc WindowSettingsView.CheckBox3.Content}" FontSize="12" Margin="0,10,0,0" />
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
-                               Text="{l10n:Loc WindowSettingsView.TextBlock8.Text}" />
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 窗口位置 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc WindowSettingsView.TextBlock9.Text}" />
-
-                    <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding WindowSummary}" />
-
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="{l10n:Loc WindowSettingsView.Button1.Content}" MinWidth="140" Height="30"
-                                Command="{Binding ResetWindowCommand}" />
-                        <TextBlock Style="{StaticResource SettingsHint}" Margin="12,0,0,0"
-                                   VerticalAlignment="Center"
-                                   Text="{l10n:Loc WindowSettingsView.TextBlock11.Text}" />
-                    </StackPanel>
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
-                               Text="{l10n:Loc WindowSettingsView.TextBlock12.Text}" />
-                </StackPanel>
-            </Border>
-
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                       Text="{Binding Message}" />
-
-        </StackPanel>
-    </ScrollViewer>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
+                           Text="{l10n:Loc WindowSettingsView.TextBlock12.Text}" />
+            </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                   Text="{Binding Message}" />
+    </StackPanel>
 </UserControl>

@@ -386,6 +386,13 @@
                 <Setter Property="Margin" Value="0,0,0,12" />
             </Style>
 
+            <!-- P7.1 设置页改「一条长滚动 + 分节折叠」后，子页里的卡片只负责分组：
+                 外框与留白由分节容器统一给，这里不能再画边框，否则出现卡片套卡片。 -->
+            <Style x:Key="SettingsGroup" TargetType="Border">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,0,18" />
+            </Style>
+
             <Style x:Key="SettingsTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                 <Setter Property="Height" Value="30" />
                 <Setter Property="Padding" Value="8,4" />

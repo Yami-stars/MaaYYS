@@ -701,6 +701,19 @@ public partial class App : Application
         {
             viewModel.SettingsPage.Select(section);
         }
+
+        // 调试：--advanced 让设置页默认展开「高级设置」分组
+        // （截图模式点不了按钮，只能靠参数把状态摆出来）
+        if (args.Contains("--advanced"))
+        {
+            viewModel.SettingsPage.ShowAdvanced = true;
+        }
+
+        // 调试：--search 关键词，填进设置页左栏搜索框，用来看过滤结果
+        if (ReadOption(args, "--search") is { } keyword)
+        {
+            viewModel.SettingsPage.SearchText = keyword;
+        }
     }
 
     /// <summary>

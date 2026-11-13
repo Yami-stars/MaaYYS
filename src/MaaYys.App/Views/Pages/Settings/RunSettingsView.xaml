@@ -3,169 +3,151 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc RunSettingsView.TextBlock2.Text}" />
 
-            <TextBlock Text="{l10n:Loc RunSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="{l10n:Loc RunSettingsView.TextBlock2.Text}" />
+        <!-- ===== 执行策略 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock3.Text}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{l10n:Loc RunSettingsView.Button1.Content}" MinWidth="86" Height="26"
+                            Command="{Binding ResetCommand}" />
+                </Grid>
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock4.Text}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding StallTimeoutSeconds}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc RunSettingsView.TextBlock5.Text}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock6.Text}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding MaxRetries}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc RunSettingsView.TextBlock7.Text}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock8.Text}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding RetryDelayMs}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc RunSettingsView.TextBlock9.Text}" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock10.Text}" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,12,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding MaxDurationMinutes}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc RunSettingsView.TextBlock11.Text}" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock12.Text}" />
+                    <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
+                              Content="{l10n:Loc RunSettingsView.CheckBox1.Content}"
+                              IsChecked="{Binding StopOnFailure, Mode=TwoWay}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
+                           Text="{Binding PolicySummary}" />
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 执行策略 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock3.Text}" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Content="{l10n:Loc RunSettingsView.Button1.Content}" MinWidth="86" Height="26"
-                                Command="{Binding ResetCommand}" />
-                    </Grid>
+        <!-- ===== 定时与电源 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock14.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock15.Text}" />
+                    <TextBox Grid.Column="1" Margin="0,0,12,0"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding TimerPollSeconds}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc RunSettingsView.TextBlock16.Text}" />
+                </Grid>
+                <CheckBox Content="{l10n:Loc RunSettingsView.CheckBox2.Content}" Margin="0,12,0,0"
+                          IsChecked="{Binding PreventSleep, Mode=TwoWay}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,0"
+                           Text="{l10n:Loc RunSettingsView.TextBlock17.Text}" />
+            </StackPanel>
+        </Border>
 
-                    <Grid Margin="0,10,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+        <!-- ===== 前后置脚本 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock18.Text}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,10"
+                           Text="{l10n:Loc RunSettingsView.TextBlock19.Text}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock20.Text}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding PreScriptPath}" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
+                            Command="{Binding PickPreScriptCommand}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock21.Text}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,8,0"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding PostScriptPath}" />
+                    <Button Grid.Row="1" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30"
+                            Command="{Binding PickPostScriptCommand}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
+                           Text="{Binding PreScriptSummary}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
+                           Text="{Binding PostScriptSummary}" />
+            </StackPanel>
+        </Border>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock4.Text}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding StallTimeoutSeconds}" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock5.Text}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock6.Text}" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding MaxRetries}" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock7.Text}" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock8.Text}" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,8"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding RetryDelayMs}" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock9.Text}" />
-
-                        <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock10.Text}" />
-                        <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,12,8"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding MaxDurationMinutes}" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock11.Text}" />
-
-                        <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock12.Text}" />
-                        <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
-                                  Content="{l10n:Loc RunSettingsView.CheckBox1.Content}"
-                                  IsChecked="{Binding StopOnFailure, Mode=TwoWay}" />
-                    </Grid>
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
-                               Text="{Binding PolicySummary}" />
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 定时与电源 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock14.Text}" />
-
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock15.Text}" />
-                        <TextBox Grid.Column="1" Margin="0,0,12,0"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding TimerPollSeconds}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock16.Text}" />
-                    </Grid>
-
-                    <CheckBox Content="{l10n:Loc RunSettingsView.CheckBox2.Content}" Margin="0,12,0,0"
-                              IsChecked="{Binding PreventSleep, Mode=TwoWay}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,0"
-                               Text="{l10n:Loc RunSettingsView.TextBlock17.Text}" />
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 前后置脚本 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock18.Text}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,10"
-                               Text="{l10n:Loc RunSettingsView.TextBlock19.Text}" />
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock20.Text}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding PreScriptPath}" />
-                        <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
-                                Command="{Binding PickPreScriptCommand}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock21.Text}" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,8,0"
-                                 Style="{StaticResource SettingsTextBox}"
-                                 Text="{Binding PostScriptPath}" />
-                        <Button Grid.Row="1" Grid.Column="2" Content="{l10n:Loc RunSettingsView.Button2.Content}" MinWidth="72" Height="30"
-                                Command="{Binding PickPostScriptCommand}" />
-                    </Grid>
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Text="{Binding PreScriptSummary}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
-                               Text="{Binding PostScriptSummary}" />
-                </StackPanel>
-            </Border>
-
-            <!-- ===== 完成后 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock24.Text}" />
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock25.Text}" />
-                        <ComboBox Grid.Column="1" Margin="0,0,12,0"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}"
-                                  ItemsSource="{Binding AfterCompletionOptions}"
-                                  SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc RunSettingsView.TextBlock26.Text}" />
-                    </Grid>
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                               Text="{Binding Message}" />
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
-    </ScrollViewer>
+        <!-- ===== 完成后 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc RunSettingsView.TextBlock24.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc RunSettingsView.TextBlock25.Text}" />
+                    <ComboBox Grid.Column="1" Margin="0,0,12,0"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                              ItemsSource="{Binding AfterCompletionOptions}"
+                              SelectedIndex="{Binding AfterCompletionIndex, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc RunSettingsView.TextBlock26.Text}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
+                           Text="{Binding Message}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

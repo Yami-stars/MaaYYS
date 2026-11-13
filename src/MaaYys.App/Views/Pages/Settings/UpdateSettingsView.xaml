@@ -5,7 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             Background="{DynamicResource PanelBackgroundBrush}">
+             Background="Transparent">
     <UserControl.Resources>
         <Style x:Key="UpdateButton" TargetType="Button">
             <Setter Property="MinWidth" Value="110" />
@@ -25,78 +25,73 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="18,16" MaxWidth="760">
-            <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc UpdateSettingsView.TextBlock1.Text}" />
-            <TextBlock Style="{StaticResource SettingsHint}"
-                       Text="{l10n:Loc UpdateSettingsView.TextBlock2.Text}" />
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc UpdateSettingsView.TextBlock1.Text}" />
+        <TextBlock Style="{StaticResource SettingsHint}"
+                   Text="{l10n:Loc UpdateSettingsView.TextBlock2.Text}" />
 
-            <!-- 更新来源 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock3.Text}" />
-                    <TextBox Style="{StaticResource SettingsTextBox}"
-                             Text="{Binding Repository, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource SettingsHint}"
-                               Text="{l10n:Loc UpdateSettingsView.TextBlock4.Text}" />
-                </StackPanel>
-            </Border>
+        <!-- 更新来源 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock3.Text}" />
+                <TextBox Style="{StaticResource SettingsTextBox}"
+                         Text="{Binding Repository, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource SettingsHint}"
+                           Text="{l10n:Loc UpdateSettingsView.TextBlock4.Text}" />
+            </StackPanel>
+        </Border>
 
-            <!-- 开关 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox1.Content}" IsChecked="{Binding Enabled}" Margin="0,0,0,8" />
-                    <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox2.Content}" IsChecked="{Binding AutoDownload}" Margin="0,0,0,8" />
-                    <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox3.Content}" IsChecked="{Binding AutoInstall}" Margin="0,0,0,8" />
-                    <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox4.Content}" IsChecked="{Binding IncludePrerelease}" />
-                </StackPanel>
-            </Border>
+        <!-- 开关 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox1.Content}" IsChecked="{Binding Enabled}" Margin="0,0,0,8" />
+                <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox2.Content}" IsChecked="{Binding AutoDownload}" Margin="0,0,0,8" />
+                <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox3.Content}" IsChecked="{Binding AutoInstall}" Margin="0,0,0,8" />
+                <CheckBox Content="{l10n:Loc UpdateSettingsView.CheckBox4.Content}" IsChecked="{Binding IncludePrerelease}" />
+            </StackPanel>
+        </Border>
 
-            <!-- 资产过滤 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock5.Text}" />
-                    <TextBox Style="{StaticResource SettingsTextBox}"
-                             Text="{Binding AssetPattern, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource SettingsHint}"
-                               Text="{l10n:Loc UpdateSettingsView.TextBlock6.Text}" />
-                </StackPanel>
-            </Border>
+        <!-- 资产过滤 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock5.Text}" />
+                <TextBox Style="{StaticResource SettingsTextBox}"
+                         Text="{Binding AssetPattern, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource SettingsHint}"
+                           Text="{l10n:Loc UpdateSettingsView.TextBlock6.Text}" />
+            </StackPanel>
+        </Border>
 
-            <!-- 检查与状态 -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                            <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock7.Text}" />
-                            <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding CurrentVersion}" FontSize="15" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock9.Text}" />
-                            <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding LatestVersion}" FontSize="15" />
-                        </StackPanel>
-                    </Grid>
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding StatusText}" Margin="0,2,0,2" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,10">
-                        <Run Text="{l10n:Loc UpdateSettingsView.TextBlock12.Prefix}" /><Run Text="{Binding LastChecked, Mode=OneWay}" />
-                    </TextBlock>
-
-                    <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource UpdateButton}" Content="{l10n:Loc UpdateSettingsView.Button1.Content}" Command="{Binding CheckNowCommand}" />
-                        <Button Style="{StaticResource UpdateButton}" Content="{l10n:Loc UpdateSettingsView.Button2.Content}" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding CanUpdate}" />
-                        <Button Style="{StaticResource UpdateButtonGhost}" Content="{l10n:Loc UpdateSettingsView.Button3.Content}" Command="{Binding OpenReleaseCommand}" IsEnabled="{Binding HasReleaseUrl}" />
+        <!-- 检查与状态 -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock7.Text}" />
+                        <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding CurrentVersion}" FontSize="15" />
                     </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource SettingsLabel}" Text="{l10n:Loc UpdateSettingsView.TextBlock9.Text}" />
+                        <TextBlock Style="{StaticResource SettingsValue}" Text="{Binding LatestVersion}" FontSize="15" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding StatusText}" Margin="0,2,0,2" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,10">
+                    <Run Text="{l10n:Loc UpdateSettingsView.TextBlock12.Prefix}" /><Run Text="{Binding LastChecked, Mode=OneWay}" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource UpdateButton}" Content="{l10n:Loc UpdateSettingsView.Button1.Content}" Command="{Binding CheckNowCommand}" />
+                    <Button Style="{StaticResource UpdateButton}" Content="{l10n:Loc UpdateSettingsView.Button2.Content}" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding CanUpdate}" />
+                    <Button Style="{StaticResource UpdateButtonGhost}" Content="{l10n:Loc UpdateSettingsView.Button3.Content}" Command="{Binding OpenReleaseCommand}" IsEnabled="{Binding HasReleaseUrl}" />
                 </StackPanel>
-            </Border>
-
-            <TextBlock Style="{StaticResource SettingsHint}"
-                       Text="{l10n:Loc UpdateSettingsView.TextBlock13.Text}" />
-            <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Message}" Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0" />
-        </StackPanel>
-    </ScrollViewer>
+            </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource SettingsHint}"
+                   Text="{l10n:Loc UpdateSettingsView.TextBlock13.Text}" />
+        <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Message}" Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,0" />
+    </StackPanel>
 </UserControl>

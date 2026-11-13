@@ -3,127 +3,112 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
-        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc NotificationSettingsView.TextBlock2.Text}" />
 
-            <TextBlock Text="{l10n:Loc NotificationSettingsView.TextBlock1.Text}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,12"
-                       Text="{l10n:Loc NotificationSettingsView.TextBlock2.Text}" />
+        <!-- ===== 应用内通知 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock3.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock4.Text}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8" Text="{Binding StuckTimeoutSeconds}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc NotificationSettingsView.TextBlock5.Text}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock6.Text}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,0" Text="{Binding ReminderIntervalMinutes}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc NotificationSettingsView.TextBlock7.Text}" />
+                </Grid>
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 应用内通知 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock3.Text}" />
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock4.Text}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8" Text="{Binding StuckTimeoutSeconds}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc NotificationSettingsView.TextBlock5.Text}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock6.Text}" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,0" Text="{Binding ReminderIntervalMinutes}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc NotificationSettingsView.TextBlock7.Text}" />
-                    </Grid>
+        <!-- ===== 外部通知 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock8.Text}" />
+                    <CheckBox Grid.Column="1" Content="{l10n:Loc NotificationSettingsView.CheckBox1.Content}" IsChecked="{Binding ExternalEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,10" Text="{Binding ExternalStatus}" />
+                <Grid Margin="0,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock10.Text}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8" Text="{Binding WebhookUrl}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc NotificationSettingsView.TextBlock11.Text}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock12.Text}" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
+                              Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding WebhookMethods}"
+                              SelectedIndex="{Binding WebhookMethodIndex, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                               Text="{l10n:Loc NotificationSettingsView.TextBlock13.Text}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="Content-Type" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Text="{Binding WebhookContentType}"
+                             Style="{StaticResource SettingsTextBox}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}"
+                               Text="{l10n:Loc NotificationSettingsView.TextBlock15.Text}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock16.Text}" Margin="0,12,0,6" />
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox2.Content}" IsChecked="{Binding OnComplete, Mode=TwoWay}" Margin="0,0,16,0" />
+                    <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox3.Content}" IsChecked="{Binding OnFailure, Mode=TwoWay}" Margin="0,0,16,0" />
+                    <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox4.Content}" IsChecked="{Binding OnStuck, Mode=TwoWay}" />
                 </StackPanel>
-            </Border>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock17.Text}" Margin="0,12,0,6" />
+                <TextBox Style="{StaticResource SettingsTextBox}" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto" Text="{Binding WebhookHeaders}"
+                         ToolTip="{l10n:Loc NotificationSettingsView.TextBox5.ToolTip}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
+                           Text="{l10n:Loc NotificationSettingsView.TextBlock18.Text}" />
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock19.Text}" Margin="0,12,0,6" />
+                <TextBox Style="{StaticResource SettingsTextBox}" Height="120" TextWrapping="Wrap" AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto" Text="{Binding WebhookBodyTemplate}"
+                         ToolTip="{l10n:Loc NotificationSettingsView.TextBox6.ToolTip}" />
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock20.Text}" Margin="0,12,0,6" />
+                <TextBox Style="{StaticResource SettingsTextBox}" Height="100" TextWrapping="Wrap" IsReadOnly="True"
+                         VerticalScrollBarVisibility="Auto" Text="{Binding BodyPreview, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
 
-            <!-- ===== 外部通知 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock8.Text}" />
-                        <CheckBox Grid.Column="1" Content="{l10n:Loc NotificationSettingsView.CheckBox1.Content}" IsChecked="{Binding ExternalEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,10" Text="{Binding ExternalStatus}" />
-
-                    <Grid Margin="0,0,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="176" />
-                            <ColumnDefinition Width="260" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock10.Text}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,12,8" Text="{Binding WebhookUrl}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc NotificationSettingsView.TextBlock11.Text}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc NotificationSettingsView.TextBlock12.Text}" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,8"
-                                  Style="{StaticResource SettingsCombo}"
-                                  ItemsSource="{Binding WebhookMethods}"
-                                  SelectedIndex="{Binding WebhookMethodIndex, Mode=TwoWay}" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
-                                   Text="{l10n:Loc NotificationSettingsView.TextBlock13.Text}" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="Content-Type" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Text="{Binding WebhookContentType}"
-                                 Style="{StaticResource SettingsTextBox}" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingsHint}"
-                                   Text="{l10n:Loc NotificationSettingsView.TextBlock15.Text}" />
-                    </Grid>
-
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock16.Text}" Margin="0,12,0,6" />
-                    <StackPanel Orientation="Horizontal">
-                        <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox2.Content}" IsChecked="{Binding OnComplete, Mode=TwoWay}" Margin="0,0,16,0" />
-                        <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox3.Content}" IsChecked="{Binding OnFailure, Mode=TwoWay}" Margin="0,0,16,0" />
-                        <CheckBox Content="{l10n:Loc NotificationSettingsView.CheckBox4.Content}" IsChecked="{Binding OnStuck, Mode=TwoWay}" />
-                    </StackPanel>
-
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock17.Text}" Margin="0,12,0,6" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto" Text="{Binding WebhookHeaders}"
-                             ToolTip="{l10n:Loc NotificationSettingsView.TextBox5.ToolTip}" />
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
-                               Text="{l10n:Loc NotificationSettingsView.TextBlock18.Text}" />
-
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock19.Text}" Margin="0,12,0,6" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" Height="120" TextWrapping="Wrap" AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto" Text="{Binding WebhookBodyTemplate}"
-                             ToolTip="{l10n:Loc NotificationSettingsView.TextBox6.ToolTip}" />
-                    <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc NotificationSettingsView.TextBlock20.Text}" Margin="0,12,0,6" />
-                    <TextBox Style="{StaticResource SettingsTextBox}" Height="100" TextWrapping="Wrap" IsReadOnly="True"
-                             VerticalScrollBarVisibility="Auto" Text="{Binding BodyPreview, Mode=OneWay}" />
+        <!-- ===== 操作 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{l10n:Loc NotificationSettingsView.Button1.Content}" MinWidth="140" Height="30" Margin="0,0,12,0"
+                            Command="{Binding SendTestCommand}" />
+                    <Button Content="{l10n:Loc NotificationSettingsView.Button2.Content}" MinWidth="100" Height="30"
+                            Command="{Binding ResetCommand}" />
                 </StackPanel>
-            </Border>
-
-            <!-- ===== 操作 ===== -->
-            <Border Style="{StaticResource SettingsCard}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="{l10n:Loc NotificationSettingsView.Button1.Content}" MinWidth="140" Height="30" Margin="0,0,12,0"
-                                Command="{Binding SendTestCommand}" />
-                        <Button Content="{l10n:Loc NotificationSettingsView.Button2.Content}" MinWidth="100" Height="30"
-                                Command="{Binding ResetCommand}" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0" Text="{Binding Message}" />
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
-    </ScrollViewer>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0" Text="{Binding Message}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>
