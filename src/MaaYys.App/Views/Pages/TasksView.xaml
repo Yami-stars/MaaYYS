@@ -245,6 +245,70 @@
             </Setter>
         </Style>
 
+        <!-- 账号管理行专用：**真正可编辑**的下拉。
+             本项目的自绘 ComboBox 模板（全局与 ConnectionCombo）都没有 PART_EditableTextBox 部件，
+             IsEditable="True" 实际无效 —— 敲进去的字看不见、也不进 Text，配置里有值也不回显。
+             这个样式补上该部件，外观与 ConnectionCombo 保持一致。 -->
+        <Style x:Key="EditableAccountCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="IsEditable" Value="True" />
+            <Setter Property="Height" Value="25" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ConnectionComboItem}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd" CornerRadius="4"
+                                                Background="{DynamicResource PanelBackgroundBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1">
+                                            <Path Data="M0,0 L3.5,3.5 L7,0" Margin="0,0,9,0"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.2" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <!-- 名字必须是 PART_EditableTextBox：ComboBox 靠它在 Text 与输入框之间同步 -->
+                            <TextBox x:Name="PART_EditableTextBox" Margin="8,0,26,0"
+                                     VerticalAlignment="Center" VerticalContentAlignment="Center"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                     CaretBrush="{DynamicResource ForegroundPrimaryBrush}"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}" />
+
+                            <!-- 名字必须是 PART_Popup：ComboBox 在 OnApplyTemplate 里按这个名字接线，
+                                 少了它可编辑文本与 Text 的同步逻辑不会生效。 -->
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border Width="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Margin="0,2,0,0" Padding="4" CornerRadius="4"
+                                        Background="{DynamicResource PanelBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- 参数说明的问号徽标（P6.17）：MAA 的做法 —— 说明文字不占版面，
              缩成标签后面的一个小问号，鼠标移上去才展开。说明动辄两行长
              （「填写格式为正则,如 万刃|弥天 表示…」），摊在每行下面会把设置面板撑成一堵墙。
@@ -832,12 +896,12 @@
                                                        Text="{l10n:Loc Accounts.NameLabel}" Style="{StaticResource ConnectionFieldLabel}" />
                                             <TextBlock Grid.Row="0" Grid.Column="2"
                                                        Text="{l10n:Loc Accounts.ServerLabel}" Style="{StaticResource ConnectionFieldLabel}" />
-                                            <ComboBox Grid.Row="1" Grid.Column="0" IsEditable="True"
-                                                      Style="{StaticResource ConnectionCombo}"
+                                            <ComboBox Grid.Row="1" Grid.Column="0"
+                                                      Style="{StaticResource EditableAccountCombo}"
                                                       ItemsSource="{Binding NamePresets}"
                                                       Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
-                                            <ComboBox Grid.Row="1" Grid.Column="2" IsEditable="True"
-                                                      Style="{StaticResource ConnectionCombo}"
+                                            <ComboBox Grid.Row="1" Grid.Column="2"
+                                                      Style="{StaticResource EditableAccountCombo}"
                                                       ItemsSource="{Binding ServerPresets}"
                                                       Text="{Binding Server, UpdateSourceTrigger=LostFocus}" />
                                         </Grid>

@@ -326,6 +326,7 @@
 | **v3.11** | **2026-11-18** | **彩虹条改逐字上色**：用户反馈渐变不好看、字粗扁、缺编号 —— 新增 `RainbowTextBlock`（逐字 `Run` 上色，色板采样自参考图），去掉 `SemiBold` 与固定行高、字号回 12，文案补编号「3.」并按参考图精简；VM 加 `RainbowTipText`（切语言刷新）；§33 补记；测试数不变 504 |
 | **v3.12** | **2026-11-18** | **彩虹条改连续色相**：用户说参考图颜色是「滚动」的 —— 实测（间隔 1.5s 抓两帧 diff=None）确认 MAA 是**静态**逐字彩虹、并非动画；「滚动」是色相沿文字连续推移的观感。逐字采样 MAA 得色相序列（绿120°→青→蓝→紫→品红→红→橙30°，每行约270°跨度），把 `RainbowTextBlock` 从 6 色离散循环改为 HSV 色相每字 +14°、跨行延续；§33 补记；测试数不变 504 |
 | **v3.13** | **2026-11-18** | **打开游戏高级设置 = 账号管理**：启用该任务的高级设置页签（原 P6.44 是禁用的），首次进入显示「添加主号」，点击后出现两个并排可编辑下拉（账户名称 / 区服），末尾「新增账号」可继续加行，右下「管理账号」弹窗负责删除与设主号；新增 `AccountSettings` / `AccountEntry` 数据层（挂 AppSettings.accounts，Sanitized/CopyFrom 兼容旧配置）、`AccountItemViewModel`、`ManageAccountsDialog`；字典 1076 → 1087 键、测试 504 → 508；新增 §34 |
+| **v3.14** | **2026-11-18** | **账号管理三处修复**：① 管理对话框补 `Title`（标题栏显示「管理账号」）；② 删除后界面不同步 —— 关窗一律重建行（原来只在 `ShowDialog()` 返回 true 时刷新，点右上角 × 关闭就漏了），并修掉 `AccountSettings.CopyFrom` 的 self-copy 清空（`UpdateSettings(Settings)` 源目标同一实例，先 Clear 再遍历会静默清空账号）；③ 账号行输入框形同虚设 —— 自绘 ComboBox 模板缺 `PART_EditableTextBox` / `PART_Popup`，`IsEditable` 全线无效、配置值也不回显，新增 `EditableAccountCombo` 样式补齐两部件；行 VM 改为按 Id 回写（保存时条目被深拷贝替换，持引用会丢改动）；字典 +1 键、测试 508 → 509 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1290,3 +1291,30 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - `debug/shots/crop-two2.png`：两行账号（各自账户名称/区服）+ 末尾「新增账号」+ 右下「管理账号」，无裁切。
 - `debug/shots/crop-dialog.png`：管理对话框列出账号、首条带蓝色「主号」标记 + 设为主号 / 删除。
 - 交互实测（点击 + 读 `config/maayys.json`）：添加主号 → 落盘 1 条 is_main=true；新增账号 → 2 条（1 主 1 非主）；验收后已把测试账号清空，交付回到初始态。
+
+### 34.4 三处修复（2026-11-18，用户截图反馈）
+
+用户反馈两点：①「管理账号」应该是弹出窗口的名字；② 删除账号后高级设置界面没跟着变。查下来还有第三个隐藏问题（见下 C）。
+
+**A. 弹窗没有标题栏名字**
+`ManageAccountsDialog` 的 `Window` 没设 `Title`，标题栏是空的。补 `Title="{l10n:Loc ManageAccounts.Title}"`（中「管理账号」/ 英「Manage accounts」，切语言跟随）。
+
+**B. 删除后高级设置不刷新（两个原因叠加）**
+
+1. `OpenManageAccounts` 只在 `ManageAccountsPrompt(...) == true` 时 `ReloadAccountRows()`。用户点右上角 × 关窗时 `ShowDialog()` 返回 `null`/`false`，虽然删除**已经落盘**，界面却停在旧列表。改为关窗后**一律重建行**（对话框内部本来就在每次改动时落盘，无需返回值判断）。
+2. 更底层：`AccountSettings.CopyFrom` 是「`Clear()` 后遍历源」。而界面保存路径 `UpdateSettings(Store.Settings)` 的**源与目标是同一个 `AppSettings`**（self-copy），于是刚清空的列表就是被遍历的列表 —— 账号被静默清空，`Sanitize` 又把空列表当合法状态，表现就是「删了没反应 / 加完重启就没了」。改为**先快照（`Select(Clone)`）再替换**，self-copy 与普通拷贝都安全。补测试 `UpdateSettings_SelfCopy_KeepsAccounts`（旧测试用 `new AppSettings()` 传参，正好绕开了这条路径）。
+
+**C. 账号行两个输入框形同虚设（顺带发现）**
+本项目的自绘 ComboBox 模板（`App.xaml` 全局样式与 `TasksView` 的 `ConnectionCombo`）**都没有 `PART_EditableTextBox` 部件**，`IsEditable="True"` 实际无效 —— 敲进去的字看不见、不进 `Text`，连配置里已有的值也不回显（截图里两行账号名全是空白）。新增 `EditableAccountCombo` 样式：补 `TextBox x:Name="PART_EditableTextBox"` 与 `Popup x:Name="PART_Popup"`（两个名字是 ComboBox 在 `OnApplyTemplate` 里接线用的，缺一不可），外观沿用 `ConnectionCombo`。
+
+**D. 行 VM 改为按 Id 回写**
+`AccountItemViewModel` 原来持有 `AccountEntry` 引用。保存时 `UpdateSettings` 会把列表条目深拷贝替换，行里那个引用就脱钩了 —— 之后再改名写的是孤儿对象，落盘用的是配置里的旧值。改为只持 `Id` + 两个字段值，改名/改区服统一按 Id 在配置里定位再落盘。
+
+**验收**
+
+- `dotnet build` 0/0；`dotnet test` **509/509**（508 → 509，新增 self-copy 回归）；字典中英各 1088 键、差集 0。
+- 弹窗标题：`EnumWindows` 能按标题「管理账号」找到该窗口，截图标题栏同步显示。
+- 删除链路实测（预置「主号/官服-玄天」+「小号1/官服-揽月」）：对话框里删掉第二条 → 配置落盘 2 → 1 → **点右上角 × 关闭** → 高级设置只剩一行「主号 / 官服-玄天」。
+- 改名链路实测：下拉预设把「主号」改成「小号2」→ 失焦后配置落盘为 `小号2`。
+- 回显：配置里的账户名 / 区服在输入框里正常显示（修复前全空）。
+- 验收用的测试账号已清空，交付回到「添加主号」初始态。

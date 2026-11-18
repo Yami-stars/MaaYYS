@@ -63,26 +63,32 @@ public sealed class ConnectionChoice : INotifyPropertyChanged
 /// </summary>
 public sealed class AccountItemViewModel : ViewModelBase
 {
-    private readonly AccountEntry _entry;
-    private readonly Action<AccountEntry> _onChanged;
+    private readonly Action<string, string, string> _onChanged;
     private string _name;
     private string _server;
 
+    /// <summary>
+    /// 只持有 Id 与两个字段值，不持有 <see cref="AccountEntry"/> 引用 ——
+    /// 落盘时 <c>ConfigurationStore.UpdateSettings</c> 会把列表里的条目深拷贝替换掉，
+    /// 继续拿着旧引用改就成了「改了没保存」。回写统一按 Id 在配置里定位。
+    /// </summary>
     public AccountItemViewModel(
-        AccountEntry entry,
-        Action<AccountEntry> onChanged,
+        string id,
+        string name,
+        string server,
+        Action<string, string, string> onChanged,
         IReadOnlyList<string> namePresets,
         IReadOnlyList<string> serverPresets)
     {
-        _entry = entry;
+        Id = id ?? string.Empty;
+        _name = name ?? string.Empty;
+        _server = server ?? string.Empty;
         _onChanged = onChanged;
-        _name = entry.Name;
-        _server = entry.Server;
         NamePresets = namePresets;
         ServerPresets = serverPresets;
     }
 
-    public string Id => _entry.Id;
+    public string Id { get; }
 
     public IReadOnlyList<string> NamePresets { get; }
 
@@ -93,10 +99,9 @@ public sealed class AccountItemViewModel : ViewModelBase
         get => _name;
         set
         {
-            if (SetProperty(ref _name, value))
+            if (SetProperty(ref _name, value ?? string.Empty))
             {
-                _entry.Name = value ?? string.Empty;
-                _onChanged(_entry);
+                _onChanged(Id, _name, _server);
             }
         }
     }
@@ -106,17 +111,12 @@ public sealed class AccountItemViewModel : ViewModelBase
         get => _server;
         set
         {
-            if (SetProperty(ref _server, value))
+            if (SetProperty(ref _server, value ?? string.Empty))
             {
-                _entry.Server = value ?? string.Empty;
-                _onChanged(_entry);
+                _onChanged(Id, _name, _server);
             }
         }
     }
-
-    public bool IsMain => _entry.IsMain;
-
-    public void RefreshMain() => OnPropertyChanged(nameof(IsMain));
 }
 
 /// <summary>
@@ -214,7 +214,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         OpenManageAccountsCommand = new RelayCommand(_ => OpenManageAccounts());
     }
 
-    /// <summary>弹管理账号对话框：界面注入实现，关了以后按结果刷新行。</summary>
+    /// <summary>弹管理账号对话框：界面注入实现；关掉后一律重建行（对话框内部已即时落盘）。</summary>
     private void OpenManageAccounts()
     {
         if (_workspace is null || ManageAccountsPrompt is null)
@@ -223,16 +223,36 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         }
 
         AccountSettings accounts = _workspace.Configurations.Settings.Accounts;
-        bool changed = ManageAccountsPrompt(accounts, SaveAccounts);
-        if (changed)
-        {
-            ReloadAccountRows();
-        }
+        // 不再依赖返回值：删除/设主号在对话框里就落盘了，用户点右上角 × 关掉时
+        // ShowDialog 返回 false/null，若只在 true 时刷新，界面就会留着已删掉的账号。
+        ManageAccountsPrompt(accounts, SaveAccounts);
+        ReloadAccountRows();
     }
 
-    /// <summary>把配置条目包成行 VM；回调在改名/改区服后落盘。</summary>
+    /// <summary>把配置条目包成行 VM；行内改名/改区服按 Id 回写并落盘。</summary>
     private AccountItemViewModel CreateAccountRow(AccountEntry entry)
-        => new(entry, _ => SaveAccounts(), NamePresets, ServerPresets);
+        => new(entry.Id, entry.Name, entry.Server, SaveAccountField, NamePresets, ServerPresets);
+
+    /// <summary>按 Id 把行里的账户名/区服写回配置再落盘（条目可能已被深拷贝替换，不能持引用）。</summary>
+    private void SaveAccountField(string id, string name, string server)
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
+        AccountSettings accounts = _workspace.Configurations.Settings.Accounts;
+        AccountEntry? target = accounts.Accounts
+            .FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+        if (target is null)
+        {
+            return;
+        }
+
+        target.Name = name ?? string.Empty;
+        target.Server = server ?? string.Empty;
+        SaveAccounts();
+    }
 
     /// <summary>新增账号并落盘；asMain 表示这是「添加主号」的第一个账号。</summary>
     private void AddAccount(bool asMain)
@@ -288,9 +308,10 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     /// <summary>
     /// 打开「管理账号」对话框（删除 / 设主号），由界面注入实现。
-    /// 参数为账号设置引用与改动后的保存回调；返回 true 表示对话框有改动需刷新行。
+    /// 参数为账号设置引用与改动后的保存回调；对话框本身不需要返回值 ——
+    /// 删除/设主号当场就落盘了，关掉后由 <see cref="OpenManageAccounts"/> 统一重建行。
     /// </summary>
-    public System.Func<AccountSettings, System.Action, bool>? ManageAccountsPrompt { get; set; }
+    public System.Action<AccountSettings, System.Action>? ManageAccountsPrompt { get; set; }
 
     public ConnectionChoice? SelectedClientType
     {

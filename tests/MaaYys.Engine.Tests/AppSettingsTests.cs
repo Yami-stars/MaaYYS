@@ -601,4 +601,46 @@ public sealed class AppSettingsTests
             }
         }
     }
+
+    /// <summary>
+    /// 界面真实调用路径是 UpdateSettings(Store.Settings) —— 源与目标是同一个 AppSettings，
+    /// 即 self-copy。集合型字段若「先 Clear 再遍历源」会把账号清空（表现为删除后界面不变、
+    /// 加完账号重启就没了）。这条测试锁住该回归。
+    /// </summary>
+    [Fact]
+    public void UpdateSettings_SelfCopy_KeepsAccounts()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "maayys-accounts-self-" + Guid.NewGuid().ToString("N")[..8]);
+        string path = Path.Combine(dir, "maayys.json");
+        try
+        {
+            var store = new ConfigurationStore(path);
+            store.Load();
+
+            store.Settings.Accounts.Add("主号", "官服-玄天", asMain: true);
+            store.Settings.Accounts.Add("小号", "官服-揽月");
+            store.UpdateSettings(store.Settings);   // 与 StartGameSettingsViewModel.SaveAccounts 一致
+
+            Assert.Equal(2, store.Settings.Accounts.Count);
+
+            // 删除后同样走 self-copy，必须真的少一条
+            string id = store.Settings.Accounts.Accounts[1].Id;
+            Assert.True(store.Settings.Accounts.Remove(id));
+            store.UpdateSettings(store.Settings);
+
+            Assert.Single(store.Settings.Accounts.Accounts);
+            Assert.Equal("主号", store.Settings.Accounts.Accounts[0].Name);
+
+            var reloaded = new ConfigurationStore(path);
+            reloaded.Load();
+            Assert.Single(reloaded.Settings.Accounts.Accounts);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
 }

@@ -5,6 +5,7 @@
         Width="440" SizeToContent="Height" MinHeight="220" MaxHeight="560"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
+        Title="{l10n:Loc ManageAccounts.Title}"
         Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">
     <!-- 管理账号：删除账号 / 设为主号。改动即时落到传入的 AccountSettings 并回调保存。 -->
@@ -33,7 +34,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
                                         <Border x:Name="MainBadge" Visibility="Collapsed"
                                                 Background="{DynamicResource AccentBrush}" CornerRadius="3"

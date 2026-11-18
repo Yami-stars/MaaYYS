@@ -175,19 +175,24 @@ public sealed class AccountSettings
         }
     }
 
-    /// <summary>深拷贝（AppSettings.Clone/CopyFrom 用）。</summary>
+    /// <summary>
+    /// 深拷贝（AppSettings.Clone/CopyFrom 用）。
+    /// <para>
+    /// <b>必须先快照再清空</b>：<see cref="ConfigurationStore.UpdateSettings"/> 传入的
+    /// <c>settings</c> 往往就是 <c>Settings</c> 自身（界面都是 <c>Store.Settings</c> 直接改完再回传），
+    /// 也就是 self-copy。若先 <c>Clear()</c> 再遍历 <paramref name="other"/>.Accounts，
+    /// 遍历的正是刚清空的同一个列表 —— 账号会被静默清空，删除也就永远"看不出变化"。
+    /// </para>
+    /// </summary>
     public void CopyFrom(AccountSettings? other)
     {
+        List<AccountEntry> snapshot =
+            other?.Accounts is { } source
+                ? [.. source.Select(a => a?.Clone() ?? new AccountEntry())]
+                : [];
+
         Accounts ??= [];
         Accounts.Clear();
-        if (other?.Accounts is null)
-        {
-            return;
-        }
-
-        foreach (AccountEntry a in other.Accounts)
-        {
-            Accounts.Add(a?.Clone() ?? new AccountEntry());
-        }
+        Accounts.AddRange(snapshot);
     }
 }

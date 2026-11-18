@@ -17,6 +17,11 @@ public sealed class ManageAccountRow
     public string Server => Entry.Server;
 
     public bool IsMain => Entry.IsMain;
+
+    /// <summary>列表里的显示名：还没填名字时给个占位，避免整行看起来是空的。</summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(Name)
+        ? MaaYys.Engine.Localization.Strings.T("ManageAccounts.Unnamed", "（未命名）")
+        : Name;
 }
 
 public partial class ManageAccountsDialog : Window
