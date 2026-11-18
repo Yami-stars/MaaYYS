@@ -425,6 +425,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// <summary>风险提示文案（跟随语言，切语言时由 <see cref="OnLanguageChanged"/> 重取）。</summary>
     public string RiskWarningText { get; private set; } = Strings.T("TasksView.RiskWarning", "有风险，风险自负");
 
+    /// <summary>连接须知的彩虹强调条文案（逐字上色控件 RainbowTextBlock 用，切语言重取）。</summary>
+    public string RainbowTipText { get; private set; } = Strings.T("TasksView.StartGame.Notice.Tip", string.Empty);
+
     public ObservableCollection<string> ConfigurationNames { get; } = [];
 
     private string _selectedConfiguration = string.Empty;
@@ -517,6 +520,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         // 风险提示文案跟着语言走
         RiskWarningText = Strings.T("TasksView.RiskWarning", "有风险，风险自负");
         OnPropertyChanged(nameof(RiskWarningText));
+        RainbowTipText = Strings.T("TasksView.StartGame.Notice.Tip", string.Empty);
+        OnPropertyChanged(nameof(RainbowTipText));
         // 中间信息区是 ObservableCollection：构造时填进去的字符串不会因语言事件重取
         LoadGameInfo();
     }

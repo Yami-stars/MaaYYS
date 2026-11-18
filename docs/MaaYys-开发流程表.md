@@ -323,6 +323,7 @@
 | **v3.8** | **2026-11-18** | **式神图鉴分享改名**：`LocalTaskOverrides.LabelOverrides` 加一条，把 name/label 都带「(仅限mumu模拟器可用)」的该项收敛为「式神图鉴分享」；`QueueItemViewModel.DisplayName` 无别名时也走覆盖表（覆盖 name 自带括号后缀的情况，执行仍按原名匹配不受影响）；§32 补验收；测试数不变 504 |
 | **v3.9** | **2026-11-18** | **打开游戏设置区改造**：删除「客户端类型 / 连接配置」两个下拉（渠道服归档、固定官服、连接由多实例页管理），改为连接须知提示语（新增 `TasksView.StartGame.Notice` 双语键）；提示语按本程序能力改写，删掉参考图里 MAA Team / GitHub issue / Link 热键 / 明日方舟 UI 缩放 / PostMsg-WindowsPos 等无关内容；`StartGameSettingsViewModel` 保留两项属性的默认值逻辑仅供实例默认值使用；§33 验收；测试数不变 504、字典 1074 → 1075 键 |
 | **v3.10** | **2026-11-18** | **连接须知样式与文案二次调整**：按用户要求去边框、正文改暗红（采样参考图 #8B0000）、末条输入建议改彩虹渐变强调（采样橙→粉→紫→蓝→青）；文案第 1 条改为「仅支持桌面服 + GitHub issue 请耐心等候」、删 ADB 条与 4/5 条，只剩 3 段；新增 `TasksView.StartGame.Notice.Tip` 双语键；§33 补记；测试数不变 504、字典 1075 → 1076 键 |
+| **v3.11** | **2026-11-18** | **彩虹条改逐字上色**：用户反馈渐变不好看、字粗扁、缺编号 —— 新增 `RainbowTextBlock`（逐字 `Run` 上色，色板采样自参考图），去掉 `SemiBold` 与固定行高、字号回 12，文案补编号「3.」并按参考图精简；VM 加 `RainbowTipText`（切语言刷新）；§33 补记；测试数不变 504 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1234,3 +1235,13 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - **文案**：`Notice` 精简为「标题 + 桌面服/GitHub issue + 管理员运行」两条；新增 `TasksView.StartGame.Notice.Tip` 承载输入方式推荐（彩虹条），仍按本程序实际方法名（SendMessage / PostMessage / 带光标位置），没有照抄参考图的 `PostMsg-WindowsPos`。
 - **验收**：`debug/shots/notice-red-zh.png` / `notice-red-en.png` —— 无边框、正文暗红、末条彩虹、三条齐全；build 0/0、test 504/504、字典 1076 键差集 0。
 - **小坑**：截图模式进程 `--task` 截图后偶有残留（PID 锁住 `MaaYys.Engine.dll` 导致 build 复制失败）；`taskkill /PID xxx /F` 结束即可。
+
+### 33.6 彩虹条改逐字上色（2026-11-18）
+
+用户反馈上一版的渐变彩虹「不好看、字粗且扁、少了编号」。对照参考图（逐字纯色循环 + 编号「7.」）逐项修：
+
+- **逐字上色**：新增 `App/Views/Controls/RainbowTextBlock.cs` —— 独立依赖属性 `RainbowText`（不用继承的 `Text`，避免「改 Inlines → Text 变化 → 再重建」循环），逐字符建 `Run` 按 6 色板循环设 `Foreground`；`\n` 转 `LineBreak`。色板采样自参考图：橙 `#FF5A00`→粉 `#FF0087`→紫 `#CA14F2`→蓝 `#3778F8`→青 `#158BB5`→绿 `#0D876E`，静态冻结。TextBlock 原生排版保证 Run 边界不乱断词。
+- **字形**：去掉 `FontWeight="SemiBold"` 与 `LineHeight="19"`，字号 11.5 → 12（不再粗扁）。
+- **编号**：`Notice.Tip` 文案开头补「3.」（当前是第 3 条），并按参考图精简为一句（只写默认 SendMessage 的好处，不再罗列 PostMessage 等）。
+- **语言**：VM 加 `RainbowTipText`，`OnLanguageChanged` 里重取并 `OnPropertyChanged`，切英文彩虹条跟着变。
+- **验收**：`debug/shots/rainbow-zh.png` / `rainbow-en.png` —— 逐字彩虹、编号 3.、字号正常、中英文均无裁切；build 0/0、test 504/504、字典 1076 键差集 0。

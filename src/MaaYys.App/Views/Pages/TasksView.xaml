@@ -721,25 +721,14 @@
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
 
                         <!-- 连接前须知（2026-11-18）：无边框，正文暗红（采样自参考图 #8B0000），
-                             末尾输入建议用彩虹渐变强调吸引注意（采样自参考图：橙→粉→紫→蓝→青→绿）。
+                             末尾输入建议用 RainbowTextBlock 逐字彩虹强调（采样橙→粉→紫→蓝→青→绿）。
                              文案走字典（多语言），按本程序能力改写。 -->
                         <StackPanel Margin="0,0,0,12">
                             <TextBlock Text="{l10n:Loc TasksView.StartGame.Notice}"
-                                       FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
+                                       FontSize="12" TextWrapping="Wrap"
                                        Foreground="#8B0000" />
-                            <TextBlock Text="{l10n:Loc TasksView.StartGame.Notice.Tip}"
-                                       FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
-                                       FontWeight="SemiBold" Margin="0,4,0,0">
-                                <TextBlock.Foreground>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#FF5A00" Offset="0" />
-                                        <GradientStop Color="#FF0087" Offset="0.25" />
-                                        <GradientStop Color="#CA14F2" Offset="0.5" />
-                                        <GradientStop Color="#3778F8" Offset="0.72" />
-                                        <GradientStop Color="#0D876E" Offset="1" />
-                                    </LinearGradientBrush>
-                                </TextBlock.Foreground>
-                            </TextBlock>
+                            <controls:RainbowTextBlock RainbowText="{Binding RainbowTipText}"
+                                       FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
 
                         <TextBlock Text="{l10n:Loc TasksView.StartGame.Screencap}" Style="{StaticResource ConnectionFieldLabel}" />
