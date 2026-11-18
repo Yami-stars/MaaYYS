@@ -251,11 +251,19 @@
              这个样式补上该部件，外观与 ConnectionCombo 保持一致。 -->
         <Style x:Key="EditableAccountCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
             <Setter Property="IsEditable" Value="True" />
+            <!-- 关掉内置文本搜索：它会把输入「晴」自动补全成「晴空日和」并改写 Text，
+                 用户就看不到候选列表了。候选过滤交给 AccountItemViewModel.ApplyServerFilter。
+                 StaysOpenOnEdit 让用户边打字边看候选，而不是一按键下拉就收起来。 -->
+            <Setter Property="IsTextSearchEnabled" Value="False" />
+            <Setter Property="StaysOpenOnEdit" Value="True" />
+            <!-- ItemsSource 是 ICollectionView，ComboBox 默认会「与视图当前项同步」（CurrentItem = 第一项），
+                 结果一进页面区服框就被自动填成「织梦之墟」并写进配置。必须关掉。 -->
+            <Setter Property="IsSynchronizedWithCurrentItem" Value="False" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ConnectionComboItem}" />
             <Setter Property="Height" Value="25" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="ItemContainerStyle" Value="{StaticResource ConnectionComboItem}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBox">
@@ -900,10 +908,15 @@
                                                       Style="{StaticResource EditableAccountCombo}"
                                                       ItemsSource="{Binding NamePresets}"
                                                       Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                            <!-- 区服：163 个候选，边输入边过滤（输「晴」只剩「晴空日和」）。
+                                                 必须 PropertyChanged：LostFocus 时 VM 拿不到输入内容，过滤无从下手。
+                                                 ItemsSource 用 CollectionView（不换列表，换 ItemsSource 会把
+                                                 正在输入的文字清掉）；下拉的展开由附加行为负责，不绑 IsDropDownOpen。 -->
                                             <ComboBox Grid.Row="1" Grid.Column="2"
                                                       Style="{StaticResource EditableAccountCombo}"
-                                                      ItemsSource="{Binding ServerPresets}"
-                                                      Text="{Binding Server, UpdateSourceTrigger=LostFocus}" />
+                                                      ItemsSource="{Binding ServerView}"
+                                                      Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"
+                                                      controls:EditableComboBoxAssist.OpenDropDownOnType="True" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

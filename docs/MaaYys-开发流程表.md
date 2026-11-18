@@ -327,6 +327,7 @@
 | **v3.12** | **2026-11-18** | **彩虹条改连续色相**：用户说参考图颜色是「滚动」的 —— 实测（间隔 1.5s 抓两帧 diff=None）确认 MAA 是**静态**逐字彩虹、并非动画；「滚动」是色相沿文字连续推移的观感。逐字采样 MAA 得色相序列（绿120°→青→蓝→紫→品红→红→橙30°，每行约270°跨度），把 `RainbowTextBlock` 从 6 色离散循环改为 HSV 色相每字 +14°、跨行延续；§33 补记；测试数不变 504 |
 | **v3.13** | **2026-11-18** | **打开游戏高级设置 = 账号管理**：启用该任务的高级设置页签（原 P6.44 是禁用的），首次进入显示「添加主号」，点击后出现两个并排可编辑下拉（账户名称 / 区服），末尾「新增账号」可继续加行，右下「管理账号」弹窗负责删除与设主号；新增 `AccountSettings` / `AccountEntry` 数据层（挂 AppSettings.accounts，Sanitized/CopyFrom 兼容旧配置）、`AccountItemViewModel`、`ManageAccountsDialog`；字典 1076 → 1087 键、测试 504 → 508；新增 §34 |
 | **v3.14** | **2026-11-18** | **账号管理三处修复**：① 管理对话框补 `Title`（标题栏显示「管理账号」）；② 删除后界面不同步 —— 关窗一律重建行（原来只在 `ShowDialog()` 返回 true 时刷新，点右上角 × 关闭就漏了），并修掉 `AccountSettings.CopyFrom` 的 self-copy 清空（`UpdateSettings(Settings)` 源目标同一实例，先 Clear 再遍历会静默清空账号）；③ 账号行输入框形同虚设 —— 自绘 ComboBox 模板缺 `PART_EditableTextBox` / `PART_Popup`，`IsEditable` 全线无效、配置值也不回显，新增 `EditableAccountCombo` 样式补齐两部件；行 VM 改为按 Id 回写（保存时条目被深拷贝替换，持引用会丢改动）；字典 +1 键、测试 508 → 509 |
+| **v3.15** | **2026-11-18** | **区服清单与输入过滤**：按用户 14 张截图录入阴阳师全部 **163 个区服**（`OnmyojiServerCatalog`，开服倒序、随代码交付）；区服下拉改为边输入边过滤 —— 输「晴」只剩「晴空日和」，候选自动展开；新增 `EditableComboBoxAssist` 负责展开（不绑 `IsDropDownOpen`）；踩掉三个坑：`ItemsSource` 是 CollectionView 时 ComboBox 默认同步 CurrentItem（一进页面就把区服填成第一项）、内置文本搜索会把「晴」自动补全成完整区服名、换 `ItemsSource` 会清空输入 → 分别用 `IsSynchronizedWithCurrentItem=False` / `IsTextSearchEnabled=False` / CollectionView.Filter 解决；落盘加 400ms 合并；测试 509 → 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1318,3 +1319,39 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - 改名链路实测：下拉预设把「主号」改成「小号2」→ 失焦后配置落盘为 `小号2`。
 - 回显：配置里的账户名 / 区服在输入框里正常显示（修复前全空）。
 - 验收用的测试账号已清空，交付回到「添加主号」初始态。
+
+### 34.5 区服清单与输入过滤（2026-11-18）
+
+用户给了 14 张官方区服列表截图，要求：① 全部录入区服下拉；② 输入「晴」时下拉列出所有含「晴」的区服。
+
+**数据**：新增 `Engine/Config/OnmyojiServerCatalog.cs` —— 163 个区服（含 B 站服、中国港澳台区、海外区、体验服），
+按开服时间倒序（新区在前），`AccountSettings.ServerPresets` 直接指向它。放在代码层而不是 `resource/`：
+那个目录被 `.gitignore` 排除，换环境重建资源就丢。
+
+**过滤**（`OnmyojiServerCatalog.Filter` + `IsExact`）：包含匹配、忽略大小写、空查询给全量。
+实际数据里带「晴」的只有「晴空日和」，所以输「晴」得 1 条 —— 这符合真实区服表。
+
+**四个必须踩过的坑**
+
+| 症状 | 原因 | 解决 |
+|---|---|---|
+| 一进高级页，区服框自动变成「织梦之墟」并写进配置 | `ItemsSource` 是 `ICollectionView` 时，ComboBox 默认 `IsSynchronizedWithCurrentItem=null` → 把视图的 CurrentItem（第一项）当选中值 | 样式里显式 `IsSynchronizedWithCurrentItem=False` |
+| 输入「晴」被自动补全成「晴空日和」，看不到候选 | ComboBox 内置文本搜索（`IsTextSearchEnabled` 默认 true） | 关掉，候选交给自己的过滤逻辑 |
+| 输入过程中下拉要一直开着，但仍能编辑 | 默认编辑即收起 | `StaysOpenOnEdit=True` |
+| 换 `ItemsSource` 过滤会清掉正在输入的文字 | 可编辑 ComboBox 换数据源会重置 Text | 用 `CollectionView.Filter`，数据源对象不变 |
+
+**展开由附加行为负责**：`Views/Controls/EditableComboBoxAssist.cs`（`OpenDropDownOnType`）——
+监听 `PART_EditableTextBox.TextChanged`，文本非空且不是某个候选的完整值时才 `IsDropDownOpen = true`。
+**没有用 MVVM 双向绑 `IsDropDownOpen`**：ComboBox 的下拉开合与内部鼠标捕获强耦合，VM 插手会把
+「点候选」误判成「点外面」，下拉直接收起。
+
+**其它**：`Text` 的更新时机必须是 `PropertyChanged`（`LostFocus` 时 VM 拿不到输入内容）；
+但逐字符落盘太重，`SaveAccountField` 走 400ms `DispatcherTimer` 合并写入。
+
+**验收**
+
+- build 0/0；test **511/511**（+2：区服数量/去重、过滤与 exact 判定）。
+- `debug/shots/servers-list3.png`：点箭头展开，列表从「织梦之墟」开始按新区在前、带滚动条。
+- `debug/shots/servers-filter3.png`：输入「晴」→ 下拉自动展开，只有「晴空日和」。
+- 鼠标点该候选 → 配置落盘 `server=晴空日和`；键盘「↓ + Enter」同样可选（展开时不高亮，符合 ComboBox 常规）。
+- 初始态不再被自动填值（点进页面时 `server` 保持空）。

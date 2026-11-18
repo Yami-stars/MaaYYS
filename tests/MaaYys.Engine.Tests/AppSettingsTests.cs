@@ -643,4 +643,38 @@ public sealed class AppSettingsTests
             }
         }
     }
+
+    [Fact]
+    public void ServerCatalog_HasAllServersWithoutDuplicates()
+    {
+        // 用户提供的官方区服列表：14 张截图共 163 个
+        Assert.Equal(163, OnmyojiServerCatalog.Servers.Count);
+        Assert.Equal(163, OnmyojiServerCatalog.Servers.Distinct(StringComparer.Ordinal).Count());
+        Assert.DoesNotContain(OnmyojiServerCatalog.Servers, string.IsNullOrWhiteSpace);
+        // 与界面下拉共用同一份清单
+        Assert.Same(OnmyojiServerCatalog.Servers, AccountSettings.ServerPresets);
+    }
+
+    [Fact]
+    public void ServerCatalog_FilterFindsSubstring()
+    {
+        // 用户点名的用例：输入「晴」应列出所有带「晴」的区服（真实区服里只有晴空日和）
+        Assert.Equal(["晴空日和"], OnmyojiServerCatalog.Filter("晴"));
+
+        // 输入前缀能缩小到同一批
+        Assert.Equal(16, OnmyojiServerCatalog.Filter("网易").Count);
+        Assert.Contains("网易-情比金坚", OnmyojiServerCatalog.Filter("网易"));
+
+        // 空/空白查询给全量；查不到给空
+        Assert.Equal(OnmyojiServerCatalog.Servers.Count, OnmyojiServerCatalog.Filter(" ").Count);
+        Assert.Empty(OnmyojiServerCatalog.Filter("不存在的区服"));
+
+        // 大小写不敏感（B站 那批）
+        Assert.Contains("B站-情意相投", OnmyojiServerCatalog.Filter("b站"));
+
+        // 完整名字才算 exact —— 界面据此决定「选完就收起下拉」
+        Assert.True(OnmyojiServerCatalog.IsExact("晴空日和"));
+        Assert.False(OnmyojiServerCatalog.IsExact("晴"));
+        Assert.False(OnmyojiServerCatalog.IsExact(""));
+    }
 }

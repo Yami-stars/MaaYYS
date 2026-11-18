@@ -63,11 +63,11 @@ public sealed class AccountSettings
     /// <summary>账户名称的预设候选（可编辑下拉里的下拉项，用户仍可自由输入）。</summary>
     public static readonly IReadOnlyList<string> NamePresets = ["主号", "小号1", "小号2", "小号3"];
 
-    /// <summary>区服的预设候选（官服常见区服，用户仍可自由输入）。</summary>
-    public static readonly IReadOnlyList<string> ServerPresets =
-    [
-        "官服-玄天", "官服-揽月", "官服-云华", "官服-锦衣", "官服-烟雨",
-    ];
+    /// <summary>
+    /// 区服的预设候选：阴阳师全部区服（见 <see cref="OnmyojiServerCatalog"/>），开服时间倒序。
+    /// 数量多，界面上靠输入过滤（输入「晴」只留「晴空日和」）来找。
+    /// </summary>
+    public static readonly IReadOnlyList<string> ServerPresets = OnmyojiServerCatalog.Servers;
 
     /// <summary>
     /// 新增账号：<paramref name="asMain"/> 为 true 或当前无主号时设为新主号并清掉旧主号。

@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 using MaaYys.App.Services;
 using MaaYys.Engine;
 using MaaYys.Engine.Config;
@@ -77,22 +79,25 @@ public sealed class AccountItemViewModel : ViewModelBase
         string name,
         string server,
         Action<string, string, string> onChanged,
-        IReadOnlyList<string> namePresets,
-        IReadOnlyList<string> serverPresets)
+        IReadOnlyList<string> namePresets)
     {
         Id = id ?? string.Empty;
         _name = name ?? string.Empty;
         _server = server ?? string.Empty;
         _onChanged = onChanged;
         NamePresets = namePresets;
-        ServerPresets = serverPresets;
+
+        // 区服有 160+ 个，直接铺进下拉太长；用 CollectionView 过滤（不换 ItemsSource，
+        // 换 ItemsSource 会让可编辑 ComboBox 把输入中的文字清掉）。
+        ServerView = new ListCollectionView(new List<string>(OnmyojiServerCatalog.Servers));
     }
 
     public string Id { get; }
 
     public IReadOnlyList<string> NamePresets { get; }
 
-    public IReadOnlyList<string> ServerPresets { get; }
+    /// <summary>区服下拉的数据源（带过滤）。</summary>
+    public ICollectionView ServerView { get; }
 
     public string Name
     {
@@ -111,11 +116,33 @@ public sealed class AccountItemViewModel : ViewModelBase
         get => _server;
         set
         {
-            if (SetProperty(ref _server, value ?? string.Empty))
+            if (!SetProperty(ref _server, value ?? string.Empty))
             {
-                _onChanged(Id, _name, _server);
+                return;
             }
+
+            ApplyServerFilter();
+            _onChanged(Id, _name, _server);
         }
+    }
+
+    /// <summary>
+    /// 按当前输入过滤区服候选：输入「晴」只剩「晴空日和」。
+    /// 完全匹配（用户刚好选中/填完一个区服）时恢复全量，方便下次再展开。
+    /// <para>
+    /// 下拉的展开不在这里做 —— 见 <c>EditableComboBoxAssist</c>，ComboBox 自己对下拉开关更敏感。
+    /// </para>
+    /// </summary>
+    private void ApplyServerFilter()
+    {
+        string query = (_server ?? string.Empty).Trim();
+        bool exact = OnmyojiServerCatalog.IsExact(query);
+
+        ServerView.Filter = query.Length == 0 || exact
+            ? null
+            : item => item is string server
+                      && server.Contains(query, StringComparison.OrdinalIgnoreCase);
+        ServerView.Refresh();
     }
 }
 
@@ -138,6 +165,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 {
     private readonly InstanceWorkspace? _workspace;
     private readonly SynchronizationContext? _uiContext;
+    private DispatcherTimer? _saveTimer;
 
     private ConnectionChoice? _selectedClientType;
     private ConnectionChoice? _selectedConnection;
@@ -231,7 +259,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     /// <summary>把配置条目包成行 VM；行内改名/改区服按 Id 回写并落盘。</summary>
     private AccountItemViewModel CreateAccountRow(AccountEntry entry)
-        => new(entry.Id, entry.Name, entry.Server, SaveAccountField, NamePresets, ServerPresets);
+        => new(entry.Id, entry.Name, entry.Server, SaveAccountField, NamePresets);
 
     /// <summary>按 Id 把行里的账户名/区服写回配置再落盘（条目可能已被深拷贝替换，不能持引用）。</summary>
     private void SaveAccountField(string id, string name, string server)
@@ -251,7 +279,34 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
         target.Name = name ?? string.Empty;
         target.Server = server ?? string.Empty;
-        SaveAccounts();
+
+        // 区服是边输入边落盘的（过滤要实时看得到），每敲一个字就写一遍配置太重，
+        // 合并成一次延迟写入；结构性变更（增删、设主号）仍走立即保存。
+        ScheduleSaveAccounts();
+    }
+
+    /// <summary>合并连续输入：400ms 内的多次改动只落盘一次。</summary>
+    private void ScheduleSaveAccounts()
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
+        _saveTimer ??= CreateSaveTimer();
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private DispatcherTimer CreateSaveTimer()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            SaveAccounts();
+        };
+        return timer;
     }
 
     /// <summary>新增账号并落盘；asMain 表示这是「添加主号」的第一个账号。</summary>
@@ -400,6 +455,9 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         {
             return;
         }
+
+        // 立即落盘时就别再让合并计时器再写一遍
+        _saveTimer?.Stop();
 
         AppSettings settings = _workspace.Configurations.Settings;
         settings.Accounts.Sanitize();
