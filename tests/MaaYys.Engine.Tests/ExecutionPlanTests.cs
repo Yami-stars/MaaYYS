@@ -151,6 +151,15 @@ public sealed class ExecutionPlanTests
         Assert.Contains("活动爬塔-云华依言歌", LocalTaskOverrides.HiddenTaskNames);
         Assert.Contains("花车里程领取", LocalTaskOverrides.HiddenTaskNames);
         Assert.Equal("肝绘卷", LocalTaskOverrides.LabelOverrides["肝绘卷"]);
+
+        // 式神图鉴分享：name/label 都带「(仅限mumu模拟器可用)」，覆盖后目录/队列显示短名
+        const string rawName = "式神图鉴分享(仅限mumu模拟器可用)";
+        TaskConfig? tujian = config.MergedTasks.FirstOrDefault(t => t.Name == rawName);
+        Assert.NotNull(tujian);
+        Assert.Equal("式神图鉴分享", tujian!.DisplayName);
+        Assert.Equal("式神图鉴分享", LocalTaskOverrides.LabelOverrides[rawName]);
+        // 入口名保持原样（执行仍按带括号的 name 匹配 definition，改名只影响显示）
+        Assert.Equal(rawName, tujian.Name);
     }
 
     [Fact]

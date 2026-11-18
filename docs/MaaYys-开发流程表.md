@@ -320,6 +320,7 @@
 | **v3.5** | **2026-11-13** | **U3–U5 收口（D3 之后的最后 3 项可选优化）**：U3 修掉 `ConnectionChoice.Label` 构造快照导致英文界面下拉值仍是中文（D3 遗漏），并补 `ToolTip` 兜住英文长文案省略号；U4 新增 `WidthThresholdConverter` + 触发器，窗口 ≥1100 时恢复宽松间距 / 字号，窄窗口维持紧凑档；U5 经用户确认保持 320 居中不动；新增 §30 验收记录；0.1「需要用户拍板」→「已拍板（全部关闭）」，工程基线测试数不变（501）、字典不变（1056） |
 | **v3.6** | **2026-11-13** | **设置页重排（U6）**：左目录 + 右侧单列滚动 + 分节折叠 + 搜索过滤 + 高级分组默认收起；`SettingsViewModel` 改为差量同步的分节集合，`NavigationItem` 增加展开/高级/正文按需创建；12 个子页去掉自带 `ScrollViewer` 与页内大标题；新增 §31 验收（含 5 个坑位）；工程基线测试数不变（501）、字典 1056 → 1073 键 |
 | **v3.7** | **2026-11-18** | **任务列表定制**：① 肝绘卷 label 去掉「(有风险,风险自付)」，风险提示改到设置页底部红色大字（新增 `TasksView.RiskWarning` 双语键）；② 隐藏两个版本活动任务（活动爬塔 / 花车里程领取），新增数据驱动的 `hidden` 字段 + `InterfaceConfig.VisibleTasks/IsHidden`，目录 / 队列 / 执行计划三处统一过滤；因 `resource/` 不入库，两项定制改由代码层 `LocalTaskOverrides` 在加载末尾统一施加（随代码交付、换环境不丢）；新增 §32 验收；工程基线 501 → 504、字典 1073 → 1074 键 |
+| **v3.8** | **2026-11-18** | **式神图鉴分享改名**：`LocalTaskOverrides.LabelOverrides` 加一条，把 name/label 都带「(仅限mumu模拟器可用)」的该项收敛为「式神图鉴分享」；`QueueItemViewModel.DisplayName` 无别名时也走覆盖表（覆盖 name 自带括号后缀的情况，执行仍按原名匹配不受影响）；§32 补验收；测试数不变 504 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1182,3 +1183,12 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 ### 32.4 活动期如何恢复
 
 删掉 `LocalTaskOverrides.HiddenTaskNames` 里对应行、重新编译即可；任务内容仍在 `resource/tasks/活动爬塔.json` / `花车.json` 里按当期活动维护（label / entry / option / pipeline）。肝绘卷若哪天不需要提示，删 `LabelOverrides` 里对应行 + `TasksView.xaml` 的警示块即可。
+
+### 32.5 追加：式神图鉴分享改名（2026-11-18）
+
+- 用户截图反馈 ⊕ 菜单里「式神图鉴分享(仅限mumu模拟器可用)」要改成「式神图鉴分享」。
+- 与肝绘卷的区别：该项的 **name 本身**就带括号后缀（label 也是），不像肝绘卷只是 label 带。因此两处都要处理：
+  - `LabelOverrides` 加 `式神图鉴分享(仅限mumu模拟器可用) → 式神图鉴分享`，`ApplyTo` 覆盖 label → ⊕ 菜单短名；
+  - `QueueItemViewModel.DisplayName` 无别名时也查覆盖表 → 队列/日志短名。
+  - **入口名 `TaskConfig.Name` 保持原样**，执行计划仍按带括号的原名匹配 definition，改名只影响显示、不影响投递。
+- 验收：`debug/shots/tujian-addmenu-bottom.png`（⊕ 菜单底部同时显示短名「式神图鉴分享」与「肝绘卷」，且无活动爬塔/花车）、`tujian-rename.png`（日志「已添加任务：式神图鉴分享」无括号）；单测 `LocalOverrides_RenameHgjAndHidePromotions` 加断言；build 0/0、test 504/504。

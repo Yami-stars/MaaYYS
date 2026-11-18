@@ -25,13 +25,19 @@ public static class LocalTaskOverrides
         };
 
     /// <summary>
-    /// 任务显示名覆盖：原资源的 label 把风险提示写进了名字（肝绘卷(有风险,风险自付)），
-    /// 这里去掉；风险提示改由设置页的红色大字承载（见 TasksView）。
+    /// 任务显示名覆盖：去掉原资源 label / name 里写给开发者的括号说明。
+    /// <list type="bullet">
+    /// <item>肝绘卷(有风险,风险自付) → 肝绘卷（风险提示改由设置页红色大字承载，见 TasksView）；</item>
+    /// <item>式神图鉴分享(仅限mumu模拟器可用) → 式神图鉴分享。</item>
+    /// </list>
+    /// 队列项无别名时也按此表取显示名（见 QueueItemViewModel.DisplayName），
+    /// 因为部分任务的 name 本身就带括号后缀（式神图鉴分享就是这种）。
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> LabelOverrides =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["肝绘卷"] = "肝绘卷",
+            ["式神图鉴分享(仅限mumu模拟器可用)"] = "式神图鉴分享",
         };
 
     /// <summary>把覆盖应用到合并后的任务列表（加载末尾调用一次）。</summary>
