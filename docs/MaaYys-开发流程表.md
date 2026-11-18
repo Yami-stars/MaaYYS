@@ -321,6 +321,7 @@
 | **v3.6** | **2026-11-13** | **设置页重排（U6）**：左目录 + 右侧单列滚动 + 分节折叠 + 搜索过滤 + 高级分组默认收起；`SettingsViewModel` 改为差量同步的分节集合，`NavigationItem` 增加展开/高级/正文按需创建；12 个子页去掉自带 `ScrollViewer` 与页内大标题；新增 §31 验收（含 5 个坑位）；工程基线测试数不变（501）、字典 1056 → 1073 键 |
 | **v3.7** | **2026-11-18** | **任务列表定制**：① 肝绘卷 label 去掉「(有风险,风险自付)」，风险提示改到设置页底部红色大字（新增 `TasksView.RiskWarning` 双语键）；② 隐藏两个版本活动任务（活动爬塔 / 花车里程领取），新增数据驱动的 `hidden` 字段 + `InterfaceConfig.VisibleTasks/IsHidden`，目录 / 队列 / 执行计划三处统一过滤；因 `resource/` 不入库，两项定制改由代码层 `LocalTaskOverrides` 在加载末尾统一施加（随代码交付、换环境不丢）；新增 §32 验收；工程基线 501 → 504、字典 1073 → 1074 键 |
 | **v3.8** | **2026-11-18** | **式神图鉴分享改名**：`LocalTaskOverrides.LabelOverrides` 加一条，把 name/label 都带「(仅限mumu模拟器可用)」的该项收敛为「式神图鉴分享」；`QueueItemViewModel.DisplayName` 无别名时也走覆盖表（覆盖 name 自带括号后缀的情况，执行仍按原名匹配不受影响）；§32 补验收；测试数不变 504 |
+| **v3.9** | **2026-11-18** | **打开游戏设置区改造**：删除「客户端类型 / 连接配置」两个下拉（渠道服归档、固定官服、连接由多实例页管理），改为连接须知提示语（新增 `TasksView.StartGame.Notice` 双语键）；提示语按本程序能力改写，删掉参考图里 MAA Team / GitHub issue / Link 热键 / 明日方舟 UI 缩放 / PostMsg-WindowsPos 等无关内容；`StartGameSettingsViewModel` 保留两项属性的默认值逻辑仅供实例默认值使用；§33 验收；测试数不变 504、字典 1074 → 1075 键 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1192,3 +1193,33 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
   - `QueueItemViewModel.DisplayName` 无别名时也查覆盖表 → 队列/日志短名。
   - **入口名 `TaskConfig.Name` 保持原样**，执行计划仍按带括号的原名匹配 definition，改名只影响显示、不影响投递。
 - 验收：`debug/shots/tujian-addmenu-bottom.png`（⊕ 菜单底部同时显示短名「式神图鉴分享」与「肝绘卷」，且无活动爬塔/花车）、`tujian-rename.png`（日志「已添加任务：式神图鉴分享」无括号）；单测 `LocalOverrides_RenameHgjAndHidePromotions` 加断言；build 0/0、test 504/504。
+
+## 33. 打开游戏设置区改造验收（2026-11-18；删两个下拉 + 连接须知）
+
+> **范围**：用户截图反馈——「打开游戏」设置里的「客户端类型 / 连接配置」删除，改为一段给用户的提示语；提示语按本程序实际内容改写，无关内容不移植。
+
+### 33.1 为什么删这两个下拉
+
+- **客户端类型**：渠道服已归档（F1），客户端固定「官服」，下拉里永远只有一项，没有选择意义。
+- **连接配置**：实际只有 Win32（桌面版 Windows）与 ADB，且真正在多实例页连接时管理；放在这里改只会与实例当前连接状态不一致。
+- 两者合并成一段「连接须知」，把用户真正要注意的事项写清楚。
+
+### 33.2 提示语按本程序能力改写（参考图是明日方舟 MAA 的）
+
+保留并改写：仅支持官服 / 优先 ADB（本程序支持 `DeviceKind.Adb`）+ 桌面端 Win32 也可 / 管理员身份运行 / 部分截图方式不能最小化 + 缩放 100% / 16:9 与 1280×720 基准 / 输入默认 SendMessage、异常改 PostMessage。
+
+删掉（本程序无此能力或无此说明）：MAA Team 社区维护声明、GitHub issue 反馈体系、Link start/stop 热键（设置页 12 类中无热键项、`hotkey` 类型本包 0 个）、明日方舟设置里的 UI 缩放与鼠标指针比例、`PostMsg-WindowsPos`（本程序输入方式是 `PostMessageWithCursorPos`，名字不同不混用）。
+
+### 33.3 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| `App/Views/Pages/TasksView.xaml` | 删两个 ComboBox + 标签，插入浅色边框提示卡片（`TasksView.StartGame.Notice`，11.5 DIP、行高 19）；截图方式及以下的控件不动 |
+| `App/ViewModels/StartGameSettingsViewModel.cs` | 类注释更新：`SelectedClientType/SelectedConnection` 与两个集合保留（承载配置默认值、供 F1 实例默认值使用），仅去掉 UI 入口 |
+| `Engine/Localization/strings.json` | 新增 `TasksView.StartGame.Notice`（中 / 英各一段 6 条） |
+
+### 33.4 验收
+
+- `dotnet build` 0/0；`dotnet test` 504/504；字典中英各 1075 键、差集 0。
+- `debug/shots/startgame-notice-zh.png`：中文，标题下为 6 条连接须知卡片，无「客户端类型 / 连接配置」，截图方式 / 鼠标输入 / 键盘输入 / 截图测试仍在。
+- `debug/shots/startgame-notice-en.png`：英文界面，提示卡片与下拉标签全英文，无裁切。

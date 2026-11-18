@@ -61,10 +61,15 @@ public sealed class ConnectionChoice : INotifyPropertyChanged
 /// 「打开游戏」任务的常规设置面板（P6.41，对齐 MAA「开始唤醒」的常规设置）。
 /// <para>
 /// MAA 把连接相关的全局选项放在这个任务下，标题写明「以下选项为多任务共用」：
-/// 客户端类型 / 连接配置 / 截图方式 / 鼠标输入 / 键盘输入 / 截图测试 / 最快截图耗时。
-/// 这里全部接真实数据 —— 前两项来自 interface.json 的 resource[]/controller[]（客户端类型按需求只保留「官服」），
-/// 后三项直接读写 <see cref="ConnectionSettings"/>（与「设置 → 连接」页同一份，改完立即落盘）。
-/// F1 起前两项选中后会立即作用于当前实例，并作为新建实例默认值。
+/// 截图方式 / 鼠标输入 / 键盘输入 / 截图测试 / 最快截图耗时。
+/// 这三项直接读写 <see cref="ConnectionSettings"/>（与「设置 → 连接」页同一份，改完立即落盘）。
+/// </para>
+/// <para>
+/// 2026-11-18 起「客户端类型 / 连接配置」两个下拉已从 UI 删除（渠道服归档、客户端固定官服、
+/// 连接实际只有 Win32/ADB 且由多实例页管理），改为一段连接须知提示语（<c>TasksView.StartGame.Notice</c>）。
+/// 但 <see cref="SelectedClientType"/> / <see cref="SelectedConnection"/> 及两个集合仍保留：
+/// 它们承载配置里 clientType / connectionPreset 的默认取值，供 F1 的实例默认值与新实例创建使用，
+/// 只是不再有界面入口去改（构造时按配置 Pick 出默认值，不触发 ApplyToCurrent）。
 /// </para>
 /// </summary>
 public sealed class StartGameSettingsViewModel : ViewModelBase
