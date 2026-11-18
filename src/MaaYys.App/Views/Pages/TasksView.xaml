@@ -778,6 +778,17 @@
                                   ItemTemplate="{StaticResource OptionRowTemplate}"
                                   Visibility="{Binding HasTaskOptionRows, Converter={StaticResource BoolToVisibility}}" />
 
+                    <!-- 肝绘卷风险提示：该任务循环打困28+清突破卷，存在风险。
+                         放在选项列表正下方的空白区，红色大字醒目但不占选项行；
+                         只在选中「肝绘卷」时出现（VM 的 IsRiskyTask）。 -->
+                    <Border Margin="0,14,0,4" Padding="12,10" CornerRadius="6"
+                            BorderBrush="{DynamicResource StatusDangerBrush}" BorderThickness="1.5"
+                            Visibility="{Binding IsRiskyTask, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding RiskWarningText}" FontSize="18" FontWeight="Bold"
+                                   TextAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource StatusDangerBrush}" />
+                    </Border>
+
                     <!-- P6.17：底部那条「点任务行即可切换参数」的灰字提示已删除 ——
                          设置面板里除了参数本身不该有别的小字，交互提示已挪到齿轮悬停。 -->
 

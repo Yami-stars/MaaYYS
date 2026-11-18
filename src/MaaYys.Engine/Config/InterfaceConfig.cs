@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -114,6 +115,20 @@ public sealed class InterfaceConfig
     /// <summary>合并后的全量任务（顶层 task + 各 import 的 task，按顺序追加）。</summary>
     [JsonIgnore]
     public List<TaskConfig> MergedTasks { get; private set; } = [];
+
+    /// <summary>
+    /// 合并后可在任务列表中展示的任务（排除 <see cref="TaskConfig.Hidden"/> 的版本活动任务）。
+    /// 目录 / 队列统一走这里，保证「列表里看不到」与「能不能添加」口径一致。
+    /// </summary>
+    [JsonIgnore]
+    public IEnumerable<TaskConfig> VisibleTasks => MergedTasks.Where(t => !t.Hidden);
+
+    /// <summary>
+    /// 按任务入口名判断是否为隐藏的版本活动任务。队列加载与执行项构建共用此判定，
+    /// 保证「列表看不到」与「不会被执行」口径一致。
+    /// </summary>
+    public bool IsHidden(string taskName)
+        => MergedTasks.Any(t => t.Hidden && string.Equals(t.Name, taskName, StringComparison.Ordinal));
 
     /// <summary>
     /// 合并后的 option 池。语义对齐官方 MaaPiCli（std::unordered_map::insert 不覆盖已有键）：
@@ -269,6 +284,10 @@ public sealed class InterfaceConfig
                 errors.Add($"global_option 引用了不存在的 option: \"{optKey}\"");
             }
         }
+
+        // 本地定制层（随代码交付）：去掉肝绘卷 label 的风险字样、隐藏版本活动任务。
+        // 放在合并与校验之后，确保 import 进来的任务也被覆盖到。
+        LocalTaskOverrides.ApplyTo(config.MergedTasks);
 
         return config;
     }

@@ -73,17 +73,20 @@ public sealed class ExecutionPlanTests
     public void Build_PreservesQueueOrder()
     {
         InterfaceConfig config = LoadRealConfig();
+        // 取可见任务做样本：MergedTasks 前两项里含被隐藏的版本活动任务，用它们会被正确跳过。
+        string first = config.VisibleTasks.First().Name;
+        string second = config.VisibleTasks.Skip(1).First().Name;
         TaskSelection[] queue =
         [
-            new TaskSelection { Name = config.MergedTasks[0].Name, Id = "1" },
-            new TaskSelection { Name = config.MergedTasks[1].Name, Id = "2" },
-            new TaskSelection { Name = config.MergedTasks[0].Name, Id = "3" },   // 同类多实例
+            new TaskSelection { Name = first, Id = "1" },
+            new TaskSelection { Name = second, Id = "2" },
+            new TaskSelection { Name = first, Id = "3" },   // 同类多实例
         ];
 
         List<ExecutionItem> items = ExecutionPlan.Build(config, queue);
 
         Assert.Equal(new[] { "1", "2", "3" }, items.Select(i => i.Id));
-        Assert.Equal(2, items.Count(i => i.Entry == config.MergedTasks[0].Name));
+        Assert.Equal(2, items.Count(i => i.Entry == first));
     }
 
     [Fact]
@@ -113,5 +116,59 @@ public sealed class ExecutionPlanTests
         Assert.Contains("MaaYys_Global_Debug", withGlobal.PipelineOverride);
         Assert.Contains("1234", withGlobal.PipelineOverride);
         Assert.DoesNotContain("MaaYys_Global_Debug", withoutGlobal.PipelineOverride!);
+    }
+
+    // ---- 隐藏的版本活动任务（活动爬塔 / 花车里程领取）----
+
+    [Fact]
+    public void Hidden_TasksAreMarkedAndExcludedFromVisibleList()
+    {
+        InterfaceConfig config = LoadRealConfig();
+
+        // 两个版本活动任务被本地定制层标记为 hidden（随代码交付，不依赖资源 json）
+        Assert.Contains(config.MergedTasks, t => t.Name == "活动爬塔-云华依言歌" && t.Hidden);
+        Assert.Contains(config.MergedTasks, t => t.Name == "花车里程领取" && t.Hidden);
+
+        // 可见清单里不应出现这两个
+        Assert.DoesNotContain(config.VisibleTasks, t => t.Name == "活动爬塔-云华依言歌");
+        Assert.DoesNotContain(config.VisibleTasks, t => t.Name == "花车里程领取");
+        Assert.True(config.IsHidden("活动爬塔-云华依言歌"));
+        Assert.True(config.IsHidden("花车里程领取"));
+        Assert.False(config.IsHidden(config.MergedTasks[0].Name));
+    }
+
+    [Fact]
+    public void LocalOverrides_RenameHgjAndHidePromotions()
+    {
+        InterfaceConfig config = LoadRealConfig();
+
+        // 肝绘卷 label 去掉了风险字样（原资源是「肝绘卷(有风险,风险自付)」）
+        TaskConfig? hgj = config.MergedTasks.FirstOrDefault(t => t.Name == "肝绘卷");
+        Assert.NotNull(hgj);
+        Assert.Equal("肝绘卷", hgj!.DisplayName);
+
+        // 覆盖表本身可直接断言（验收「活动期改代码即可恢复」的口径）
+        Assert.Contains("活动爬塔-云华依言歌", LocalTaskOverrides.HiddenTaskNames);
+        Assert.Contains("花车里程领取", LocalTaskOverrides.HiddenTaskNames);
+        Assert.Equal("肝绘卷", LocalTaskOverrides.LabelOverrides["肝绘卷"]);
+    }
+
+    [Fact]
+    public void Build_SkipsHiddenTasksAndKeepsIndexAlignment()
+    {
+        InterfaceConfig config = LoadRealConfig();
+        string keepName = config.VisibleTasks.First().Name;
+        TaskSelection[] queue =
+        [
+            new TaskSelection { Name = keepName, Id = "keep-1" },
+            new TaskSelection { Name = "活动爬塔-云华依言歌", Id = "hidden-1" },
+            new TaskSelection { Name = "花车里程领取", Id = "hidden-2" },
+            new TaskSelection { Name = config.VisibleTasks.Skip(1).First().Name, Id = "keep-2" },
+        ];
+
+        List<ExecutionItem> items = ExecutionPlan.Build(config, queue);
+
+        // 隐藏项被跳过，执行项下标与「可见队列」对齐：keep-1 → 0，keep-2 → 1
+        Assert.Equal(new[] { "keep-1", "keep-2" }, items.Select(i => i.Id));
     }
 }

@@ -218,6 +218,14 @@ public sealed class TaskConfig
     [JsonPropertyName("option")]
     public List<string>? Option { get; set; }
 
+    /// <summary>
+    /// 是否在任务列表中隐藏（版本活动任务用）：true 时不进入「添加任务」目录与队列。
+    /// <para>活动期只需把对应 tasks/*.json 的该字段改回 false（或删掉）即可重新出现，
+    /// 不必改代码；非活动期保持 true，避免在列表里看到当前无效的活动任务。</para>
+    /// </summary>
+    [JsonPropertyName("hidden")]
+    public bool Hidden { get; set; }
+
     /// <summary>来源 import 文件（顶层任务为 null），用于溯源。</summary>
     [JsonIgnore]
     public string? SourceFile { get; set; }

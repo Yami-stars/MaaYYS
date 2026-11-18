@@ -319,6 +319,7 @@
 | v3.4 | 2026-11-07 | **D3 关闭（i18n 三层收口）**：按用户选定范围一次做完 B1+B2+B3（C# 用户可见文案 / 运行日志正文 / 测试与抽取器工具），并按推荐执行三个决策点（不重建页面、历史日志不回译、`P1Probe` 不纳入）；修掉中文文本判定、语言切换后状态文字不刷新、下拉选项集合重建导致 `SelectedIndex` 被清空三个隐患；新增 §29 验收记录；修正 §0 的「引导五步」为**三步**（`GuideTour.Steps` 现为 3 条，§27/§28 归档里的「五步」是当时口径）；工程基线 497 → 501、字典 412 → 1056 键 |
 | **v3.5** | **2026-11-13** | **U3–U5 收口（D3 之后的最后 3 项可选优化）**：U3 修掉 `ConnectionChoice.Label` 构造快照导致英文界面下拉值仍是中文（D3 遗漏），并补 `ToolTip` 兜住英文长文案省略号；U4 新增 `WidthThresholdConverter` + 触发器，窗口 ≥1100 时恢复宽松间距 / 字号，窄窗口维持紧凑档；U5 经用户确认保持 320 居中不动；新增 §30 验收记录；0.1「需要用户拍板」→「已拍板（全部关闭）」，工程基线测试数不变（501）、字典不变（1056） |
 | **v3.6** | **2026-11-13** | **设置页重排（U6）**：左目录 + 右侧单列滚动 + 分节折叠 + 搜索过滤 + 高级分组默认收起；`SettingsViewModel` 改为差量同步的分节集合，`NavigationItem` 增加展开/高级/正文按需创建；12 个子页去掉自带 `ScrollViewer` 与页内大标题；新增 §31 验收（含 5 个坑位）；工程基线测试数不变（501）、字典 1056 → 1073 键 |
+| **v3.7** | **2026-11-18** | **任务列表定制**：① 肝绘卷 label 去掉「(有风险,风险自付)」，风险提示改到设置页底部红色大字（新增 `TasksView.RiskWarning` 双语键）；② 隐藏两个版本活动任务（活动爬塔 / 花车里程领取），新增数据驱动的 `hidden` 字段 + `InterfaceConfig.VisibleTasks/IsHidden`，目录 / 队列 / 执行计划三处统一过滤；因 `resource/` 不入库，两项定制改由代码层 `LocalTaskOverrides` 在加载末尾统一施加（随代码交付、换环境不丢）；新增 §32 验收；工程基线 501 → 504、字典 1073 → 1074 键 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1148,3 +1149,36 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - 搜索只覆盖**分类名与人工关键词**，不检索具体设置项文字。要搜到「重试次数」这种字段级文案，得给每个控件登记检索词，属于另一件事。
 - 高级分组目前只有「远程控制」一项；分隔标题由 `RefreshSections()` 赋给第一个可见高级项（`ShowAdvancedDivider`），加第二项时不用改模板。
 - 折叠状态不持久化：每次进设置页都是全展开，与 MAA 一致。
+
+## 32. 任务列表定制验收（2026-11-18；肝绘卷风险提示 / 版本活动任务隐藏）
+
+> **范围**：用户截图提出两项 — ① 任务列表里「肝绘卷(有风险,风险自付)」改成「肝绘卷」，风险字样移到肝绘卷设置页下方空白区、红色大字；② ⊕ 任务列表里隐藏「活动爬塔」「花车里程领取」两个版本活动任务（非活动期不显示，活动期可少量改动恢复）。
+
+### 32.1 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| `Engine/Config/LocalTaskOverrides.cs`（新增） | 本地定制层：`HiddenTaskNames`（两个活动任务）+ `LabelOverrides`（肝绘卷去风险字样），`ApplyTo` 在加载末尾统一施加 |
+| `Engine/Config/InterfaceConfig.cs` | 新增 `VisibleTasks`（过滤 hidden）、`IsHidden(name)`；`Load` 末尾调用 `LocalTaskOverrides.ApplyTo` |
+| `Engine/Config/PiTypes.cs` | `TaskConfig` 新增 `hidden` 字段（数据驱动，供将来资源直接标记） |
+| `Engine/Execution/ExecutionPlan.cs` | `Build` 跳过 hidden 任务，保证 Queue 下标与执行项下标对齐（`RunSingle` 按 Queue 下标取项） |
+| `App/ViewModels/TasksViewModel.cs` | `LoadCatalog` 用 `VisibleTasks`；`LoadQueue` 过滤配置里残留的隐藏项并按可见下标刷位置；新增 `IsRiskyTask` / `RiskWarningText` |
+| `App/Views/Pages/TasksView.xaml` | 常规设置区 `OptionRows` 下方加红色边框 + 18 DIP 粗体风险提示，仅 `IsRiskyTask` 时显示 |
+| `Engine/Localization/strings.json` | 新增 `TasksView.RiskWarning`（中「有风险，风险自负」/ 英「Use at your own risk」） |
+| `tests/.../ExecutionPlanTests.cs` | 新增 4 条：hidden 标记与可见集、覆盖表、下标对齐、肝绘卷改名 |
+
+### 32.2 为什么定制放代码层而不是改 resource json
+
+`resource/` 整目录（约 99MB，从 MXU 复制）被 `.gitignore` 排除（见 `.gitignore:20`）。直接改 `resource/tasks/*.json` 在**当前机器**能跑，但换环境重建资源后改动全丢。因此肝绘卷改名与活动任务隐藏都收敛到 `LocalTaskOverrides`，由 `InterfaceConfig.Load` 在合并/校验后统一施加 —— 随代码交付、任何环境重建资源都不失效。`TaskConfig.hidden` 字段保留，供将来资源自带该标记时直接生效。
+
+### 32.3 验收
+
+- `dotnet build`：0 错误 0 警告；`dotnet test`：504/504 通过（基线 501 → 504）。
+- 字典：中英各 1074 键，差集为 0。
+- `debug/shots/risk-warn-final.png`：中文界面，`--add-task 肝绘卷 --task 肝绘卷`，参数下方红色大字「有风险，风险自负」，日志「已添加任务：肝绘卷」（无括号）；输出目录 json 仍是原始带风险字样 → 证明覆盖层生效。
+- `debug/shots/risk-warn-en.png`：`--lang en-US`，红色提示变「Use at your own risk」，本地化生效。
+- 两处界面截图左侧队列均无「活动爬塔 / 花车里程领取」。
+
+### 32.4 活动期如何恢复
+
+删掉 `LocalTaskOverrides.HiddenTaskNames` 里对应行、重新编译即可；任务内容仍在 `resource/tasks/活动爬塔.json` / `花车.json` 里按当期活动维护（label / entry / option / pipeline）。肝绘卷若哪天不需要提示，删 `LabelOverrides` 里对应行 + `TasksView.xaml` 的警示块即可。

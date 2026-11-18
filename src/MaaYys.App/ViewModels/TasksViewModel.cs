@@ -414,6 +414,17 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
     /// <summary>其余任务的参数列表（与 <see cref="IsStartGameTask"/> 互斥显示）。</summary>
     public bool HasTaskOptionRows => !IsStartGameTask;
 
+    /// <summary>
+    /// 当前选中的是不是「肝绘卷」——该任务有风险，设置页底部要挂一条红色大字提醒。
+    /// 判定用队列项显示名而非入口名：两者在肝绘卷上一致（name="肝绘卷"），
+    /// 且重命名后要把警示撤掉（用户改了名就不再强调，避免误挂到别的任务上）。
+    /// </summary>
+    public bool IsRiskyTask => string.Equals(
+        SelectedQueueItem?.DisplayName?.Trim(), "肝绘卷", StringComparison.Ordinal);
+
+    /// <summary>风险提示文案（跟随语言，切语言时由 <see cref="OnLanguageChanged"/> 重取）。</summary>
+    public string RiskWarningText { get; private set; } = Strings.T("TasksView.RiskWarning", "有风险，风险自负");
+
     public ObservableCollection<string> ConfigurationNames { get; } = [];
 
     private string _selectedConfiguration = string.Empty;
@@ -503,6 +514,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         // 只刷新条目文字，不重建集合：重建会让「完成后」下拉丢掉选中项
         AfterCompletionOptions.Refresh();
         RefreshSubTabs();
+        // 风险提示文案跟着语言走
+        RiskWarningText = Strings.T("TasksView.RiskWarning", "有风险，风险自负");
+        OnPropertyChanged(nameof(RiskWarningText));
         // 中间信息区是 ObservableCollection：构造时填进去的字符串不会因语言事件重取
         LoadGameInfo();
     }
@@ -602,6 +616,7 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             // P6.41：切任务要重算「打开游戏」专用面板 vs 普通参数列表
             OnPropertyChanged(nameof(IsStartGameTask));
             OnPropertyChanged(nameof(HasTaskOptionRows));
+            OnPropertyChanged(nameof(IsRiskyTask));
             // P6.44：页签可用性随任务走（只有「打开游戏」禁用高级设置）
             SyncSubTabAvailability();
             RaiseCommandStates();
@@ -827,7 +842,10 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        foreach (TaskConfig task in config.MergedTasks)
+        // hidden 的版本活动任务（活动爬塔 / 花车里程领取）不进「添加任务」目录——
+        // 非活动期列表里不该出现当前无效的任务；活动期把对应 tasks/*.json 的 hidden
+        // 改回 false 即可重新加入，无需改代码。
+        foreach (TaskConfig task in config.VisibleTasks)
         {
             // 需求3（P6.9）：目录只留任务名 —— resource 里的分组名（daily / promotion / standalone）
             // 是给开发者看的英文标识，混在中文界面里既看不懂也不像个分类。
@@ -866,15 +884,22 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
                 return;
             }
 
-            for (int i = 0; i < group.Tasks.Count; i++)
+            InterfaceConfig? hiddenLookup = _workspace?.Resources.Config;
+            // 隐藏的版本活动任务即便在配置里有历史残留也不加载 —— 与「添加任务」目录口径一致。
+            // 先过滤成可见列表，再用可见下标/数量刷新位置，避免跳号导致上下移动按钮错位。
+            List<TaskSelection> visible = hiddenLookup is null
+                ? [.. group.Tasks]
+                : group.Tasks.Where(s => !hiddenLookup.IsHidden(s.Name)).ToList();
+
+            for (int i = 0; i < visible.Count; i++)
             {
-                TaskSelection sel = group.Tasks[i];
-                int instances = group.Tasks.Count(s => s.Name == sel.Name);
+                TaskSelection sel = visible[i];
+                int instances = visible.Count(s => s.Name == sel.Name);
                 var vm = new QueueItemViewModel(
                     sel, instances,
                     RemoveInstance, MoveUp, MoveDown, RunFromHere, DuplicateInstance, RunSingle, RenameInstance, OnEnabledChanged,
             RequestRename);
-                vm.RefreshPosition(i, group.Tasks.Count);
+                vm.RefreshPosition(i, visible.Count);
                 Queue.Add(vm);
             }
 

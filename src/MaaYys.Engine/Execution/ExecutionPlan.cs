@@ -24,6 +24,13 @@ public static class ExecutionPlan
         List<ExecutionItem> items = [];
         foreach (TaskSelection task in tasks)
         {
+            // 隐藏的版本活动任务不参与执行 —— 与「添加任务」目录 / 队列的过滤口径一致，
+            // 保证 Queue 下标与 items 下标严格对齐（RunSingle 按 Queue 下标取项）。
+            if (config.IsHidden(task.Name))
+            {
+                continue;
+            }
+
             items.Add(BuildItem(config, task, globalOptions));
         }
 
