@@ -322,6 +322,7 @@
 | **v3.7** | **2026-11-18** | **任务列表定制**：① 肝绘卷 label 去掉「(有风险,风险自付)」，风险提示改到设置页底部红色大字（新增 `TasksView.RiskWarning` 双语键）；② 隐藏两个版本活动任务（活动爬塔 / 花车里程领取），新增数据驱动的 `hidden` 字段 + `InterfaceConfig.VisibleTasks/IsHidden`，目录 / 队列 / 执行计划三处统一过滤；因 `resource/` 不入库，两项定制改由代码层 `LocalTaskOverrides` 在加载末尾统一施加（随代码交付、换环境不丢）；新增 §32 验收；工程基线 501 → 504、字典 1073 → 1074 键 |
 | **v3.8** | **2026-11-18** | **式神图鉴分享改名**：`LocalTaskOverrides.LabelOverrides` 加一条，把 name/label 都带「(仅限mumu模拟器可用)」的该项收敛为「式神图鉴分享」；`QueueItemViewModel.DisplayName` 无别名时也走覆盖表（覆盖 name 自带括号后缀的情况，执行仍按原名匹配不受影响）；§32 补验收；测试数不变 504 |
 | **v3.9** | **2026-11-18** | **打开游戏设置区改造**：删除「客户端类型 / 连接配置」两个下拉（渠道服归档、固定官服、连接由多实例页管理），改为连接须知提示语（新增 `TasksView.StartGame.Notice` 双语键）；提示语按本程序能力改写，删掉参考图里 MAA Team / GitHub issue / Link 热键 / 明日方舟 UI 缩放 / PostMsg-WindowsPos 等无关内容；`StartGameSettingsViewModel` 保留两项属性的默认值逻辑仅供实例默认值使用；§33 验收；测试数不变 504、字典 1074 → 1075 键 |
+| **v3.10** | **2026-11-18** | **连接须知样式与文案二次调整**：按用户要求去边框、正文改暗红（采样参考图 #8B0000）、末条输入建议改彩虹渐变强调（采样橙→粉→紫→蓝→青）；文案第 1 条改为「仅支持桌面服 + GitHub issue 请耐心等候」、删 ADB 条与 4/5 条，只剩 3 段；新增 `TasksView.StartGame.Notice.Tip` 双语键；§33 补记；测试数不变 504、字典 1075 → 1076 键 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1223,3 +1224,13 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - `dotnet build` 0/0；`dotnet test` 504/504；字典中英各 1075 键、差集 0。
 - `debug/shots/startgame-notice-zh.png`：中文，标题下为 6 条连接须知卡片，无「客户端类型 / 连接配置」，截图方式 / 鼠标输入 / 键盘输入 / 截图测试仍在。
 - `debug/shots/startgame-notice-en.png`：英文界面，提示卡片与下拉标签全英文，无裁切。
+
+### 33.5 二次调整：去边框 + 红字 + 彩虹强调（2026-11-18）
+
+用户按截图进一步要求：不要边框；正文用参考图的红色字；第 1 条改为「仅支持桌面服，遇到问题或不可用功能请在 GitHub 提交 issue，不一定能及时解决，请耐心等候」；删第 2 条（决定放弃 ADB，专做桌面端）；删第 4、5 条；第 6 条改为参考图那种彩色字吸引注意。
+
+- **颜色来源**：从用户两张参考截图逐像素采样得到 —— 正文暗红 `#8B0000`（图 2 中 5838 像素），彩虹取 `#FF5A00`（橙）→`#FF0087`（粉）→`#CA14F2`（紫）→`#3778F8`（蓝）→`#0D876E`（绿）。用户提示「颜色可在 MAA 目录找」，但 MAA 把颜色编在程序集里、目录无颜色配置，直接采样截图最准。
+- **XAML**：提示卡片 `Border`（边框+背景）去掉，改 `StackPanel` 两段 `TextBlock`；正文固定 `#8B0000`，末条用 `LinearGradientBrush` 做水平彩虹渐变 + `SemiBold`。
+- **文案**：`Notice` 精简为「标题 + 桌面服/GitHub issue + 管理员运行」两条；新增 `TasksView.StartGame.Notice.Tip` 承载输入方式推荐（彩虹条），仍按本程序实际方法名（SendMessage / PostMessage / 带光标位置），没有照抄参考图的 `PostMsg-WindowsPos`。
+- **验收**：`debug/shots/notice-red-zh.png` / `notice-red-en.png` —— 无边框、正文暗红、末条彩虹、三条齐全；build 0/0、test 504/504、字典 1076 键差集 0。
+- **小坑**：截图模式进程 `--task` 截图后偶有残留（PID 锁住 `MaaYys.Engine.dll` 导致 build 复制失败）；`taskkill /PID xxx /F` 结束即可。

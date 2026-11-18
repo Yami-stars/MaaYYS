@@ -720,19 +720,27 @@
                                    Margin="0,0,0,8"
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
 
-                        <!-- 连接前须知（2026-11-18）：原来的「客户端类型 / 连接配置」两个下拉已删除 ——
-                             渠道服已归档、客户端固定官服、连接配置实际只有 Win32/ADB 且由实例页管理，
-                             留在设置里只会误导。改为一段提示语，把真正要注意的事项写清楚。
-                             文案走字典（多语言），按本程序能力改写：去掉了原参考图里 MAA Team 维护、
-                             GitHub issue、Link 热键、明日方舟 UI 缩放 / 鼠标指针比例、PostMsg-WindowsPos
-                             等本程序不存在的内容。 -->
-                        <Border Margin="0,0,0,12" Padding="12,10" CornerRadius="6"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                Background="{DynamicResource PanelBackgroundBrush}">
+                        <!-- 连接前须知（2026-11-18）：无边框，正文暗红（采样自参考图 #8B0000），
+                             末尾输入建议用彩虹渐变强调吸引注意（采样自参考图：橙→粉→紫→蓝→青→绿）。
+                             文案走字典（多语言），按本程序能力改写。 -->
+                        <StackPanel Margin="0,0,0,12">
                             <TextBlock Text="{l10n:Loc TasksView.StartGame.Notice}"
                                        FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ForegroundSecondaryBrush}" />
-                        </Border>
+                                       Foreground="#8B0000" />
+                            <TextBlock Text="{l10n:Loc TasksView.StartGame.Notice.Tip}"
+                                       FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
+                                       FontWeight="SemiBold" Margin="0,4,0,0">
+                                <TextBlock.Foreground>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF5A00" Offset="0" />
+                                        <GradientStop Color="#FF0087" Offset="0.25" />
+                                        <GradientStop Color="#CA14F2" Offset="0.5" />
+                                        <GradientStop Color="#3778F8" Offset="0.72" />
+                                        <GradientStop Color="#0D876E" Offset="1" />
+                                    </LinearGradientBrush>
+                                </TextBlock.Foreground>
+                            </TextBlock>
+                        </StackPanel>
 
                         <TextBlock Text="{l10n:Loc TasksView.StartGame.Screencap}" Style="{StaticResource ConnectionFieldLabel}" />
                         <ComboBox Style="{StaticResource ConnectionCombo}"
