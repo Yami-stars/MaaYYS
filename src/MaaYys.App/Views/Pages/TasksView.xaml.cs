@@ -23,6 +23,30 @@ public partial class TasksView : UserControl
         {
             AttachRenamePrompt();
             AttachConfirmDelete();
+            AttachManageAccountsPrompt();
+        };
+    }
+
+    /// <summary>
+    /// 账号管理对话框：VM 不引用 Window，弹窗由视图层提供；传入配置里的 AccountSettings 引用
+    /// 与保存回调，对话框就地改并落盘，返回 true 让 VM 重建账号行。
+    /// </summary>
+    private void AttachManageAccountsPrompt()
+    {
+        if (DataContext is not TasksViewModel vm || vm.StartGame.ManageAccountsPrompt is not null)
+        {
+            return;
+        }
+
+        vm.StartGame.ManageAccountsPrompt = (settings, onChanged) =>
+        {
+            var dialog = new ManageAccountsDialog(settings, onChanged);
+            if (Window.GetWindow(this) is { } owner && !ReferenceEquals(owner, dialog))
+            {
+                dialog.Owner = owner;
+            }
+
+            return dialog.ShowDialog() == true;
         };
     }
 

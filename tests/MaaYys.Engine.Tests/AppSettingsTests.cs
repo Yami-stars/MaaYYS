@@ -509,4 +509,96 @@ public sealed class AppSettingsTests
             }
         }
     }
+
+    // ---- 账号管理（打开游戏 → 高级设置）----
+
+    [Fact]
+    public void Accounts_FirstAddedIsMainAndOnlyOneMain()
+    {
+        var accounts = new AccountSettings();
+
+        AccountEntry main = accounts.Add("主号A", "官服-玄天");
+        Assert.True(main.IsMain);
+        Assert.False(string.IsNullOrEmpty(main.Id));
+
+        AccountEntry second = accounts.Add("小号B", "官服-揽月");
+        Assert.False(second.IsMain);
+        Assert.Single(accounts.Accounts, a => a.IsMain);
+
+        // 设为新主号后旧主号被清掉，仍只有一个
+        Assert.True(accounts.SetMain(second.Id));
+        Assert.False(main.IsMain);
+        Assert.True(second.IsMain);
+        Assert.Single(accounts.Accounts, a => a.IsMain);
+    }
+
+    [Fact]
+    public void Accounts_RemoveMainPromotesFirst()
+    {
+        var accounts = new AccountSettings();
+        AccountEntry main = accounts.Add("主号", "官服-玄天");
+        AccountEntry second = accounts.Add("小号", "官服-揽月");
+
+        Assert.True(accounts.Remove(main.Id));
+        Assert.Equal("小号", accounts.Accounts[0].Name);
+        Assert.True(accounts.Accounts[0].IsMain);
+        Assert.False(accounts.Remove("不存在的ID"));
+    }
+
+    [Fact]
+    public void Accounts_SanitizeDeduplicatesIdsAndKeepsOneMain()
+    {
+        var accounts = new AccountSettings
+        {
+            Accounts =
+            [
+                new AccountEntry { Id = "dup", Name = "A", IsMain = true },
+                new AccountEntry { Id = "dup", Name = "B", IsMain = true },
+                new AccountEntry { Id = "", Name = "C", IsMain = false },
+            ],
+        };
+
+        accounts.Sanitize();
+
+        Assert.Equal(3, accounts.Accounts.Count);
+        Assert.Equal(3, accounts.Accounts.Select(a => a.Id).Distinct().Count());
+        Assert.Single(accounts.Accounts, a => a.IsMain);
+        Assert.All(accounts.Accounts, a => Assert.False(string.IsNullOrEmpty(a.Id)));
+    }
+
+    [Fact]
+    public void Store_PersistsAccountsThroughCopyFrom()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "maayys-accounts-" + Guid.NewGuid().ToString("N")[..8]);
+        string path = Path.Combine(dir, "maayys.json");
+        try
+        {
+            var store = new ConfigurationStore(path);
+            store.Load();
+            var settings = new AppSettings();
+            settings.Accounts.Add("主号", "官服-玄天");
+            settings.Accounts.Add("小号", "官服-揽月");
+            store.UpdateSettings(settings);
+
+            var reloaded = new ConfigurationStore(path);
+            reloaded.Load();
+
+            Assert.Equal(2, reloaded.Settings.Accounts.Count);
+            Assert.Equal("主号", reloaded.Settings.Accounts.Accounts[0].Name);
+            Assert.Equal("官服-揽月", reloaded.Settings.Accounts.Accounts[1].Server);
+            Assert.Single(reloaded.Settings.Accounts.Accounts, a => a.IsMain);
+
+            // Clone/CopyFrom 深拷贝：改克隆不影响原对象
+            AppSettings clone = reloaded.Settings.Clone();
+            clone.Accounts.Accounts[0].Name = "改过的";
+            Assert.Equal("主号", reloaded.Settings.Accounts.Accounts[0].Name);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
 }

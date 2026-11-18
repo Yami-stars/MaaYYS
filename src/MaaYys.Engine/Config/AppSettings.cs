@@ -52,6 +52,9 @@ public sealed class AppSettings
     [JsonPropertyName("guide")]
     public GuideSettings Guide { get; set; } = new();
 
+    [JsonPropertyName("accounts")]
+    public AccountSettings Accounts { get; set; } = new();
+
     public static AppSettings Default { get; } = new();
 
     /// <summary>夹取到合法区间（就地把非法值改回来，返回自身便于链式调用）。</summary>
@@ -69,6 +72,7 @@ public sealed class AppSettings
         Remote ??= new RemoteSettings();
         Announcement ??= new AnnouncementSettings();
         Guide ??= new GuideSettings();
+        Accounts ??= new AccountSettings();
 
         Appearance.Sanitize();
         Window.Sanitize();
@@ -82,6 +86,7 @@ public sealed class AppSettings
         Remote.Sanitize();
         Announcement.Sanitize();
         Guide.Sanitize();
+        Accounts.Sanitize();
         return this;
     }
 
@@ -112,6 +117,7 @@ public sealed class AppSettings
         Remote ??= new RemoteSettings();
         Announcement ??= new AnnouncementSettings();
         Guide ??= new GuideSettings();
+        Accounts ??= new AccountSettings();
 
         Appearance.CopyFrom(other.Appearance);
         Window.CopyFrom(other.Window);
@@ -125,6 +131,7 @@ public sealed class AppSettings
         Remote.CopyFrom(other.Remote);
         Announcement.CopyFrom(other.Announcement);
         Guide.CopyFrom(other.Guide);
+        Accounts.CopyFrom(other.Accounts);
         return this;
     }
 }

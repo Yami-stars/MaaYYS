@@ -325,6 +325,7 @@
 | **v3.10** | **2026-11-18** | **连接须知样式与文案二次调整**：按用户要求去边框、正文改暗红（采样参考图 #8B0000）、末条输入建议改彩虹渐变强调（采样橙→粉→紫→蓝→青）；文案第 1 条改为「仅支持桌面服 + GitHub issue 请耐心等候」、删 ADB 条与 4/5 条，只剩 3 段；新增 `TasksView.StartGame.Notice.Tip` 双语键；§33 补记；测试数不变 504、字典 1075 → 1076 键 |
 | **v3.11** | **2026-11-18** | **彩虹条改逐字上色**：用户反馈渐变不好看、字粗扁、缺编号 —— 新增 `RainbowTextBlock`（逐字 `Run` 上色，色板采样自参考图），去掉 `SemiBold` 与固定行高、字号回 12，文案补编号「3.」并按参考图精简；VM 加 `RainbowTipText`（切语言刷新）；§33 补记；测试数不变 504 |
 | **v3.12** | **2026-11-18** | **彩虹条改连续色相**：用户说参考图颜色是「滚动」的 —— 实测（间隔 1.5s 抓两帧 diff=None）确认 MAA 是**静态**逐字彩虹、并非动画；「滚动」是色相沿文字连续推移的观感。逐字采样 MAA 得色相序列（绿120°→青→蓝→紫→品红→红→橙30°，每行约270°跨度），把 `RainbowTextBlock` 从 6 色离散循环改为 HSV 色相每字 +14°、跨行延续；§33 补记；测试数不变 504 |
+| **v3.13** | **2026-11-18** | **打开游戏高级设置 = 账号管理**：启用该任务的高级设置页签（原 P6.44 是禁用的），首次进入显示「添加主号」，点击后出现两个并排可编辑下拉（账户名称 / 区服），末尾「新增账号」可继续加行，右下「管理账号」弹窗负责删除与设主号；新增 `AccountSettings` / `AccountEntry` 数据层（挂 AppSettings.accounts，Sanitized/CopyFrom 兼容旧配置）、`AccountItemViewModel`、`ManageAccountsDialog`；字典 1076 → 1087 键、测试 504 → 508；新增 §34 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1256,3 +1257,36 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - **实现**：`RainbowTextBlock` 从「6 色离散循环」改为 HSV 色相递增 —— `StartHue=120`、`HueStep=14`、S/V=1，每字符一个 `Run` 取 `HsvToBrush(hue)`，`\n` 只加 `LineBreak` 不重置色相（整段一条连续色带）。
 - **验收**：`debug/shots/rainbow-hue-zh.png` —— 色相沿文字连续推移（绿→青→蓝→紫→品红→红→橙），编号 3. 在、字号正常；build 0/0、test 504/504、字典 1076 键差集 0。
 - **备注**：MAA 第 6 条「1280x720 或 1920x1080」也是同一条彩虹带的前半段，但那条分辨率提示已按用户要求删除，故本程序只有一条彩色强调。
+
+## 34. 打开游戏高级设置 = 账号管理（2026-11-18）
+
+> **范围**：用户要求「打开游戏」的高级设置改成账号管理 —— 首次进入是「添加主号」按钮，按下出现两个并排选框（左账户名称、右区服），账户名称下方有「新增账号」可继续加；右下角「管理账号」按钮负责删除与设主号。经确认：两个选框是**可编辑 ComboBox**（预设 + 自由输入）、新增按钮在**最后一条下方**、删除/设主号放**独立管理对话框**。
+
+### 34.1 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| `Engine/Config/AccountSettings.cs`（新增） | `AccountEntry`（Id/Name/Server/IsMain）+ `AccountSettings`（Add/Remove/SetMain/Sanitize/CopyFrom、预设名与区服候选） |
+| `Engine/Config/AppSettings.cs` | 新增 `Accounts` 段（`accounts`），同步 Sanitized（补空+规整）与 CopyFrom（深拷贝）—— 漏 CopyFrom 会在保存时丢数据 |
+| `App/ViewModels/StartGameSettingsViewModel.cs` | `AccountItemViewModel`（行 VM，改名/区服即时落盘）+ 账号集合、AddFirst/AddMore/OpenManage 命令、SaveAccounts/ReloadAccountRows |
+| `App/ViewModels/TasksViewModel.cs` | 启用「打开游戏」的高级设置页签：三处禁用逻辑（RefreshSubTabs / SyncSubTabAvailability / SelectedRightTab setter）放开 |
+| `App/Views/Dialogs/ManageAccountsDialog.xaml/.cs`（新增） | 管理对话框：账号列表 + 主号标记 + 设为主号 / 删除 + 完成，就地改配置并回调落盘 |
+| `App/Views/Pages/TasksView.xaml/.cs` | 高级页分两块：打开游戏显示账号管理区，其余任务显示全局选项；code-behind 注入管理对话框工厂 |
+| `Engine/Localization/strings.json` | 新增 Accounts.* / ManageAccounts.* 共 11 个键（中英） |
+| `tests/.../AppSettingsTests.cs` | 4 条：主号唯一、删主号补位、Sanitize 去重、Store 持久化+深拷贝 |
+
+### 34.2 数据设计要点
+
+- 账号列表挂在 **AppSettings.accounts**（跨配置组共享），不是某配置组 —— 账号是程序级身份，不属于「任务怎么跑」。
+- 账户名 / 区服**不绑定 interface.json**：项目里没有账号/区服的资源定义，做成可编辑 ComboBox（预设 + 自由输入）。
+- 主号唯一：`Add` 首条自动为主号，`SetMain` 清掉其它标记，删主号把第一条顶上，`Sanitize` 去重 Id / 保证至多一个主号 —— 旧配置缺字段读进来即空列表。
+- 落盘复用 `Configurations.UpdateSettings(settings)` → `SaveCore`（.bak 备份）+ `NotifySettingsChanged`；行 VM 改名字/区服也走这条链。
+
+### 34.3 验收
+
+- build 0/0；test **508/508**（基线 504→508）；字典中英各 1087 键、差集 0。
+- `debug/shots/accounts-advanced1.png`：首次进入高级页只有「账号管理」标题 + 「添加主号」按钮。
+- `debug/shots/crop-added.png`：点「添加主号」后出现并排的账户名称 / 区服可编辑下拉 + 「新增账号」+「管理账号」。
+- `debug/shots/crop-two2.png`：两行账号（各自账户名称/区服）+ 末尾「新增账号」+ 右下「管理账号」，无裁切。
+- `debug/shots/crop-dialog.png`：管理对话框列出账号、首条带蓝色「主号」标记 + 设为主号 / 删除。
+- 交互实测（点击 + 读 `config/maayys.json`）：添加主号 → 落盘 1 条 is_main=true；新增账号 → 2 条（1 主 1 非主）；验收后已把测试账号清空，交付回到初始态。

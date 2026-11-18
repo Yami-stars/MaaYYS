@@ -798,9 +798,68 @@
                          VM 上的 Preview 属性保留：投递任务时仍要拿编译结果。 -->
                 </StackPanel>
 
-                <!-- 高级设置：全局选项 + 编译预览 -->
+                <!-- 高级设置：普通任务=全局选项 + 编译预览；「打开游戏」=账号管理 -->
                 <StackPanel Visibility="{Binding IsAdvancedTab, Converter={StaticResource BoolToVisibility}}">
-                    <ItemsControl ItemsSource="{Binding GlobalSections}">
+                    <!-- 打开游戏：账号管理（首次「添加主号」→ 可编辑账号/区服行 → 末尾「新增账号」+ 右下「管理账号」） -->
+                    <StackPanel Visibility="{Binding IsStartGameTask, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{l10n:Loc Accounts.Title}" FontSize="12.5" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+
+                        <!-- 空态：只有一个「添加主号」按钮 -->
+                        <StackPanel Visibility="{Binding StartGame.NoAccounts, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="{l10n:Loc Accounts.AddMain}" HorizontalAlignment="Center"
+                                    MinWidth="140" Height="32" Padding="16,0"
+                                    Command="{Binding StartGame.AddFirstAccountCommand}" />
+                        </StackPanel>
+
+                        <!-- 非空：账号行 + 末尾新增 + 右下管理 -->
+                        <StackPanel Visibility="{Binding StartGame.HasAccounts, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl ItemsSource="{Binding StartGame.Accounts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Row="0" Grid.Column="0"
+                                                       Text="{l10n:Loc Accounts.NameLabel}" Style="{StaticResource ConnectionFieldLabel}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="2"
+                                                       Text="{l10n:Loc Accounts.ServerLabel}" Style="{StaticResource ConnectionFieldLabel}" />
+                                            <ComboBox Grid.Row="1" Grid.Column="0" IsEditable="True"
+                                                      Style="{StaticResource ConnectionCombo}"
+                                                      ItemsSource="{Binding NamePresets}"
+                                                      Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                            <ComboBox Grid.Row="1" Grid.Column="2" IsEditable="True"
+                                                      Style="{StaticResource ConnectionCombo}"
+                                                      ItemsSource="{Binding ServerPresets}"
+                                                      Text="{Binding Server, UpdateSourceTrigger=LostFocus}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- 新增账号：放在最后一个账户条目下方 -->
+                            <Button Content="{l10n:Loc Accounts.AddMore}" HorizontalAlignment="Center"
+                                    MinWidth="140" Height="30" Padding="16,0" Margin="0,2,0,8"
+                                    Command="{Binding StartGame.AddAccountCommand}" />
+
+                            <!-- 管理账号：右下角，负责删除与设主号 -->
+                            <Button Content="{l10n:Loc Accounts.Manage}" HorizontalAlignment="Right"
+                                    MinWidth="110" Height="30" Padding="12,0"
+                                    Command="{Binding StartGame.OpenManageAccountsCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 其他任务：全局选项 -->
+                    <ItemsControl ItemsSource="{Binding GlobalSections}"
+                                  Visibility="{Binding HasTaskOptionRows, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,4,0,10">

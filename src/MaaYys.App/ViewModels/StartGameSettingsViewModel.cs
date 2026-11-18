@@ -58,6 +58,68 @@ public sealed class ConnectionChoice : INotifyPropertyChanged
 }
 
 /// <summary>
+/// 账号管理里的一行：持有配置条目引用，改名字/区服即时写回并落盘。
+/// <para>用回调把修改/删除交回 <see cref="StartGameSettingsViewModel"/>，行本身不碰配置存储。</para>
+/// </summary>
+public sealed class AccountItemViewModel : ViewModelBase
+{
+    private readonly AccountEntry _entry;
+    private readonly Action<AccountEntry> _onChanged;
+    private string _name;
+    private string _server;
+
+    public AccountItemViewModel(
+        AccountEntry entry,
+        Action<AccountEntry> onChanged,
+        IReadOnlyList<string> namePresets,
+        IReadOnlyList<string> serverPresets)
+    {
+        _entry = entry;
+        _onChanged = onChanged;
+        _name = entry.Name;
+        _server = entry.Server;
+        NamePresets = namePresets;
+        ServerPresets = serverPresets;
+    }
+
+    public string Id => _entry.Id;
+
+    public IReadOnlyList<string> NamePresets { get; }
+
+    public IReadOnlyList<string> ServerPresets { get; }
+
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (SetProperty(ref _name, value))
+            {
+                _entry.Name = value ?? string.Empty;
+                _onChanged(_entry);
+            }
+        }
+    }
+
+    public string Server
+    {
+        get => _server;
+        set
+        {
+            if (SetProperty(ref _server, value))
+            {
+                _entry.Server = value ?? string.Empty;
+                _onChanged(_entry);
+            }
+        }
+    }
+
+    public bool IsMain => _entry.IsMain;
+
+    public void RefreshMain() => OnPropertyChanged(nameof(IsMain));
+}
+
+/// <summary>
 /// 「打开游戏」任务的常规设置面板（P6.41，对齐 MAA「开始唤醒」的常规设置）。
 /// <para>
 /// MAA 把连接相关的全局选项放在这个任务下，标题写明「以下选项为多任务共用」：
@@ -140,6 +202,69 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
         TestScreenshotCommand = new RelayCommand(_ => TestScreenshot(), _ => !_testing);
         _testResult = Strings.T("TasksView.StartGame.Fastest.Pending", "最快截图耗时: —");
+
+        // 账号管理：从配置加载已有账号；命令走同一份配置并即时落盘
+        foreach (AccountEntry entry in workspace?.Configurations.Settings.Accounts.Accounts ?? [])
+        {
+            Accounts.Add(CreateAccountRow(entry));
+        }
+
+        AddFirstAccountCommand = new RelayCommand(_ => AddAccount(asMain: true));
+        AddAccountCommand = new RelayCommand(_ => AddAccount(asMain: false));
+        OpenManageAccountsCommand = new RelayCommand(_ => OpenManageAccounts());
+    }
+
+    /// <summary>弹管理账号对话框：界面注入实现，关了以后按结果刷新行。</summary>
+    private void OpenManageAccounts()
+    {
+        if (_workspace is null || ManageAccountsPrompt is null)
+        {
+            return;
+        }
+
+        AccountSettings accounts = _workspace.Configurations.Settings.Accounts;
+        bool changed = ManageAccountsPrompt(accounts, SaveAccounts);
+        if (changed)
+        {
+            ReloadAccountRows();
+        }
+    }
+
+    /// <summary>把配置条目包成行 VM；回调在改名/改区服后落盘。</summary>
+    private AccountItemViewModel CreateAccountRow(AccountEntry entry)
+        => new(entry, _ => SaveAccounts(), NamePresets, ServerPresets);
+
+    /// <summary>新增账号并落盘；asMain 表示这是「添加主号」的第一个账号。</summary>
+    private void AddAccount(bool asMain)
+    {
+        AccountSettings accounts = _workspace?.Configurations.Settings.Accounts ?? new AccountSettings();
+        AccountEntry entry = accounts.Add(asMain: asMain);
+        if (_workspace is null)
+        {
+            // 设计器/单测无工作区：仅在内存里加一行，不落盘
+            Accounts.Add(CreateAccountRow(entry));
+        }
+        else
+        {
+            SaveAccounts();
+            ReloadAccountRows();
+        }
+
+        OnPropertyChanged(nameof(HasAccounts));
+        OnPropertyChanged(nameof(NoAccounts));
+    }
+
+    /// <summary>管理对话框改过（删除 / 设主号）后由界面调用，重建行列表。</summary>
+    public void ReloadAccountRows()
+    {
+        Accounts.Clear();
+        foreach (AccountEntry entry in _workspace?.Configurations.Settings.Accounts.Accounts ?? [])
+        {
+            Accounts.Add(CreateAccountRow(entry));
+        }
+
+        OnPropertyChanged(nameof(HasAccounts));
+        OnPropertyChanged(nameof(NoAccounts));
     }
 
     public ObservableCollection<ConnectionChoice> ClientTypes { get; } = [];
@@ -147,6 +272,25 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     public ObservableCollection<ConnectionChoice> ScreencapMethods { get; } = [];
     public ObservableCollection<ConnectionChoice> MouseMethods { get; } = [];
     public ObservableCollection<ConnectionChoice> KeyboardMethods { get; } = [];
+
+    // ---- 账号管理（打开游戏 → 高级设置）----
+
+    /// <summary>账号行（首次为空 → 界面显示「添加主号」）。</summary>
+    public ObservableCollection<AccountItemViewModel> Accounts { get; } = [];
+
+    public bool HasAccounts => Accounts.Count > 0;
+
+    public bool NoAccounts => Accounts.Count == 0;
+
+    public IReadOnlyList<string> NamePresets => AccountSettings.NamePresets;
+
+    public IReadOnlyList<string> ServerPresets => AccountSettings.ServerPresets;
+
+    /// <summary>
+    /// 打开「管理账号」对话框（删除 / 设主号），由界面注入实现。
+    /// 参数为账号设置引用与改动后的保存回调；返回 true 表示对话框有改动需刷新行。
+    /// </summary>
+    public System.Func<AccountSettings, System.Action, bool>? ManageAccountsPrompt { get; set; }
 
     public ConnectionChoice? SelectedClientType
     {
@@ -218,6 +362,29 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     }
 
     public ICommand TestScreenshotCommand { get; }
+
+    /// <summary>首次添加主号（空列表时的按钮）。</summary>
+    public ICommand AddFirstAccountCommand { get; }
+
+    /// <summary>在末尾新增账号（最后一条下方按钮）。</summary>
+    public ICommand AddAccountCommand { get; }
+
+    /// <summary>打开「管理账号」对话框（删除 / 设主号）。</summary>
+    public ICommand OpenManageAccountsCommand { get; }
+
+    /// <summary>把账号列表的当前状态落盘（行 VM 修改后回调）。</summary>
+    private void SaveAccounts()
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
+        AppSettings settings = _workspace.Configurations.Settings;
+        settings.Accounts.Sanitize();
+        _workspace.Configurations.UpdateSettings(settings);
+        _workspace.NotifySettingsChanged();
+    }
 
     /// <summary>截图测试：真跑一次当前实例的引擎截图并计时；没连上就给明确提示，不做假按钮。</summary>
     private void TestScreenshot()
