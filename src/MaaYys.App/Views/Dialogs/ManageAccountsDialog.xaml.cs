@@ -28,16 +28,22 @@ public partial class ManageAccountsDialog : Window
 {
     private readonly AccountSettings _settings;
     private readonly System.Action _onChanged;
+    private readonly System.Action? _onStructureChanged;
     private readonly ObservableCollection<ManageAccountRow> _rows = [];
 
     /// <summary>
-    /// 传入账号设置（配置里的同一实例）与改动回调；设主号/删除就地改 settings 后调 onChanged 落盘。
+    /// 传入账号设置（配置里的同一实例）与改动回调；设主号/删除就地改 settings 后调 onChanged 落盘，
+    /// 再调 <paramref name="onStructureChanged"/> 让主界面的账号行**当场**重建 —— 不必等关窗口。
     /// </summary>
-    public ManageAccountsDialog(AccountSettings settings, System.Action onChanged)
+    public ManageAccountsDialog(
+        AccountSettings settings,
+        System.Action onChanged,
+        System.Action? onStructureChanged = null)
     {
         InitializeComponent();
         _settings = settings;
         _onChanged = onChanged;
+        _onStructureChanged = onStructureChanged;
         Reload();
     }
 
@@ -52,13 +58,20 @@ public partial class ManageAccountsDialog : Window
         AccountList.ItemsSource = _rows;
     }
 
+    /// <summary>落盘 + 通知主界面重建账号行（列表结构的改动：删除 / 设主号）。</summary>
+    private void ApplyChange()
+    {
+        _onChanged();
+        Reload();
+        _onStructureChanged?.Invoke();
+    }
+
     private void SetMain_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ManageAccountRow row })
         {
             _settings.SetMain(row.Entry.Id);
-            _onChanged();
-            Reload();
+            ApplyChange();
         }
     }
 
@@ -67,8 +80,7 @@ public partial class ManageAccountsDialog : Window
         if (sender is Button { Tag: ManageAccountRow row })
         {
             _settings.Remove(row.Entry.Id);
-            _onChanged();
-            Reload();
+            ApplyChange();
         }
     }
 

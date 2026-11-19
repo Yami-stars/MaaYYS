@@ -8,19 +8,15 @@
         Title="{l10n:Loc ManageAccounts.Title}"
         Background="{DynamicResource PanelBackgroundBrush}"
         Foreground="{DynamicResource ForegroundPrimaryBrush}">
-    <!-- 管理账号：删除账号 / 设为主号。改动即时落到传入的 AccountSettings 并回调保存。 -->
-    <Grid Margin="20,16,20,16">
+    <!-- 管理账号：删除账号 / 设为主号。改动即时落到传入的 AccountSettings 并回调保存。
+         标题只在系统标题栏上显示一次（2026-11-19 去掉内容区重复的「管理账号」大标题）。 -->
+    <Grid Margin="20,14,20,14">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="{l10n:Loc ManageAccounts.Title}" FontSize="14"
-                   FontWeight="SemiBold" Margin="0,0,0,12"
-                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="380">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" MaxHeight="420">
             <ItemsControl x:Name="AccountList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -64,7 +60,7 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="{l10n:Loc ManageAccounts.Done}" MinWidth="88" Height="32" Padding="14,0"
                     IsDefault="True" Click="Done_Click" />
         </StackPanel>

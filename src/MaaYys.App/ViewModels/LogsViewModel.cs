@@ -543,12 +543,8 @@ public sealed class LogsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var window = new Views.LogImageView(row.Thumbnail, row.TimeText)
-        {
-            Owner = Application.Current?.MainWindow,
-        };
-
-        window.ShowDialog();
+        var window = new Views.LogImageView(row.Thumbnail, row.TimeText);
+        Views.Dialogs.ModalHost.Show(window, Application.Current?.MainWindow);
     }
 
     private void RaiseCounts() => OnPropertyChanged(nameof(CountText));

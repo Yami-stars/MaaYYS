@@ -31,12 +31,7 @@ public partial class ConfirmDialog : Window
             Strings.T("DeleteDialog.Title"),
             string.Format(Strings.T("DeleteDialog.Message"), index, displayName, taskName));
 
-        if (owner is not null && !ReferenceEquals(owner, dialog))
-        {
-            dialog.Owner = owner;
-        }
-
-        return dialog.ShowDialog() == true;
+        return ModalHost.Show(dialog, owner) == true;
     }
 
     private void Yes_Click(object sender, RoutedEventArgs e) => DialogResult = true;

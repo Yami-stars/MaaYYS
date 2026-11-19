@@ -329,6 +329,7 @@
 | **v3.14** | **2026-11-18** | **账号管理三处修复**：① 管理对话框补 `Title`（标题栏显示「管理账号」）；② 删除后界面不同步 —— 关窗一律重建行（原来只在 `ShowDialog()` 返回 true 时刷新，点右上角 × 关闭就漏了），并修掉 `AccountSettings.CopyFrom` 的 self-copy 清空（`UpdateSettings(Settings)` 源目标同一实例，先 Clear 再遍历会静默清空账号）；③ 账号行输入框形同虚设 —— 自绘 ComboBox 模板缺 `PART_EditableTextBox` / `PART_Popup`，`IsEditable` 全线无效、配置值也不回显，新增 `EditableAccountCombo` 样式补齐两部件；行 VM 改为按 Id 回写（保存时条目被深拷贝替换，持引用会丢改动）；字典 +1 键、测试 508 → 509 |
 | **v3.15** | **2026-11-18** | **区服清单与输入过滤**：按用户 14 张截图录入阴阳师全部 **163 个区服**（`OnmyojiServerCatalog`，开服倒序、随代码交付）；区服下拉改为边输入边过滤 —— 输「晴」只剩「晴空日和」，候选自动展开；新增 `EditableComboBoxAssist` 负责展开（不绑 `IsDropDownOpen`）；踩掉三个坑：`ItemsSource` 是 CollectionView 时 ComboBox 默认同步 CurrentItem（一进页面就把区服填成第一项）、内置文本搜索会把「晴」自动补全成完整区服名、换 `ItemsSource` 会清空输入 → 分别用 `IsSynchronizedWithCurrentItem=False` / `IsTextSearchEnabled=False` / CollectionView.Filter 解决；落盘加 400ms 合并；测试 509 → 511 |
 | **v3.16** | **2026-11-19** | **设置页左目录滚轮失效修复**：目录用 `ListBox` 包在外层 `ScrollViewer` 里（ListBox 内部滚动禁用），但 ListBox 内部那个 `ScrollViewer` 会把 `MouseWheel` 吞掉（哪怕它不可滚），外层永远收不到 → 窗口变矮、目录溢出时只能拖滚动条。改为 `PreviewMouseWheel` 直接换算偏移滚 `NavScroll`；目录本身不需要滚（`ScrollableHeight=0`）时不拦截，滚轮继续冒泡去滚右侧正文；测试数不变 511 |
+| **v3.17** | **2026-11-19** | **弹窗统一改造**：① 新增 `ModalHost` —— 模态框显式居中于主窗口（`CenterOwner` 在 `SizeToContent=Height` 下按未定型高度算，所以每次位置都不同）；② 在 Owner 上铺透明挡板（`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）拦点击，消除「点主界面 → 任务栏/窗口闪三次」的系统模态提示；③ 管理对话框去掉内容区重复的「管理账号」标题；④ 删除/设主号后主界面账号行**当场**重建（新增结构变化回调），不必等关窗；5 处自绘弹窗统一走 `ModalHost.Show`；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1377,3 +1378,38 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 | 1320×820（目录装得下） | 仅 hover 行 | 有 | 滚轮让给正文 ✓ |
 
 build 0/0、test 511/511。
+
+### 36. 弹窗统一改造（2026-11-19）
+
+用户反馈四条：① 管理账号窗口每次打开位置都不一样，要固定在主界面正中；② 对话框内容区那个「管理账号」标题是重复的，删掉；③ 在管理界面删除后，高级设置的账号要**同时**消失，而不是等关窗；④ 对话框开着时点主界面，任务栏图标和窗口会闪三次，要求所有弹窗都不闪。
+
+**新增 `Views/Dialogs/ModalHost.cs`（统一入口）**
+
+```
+ModalHost.Show(dialog, owner)  →  dialog.Owner = owner
+                                  dialog.WindowStartupLocation = Manual
+                                  dialog.Loaded += 按 owner 实际矩形居中
+                                  shield.Show() → dialog.ShowDialog() → shield.Close()
+```
+
+- **居中**：`WindowStartupLocation="CenterOwner"` 在 `SizeToContent="Height"` 下会按"尚未定型的高度"算位置，每次算出来的偏移不同 —— 这就是「每次位置都不一样」。改为 `Manual`，在 `Loaded`（尺寸已定）按 `owner.Left/Top/ActualWidth/ActualHeight` 算中心，并 clamp 到工作区避免跑出屏幕。
+- **不闪**：闪烁来自系统 —— `ShowDialog` 会把 Owner 置 `WS_DISABLED`，用户点这个被禁用的窗口时 Windows 给它的任务栏按钮/标题栏闪三下。这个行为没有任何 WPF 属性可关。做法是在 Owner 正上方铺一层**完全透明、可命中**的挡板窗口：点击落在挡板上（enabled 窗口），系统不会触发模态提示；挡板 `MouseLeftButtonDown` 里 `dialog.Activate()` 把焦点交还对话框。挡板加 `WS_EX_NOACTIVATE`（点它不把自己提到最前，避免盖住对话框）+ `WS_EX_TOOLWINDOW`（不进 Alt+Tab），并跟随 Owner 移动/缩放。
+- **不改对话框语义**：仍走 `ShowDialog()`，`DialogResult`、返回值、`Owner` 关系全部不变 —— 所以 5 处调用点只是把 `dialog.ShowDialog()` 换成 `ModalHost.Show(dialog, owner)`。
+
+**其它三处**
+
+| 改动 | 说明 |
+|---|---|
+| 删重复标题 | `ManageAccountsDialog` 内容区那块 `ManageAccounts.Title` 大标题去掉（标题栏已经有了），行定义从 3 行减到 2 行 |
+| 删除实时同步 | `ManageAccountsPrompt` 增加第三个参数（结构变化回调）；对话框 `ApplyChange()` 里落盘 → 重建自己的列表 → 调回调，主界面 `ReloadAccountRows()` 当场重建账号行 |
+| 统一入口 | `ManageAccountsDialog`、`RenameTaskDialog`、`ConfirmDialog`、`CloseChoiceDialog`、`LogImageView` 五处全部改走 `ModalHost` |
+
+**验收**
+
+- `dotnet build` 0/0；`dotnet test` **511/511**（首次跑出现 2 条 `AnnouncementTests` 偶发失败，重跑与单跑均通过 —— 那是真实 HTTP 的抖动，与本改动无关）。
+- 居中：管理对话框中心相对主窗口偏移 `(0, 0.5)`；关闭确认框 `(0, 0)`。
+- 不闪：先 `FlashWindowEx` 做正对照，任务栏区域相邻帧差异 **183**；再点主界面「新增账号」位置，差异 **0**，账号数不变、对话框仍在最前。
+- 实时同步：对话框里删掉第二行 → 配置 `2 → 1` → **对话框保持打开**的情况下，主界面账号区已经少了一行（截图差异 `(0,73,595,210)`）。
+- 无重复标题：对话框内只剩列表 + 操作按钮。
+
+**备注**：系统文件对话框（`OpenFileDialog` / `SaveFileDialog`）未纳入 —— 它们由 shell 管理，没有这个 owned-modal 闪烁路径。

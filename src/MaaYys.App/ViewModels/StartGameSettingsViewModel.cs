@@ -242,7 +242,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         OpenManageAccountsCommand = new RelayCommand(_ => OpenManageAccounts());
     }
 
-    /// <summary>弹管理账号对话框：界面注入实现；关掉后一律重建行（对话框内部已即时落盘）。</summary>
+    /// <summary>弹管理账号对话框：界面注入实现。结构变化由对话框实时回调重建行，关窗再兜底刷一次。</summary>
     private void OpenManageAccounts()
     {
         if (_workspace is null || ManageAccountsPrompt is null)
@@ -251,9 +251,8 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         }
 
         AccountSettings accounts = _workspace.Configurations.Settings.Accounts;
-        // 不再依赖返回值：删除/设主号在对话框里就落盘了，用户点右上角 × 关掉时
-        // ShowDialog 返回 false/null，若只在 true 时刷新，界面就会留着已删掉的账号。
-        ManageAccountsPrompt(accounts, SaveAccounts);
+        // 第三个参数是「结构变了」回调：删除/设主号当场重建主界面账号行，不用等关闭窗口。
+        ManageAccountsPrompt(accounts, SaveAccounts, ReloadAccountRows);
         ReloadAccountRows();
     }
 
@@ -363,10 +362,10 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     /// <summary>
     /// 打开「管理账号」对话框（删除 / 设主号），由界面注入实现。
-    /// 参数为账号设置引用与改动后的保存回调；对话框本身不需要返回值 ——
-    /// 删除/设主号当场就落盘了，关掉后由 <see cref="OpenManageAccounts"/> 统一重建行。
+    /// 参数：账号设置引用、改动后落盘的回调、**结构变化后重建账号行**的回调。
+    /// 最后一个让主界面在删除/设主号时当场更新，而不是等用户关掉对话框。
     /// </summary>
-    public System.Action<AccountSettings, System.Action>? ManageAccountsPrompt { get; set; }
+    public System.Action<AccountSettings, System.Action, System.Action>? ManageAccountsPrompt { get; set; }
 
     public ConnectionChoice? SelectedClientType
     {

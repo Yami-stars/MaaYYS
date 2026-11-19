@@ -1,5 +1,6 @@
 using System.Windows;
 using MaaYys.App.Themes;
+using MaaYys.App.Views.Dialogs;
 using MaaYys.Engine.Localization;
 
 namespace MaaYys.App.Views;
@@ -63,12 +64,10 @@ public partial class CloseChoiceDialog : Window
     public static (CloseDecision Decision, bool Remember) Ask(Window owner, bool canTray)
     {
         var dialog = new CloseChoiceDialog(canTray);
-        if (owner.IsLoaded && owner.IsVisible)
-        {
-            dialog.Owner = owner;
-        }
+        bool? accepted = owner.IsLoaded && owner.IsVisible
+            ? ModalHost.Show(dialog, owner)
+            : dialog.ShowDialog();
 
-        bool? accepted = dialog.ShowDialog();
         return accepted == true
             ? (dialog.Decision, dialog.Remember)
             : (CloseDecision.Cancel, false);

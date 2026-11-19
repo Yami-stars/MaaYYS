@@ -28,8 +28,8 @@ public partial class TasksView : UserControl
     }
 
     /// <summary>
-    /// 账号管理对话框：VM 不引用 Window，弹窗由视图层提供；传入配置里的 AccountSettings 引用
-    /// 与保存回调，对话框就地改并落盘，关掉后由 VM 统一重建账号行。
+    /// 账号管理对话框：VM 不引用 Window，弹窗由视图层提供；传入配置里的 AccountSettings 引用、
+    /// 落盘回调和「结构变了」回调（删除/设主号时主界面当场重建，不等关窗）。
     /// </summary>
     private void AttachManageAccountsPrompt()
     {
@@ -38,15 +38,10 @@ public partial class TasksView : UserControl
             return;
         }
 
-        vm.StartGame.ManageAccountsPrompt = (settings, onChanged) =>
+        vm.StartGame.ManageAccountsPrompt = (settings, onSaved, onStructureChanged) =>
         {
-            var dialog = new ManageAccountsDialog(settings, onChanged);
-            if (Window.GetWindow(this) is { } owner && !ReferenceEquals(owner, dialog))
-            {
-                dialog.Owner = owner;
-            }
-
-            dialog.ShowDialog();
+            var dialog = new ManageAccountsDialog(settings, onSaved, onStructureChanged);
+            ModalHost.Show(dialog, Window.GetWindow(this));
         };
     }
 
@@ -67,12 +62,7 @@ public partial class TasksView : UserControl
         vm.RenamePrompt = currentName =>
         {
             var dialog = new RenameTaskDialog(currentName);
-            if (Window.GetWindow(this) is { } owner && !ReferenceEquals(owner, dialog))
-            {
-                dialog.Owner = owner;
-            }
-
-            return dialog.ShowDialog() == true ? dialog.Result : null;
+            return ModalHost.Show(dialog, Window.GetWindow(this)) == true ? dialog.Result : null;
         };
     }
 
