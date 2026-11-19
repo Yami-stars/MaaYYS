@@ -332,6 +332,7 @@
 | **v3.17** | **2026-11-19** | **弹窗统一改造**：① 新增 `ModalHost` —— 模态框显式居中于主窗口（`CenterOwner` 在 `SizeToContent=Height` 下按未定型高度算，所以每次位置都不同）；② 在 Owner 上铺透明挡板（`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）拦点击，消除「点主界面 → 任务栏/窗口闪三次」的系统模态提示；③ 管理对话框去掉内容区重复的「管理账号」标题；④ 删除/设主号后主界面账号行**当场**重建（新增结构变化回调），不必等关窗；5 处自绘弹窗统一走 `ModalHost.Show`；测试数不变 511 |
 | **v3.18** | **2026-11-19** | **任务栏图标仍在闪 —— 改掉 ShowDialog**：v3.17 只挡了客户区，任务栏按钮不在窗口矩形里，点它依然闪。根因是 `ShowDialog` 调 WPF 的 `DisableThreadWindows`，把**整个 UI 线程的顶层窗口**置 `WS_DISABLED`（不只是 Owner）。改 `ModalHost` 用 `Show()` + `Dispatcher.PushFrame` 自建模态循环，主窗口从头到尾 `IsWindowEnabled=True`；对话框改实现 `IModalDialog.ModalResult`（`Show` 下不能写 `DialogResult`），并移除 5 处 `IsCancel`（Esc 统一在 ModalHost 处理）；测试数不变 511 |
 | **v3.19** | **2026-11-19** | **回退 v3.18（方向理解错）**：用户澄清要的是**保留**系统模态提示 —— 点主界面时弹窗闪 + 任务栏图标橙色高亮闪三次，而不是消除。`ModalHost` 只保留「居中」，恢复 `ShowDialog`（主窗口被禁用 → 系统自动触发闪烁）；去掉挡板与自建消息循环、`IModalDialog` 删除、5 个对话框恢复 `DialogResult`、4 处 XAML 恢复 `IsCancel`；测试数不变 511 |
+| **v3.20** | **2026-11-19** | **按 MAA 的方式主动闪任务栏**：查 `D://MAA-v5.16.5-win-x64//MAA.dll` 确认它引用了 `FlashWindowEx` 与 `FLASHW_*`，即自绘模态提示。`ModalHost` 改为「挡板 + `FlashWindowEx(dialog/owner, FLASHW_ALL, 3)`」，点主界面时弹窗与任务栏各闪三次；顺带修掉 `AllowsTransparency` 窗口 alpha=0 导致挡板点击穿透的老问题（`WindowFromPoint` 可复现）；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1487,3 +1488,36 @@ v3.18 把它当成 bug 彻底关掉，方向反了。
 > 本机对 `FlashWindowEx` 与「点击禁用窗口」都没有可见反馈（任务栏图标像素零变化），
 > 推测本机「任务栏闪烁通知」处于关闭状态，因此闪烁本身以用户实测为准；
 > 应用侧的职责只是**不拦截**，这一点已由 `IsWindowEnabled = False` 证实。
+
+### 36.3 按 MAA 的做法主动闪任务栏（2026-11-19）
+
+用户指出：MAA 能正常出这个效果，让去 `D:/MAA-v5.16.5-win-x64` 找原因。
+
+**在 MAA.dll 里查到的**：`FlashWindowEx` 符号 1 处、`FLASHWINFO` / `FLASHW_ALL` / `FLASHW_TRAY` /
+`FLASHW_TIMERNOFG` 常量齐全 —— 说明 MAA 是**自己调 API**，不靠系统模态提示。这就解释了为什么
+WPF 的 `ShowDialog` 只有标题栏闪（系统只做 `FlashWindow`），任务栏不变橙。
+
+**改法**
+
+| 项 | 处理 |
+|---|---|
+| `ModalHost` | 挡板方案（主窗口保持可用） |
+| 挡板被点 | `FlashWindowEx(dialog, FLASHW_ALL, 3)` + `FlashWindowEx(owner, FLASHW_ALL, 3)` |
+| 资源释放 | `PushFrame` 结束 → 关挡板 |
+
+**顺带修掉一个老 bug**：`AllowsTransparency=true` 的窗口是分层窗口，像素 **alpha=0 时点击会穿透**到下层
+（`WindowFromPoint` 直接返回主窗口）。v3.17/v3.18 的挡板一直没真正拦到点击，就是这个原因。
+现在挡板背景用 `Color.FromArgb(1, 0, 0, 0)`（视觉不可见但参与命中），日志确认点击能进 handler。
+
+**验收**
+
+- 挡板确实收到点击（临时日志 `shield-click entered ... ownerEnabled=True`）。
+- 点主界面「新增账号」位置：账号数不变（2 → 2），前台仍是对话框。
+- 点主界面标题栏：对话框仍在前台。
+- Esc 关闭正常，关后挡板数 0、主窗口 enabled。
+- 删除确认点「是」：队列 28 → 27。
+- 居中：管理账号 (960,516)。
+- build 0/0；test 511/511。
+
+**未能验证的部分**：本机对任务栏图标做 36 帧零延迟连拍，`FlashWindowEx` 任何参数组合都拿不到像素变化
+（同一区域用鼠标悬停可正常测到 diff，说明采样没问题）。因此闪烁效果本身以用户实测为准。

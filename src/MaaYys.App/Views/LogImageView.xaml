@@ -32,7 +32,7 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="{l10n:Loc LogImageView.Button1.Content}" Height="26" Padding="12,0" Margin="0,0,6,0" Click="Save_Click" />
-                <Button Content="{l10n:Loc LogImageView.Button2.Content}" Height="26" Padding="12,0" IsCancel="True" Click="Close_Click" />
+                <Button Content="{l10n:Loc LogImageView.Button2.Content}" Height="26" Padding="12,0" Click="Close_Click" />
             </StackPanel>
         </Grid>
     </Grid>
