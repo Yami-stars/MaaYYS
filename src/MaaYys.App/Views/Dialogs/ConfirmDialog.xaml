@@ -44,8 +44,10 @@
                     Click="Yes_Click"
                     Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentForegroundBrush}"
                     BorderThickness="0" />
+            <!-- 不用 IsCancel：ModalHost 走 Show 而不是 ShowDialog，IsCancel 会去写 DialogResult 抛异常；
+                 Esc 由窗口的 PreviewKeyDown 处理（见 code-behind） -->
             <Button x:Name="NoButton" MinWidth="104" Height="32" Padding="16,0" Margin="10,0,0,0"
-                    IsCancel="True" Click="No_Click" />
+                    Click="No_Click" />
         </StackPanel>
     </Grid>
 </Window>

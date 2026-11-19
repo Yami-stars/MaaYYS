@@ -6,7 +6,7 @@ namespace MaaYys.App.Views.Dialogs;
 /// <summary>
 /// 通用确认框（P6.17）：<see cref="MessageBox"/> 的替身，样式跟随主题。
 /// </summary>
-public partial class ConfirmDialog : Window
+public partial class ConfirmDialog : Window, IModalDialog
 {
     public ConfirmDialog(string title, string message)
     {
@@ -34,7 +34,18 @@ public partial class ConfirmDialog : Window
         return ModalHost.Show(dialog, owner) == true;
     }
 
-    private void Yes_Click(object sender, RoutedEventArgs e) => DialogResult = true;
+    /// <summary>走 <see cref="ModalHost"/>（Show 而非 ShowDialog）时用它回报结果。</summary>
+    public bool? ModalResult { get; private set; }
 
-    private void No_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void Yes_Click(object sender, RoutedEventArgs e)
+    {
+        ModalResult = true;
+        Close();
+    }
+
+    private void No_Click(object sender, RoutedEventArgs e)
+    {
+        ModalResult = false;
+        Close();
+    }
 }

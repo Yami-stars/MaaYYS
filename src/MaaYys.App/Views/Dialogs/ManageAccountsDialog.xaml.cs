@@ -24,7 +24,7 @@ public sealed class ManageAccountRow
         : Name;
 }
 
-public partial class ManageAccountsDialog : Window
+public partial class ManageAccountsDialog : Window, IModalDialog
 {
     private readonly AccountSettings _settings;
     private readonly System.Action _onChanged;
@@ -86,7 +86,10 @@ public partial class ManageAccountsDialog : Window
 
     private void Done_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = true;
+        ModalResult = true;
         Close();
     }
+
+    /// <summary>走 <see cref="ModalHost"/>（Show 而非 ShowDialog）时用它回报结果。</summary>
+    public bool? ModalResult { get; private set; }
 }

@@ -3,20 +3,34 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace MaaYys.App.Views.Dialogs;
 
 /// <summary>
+/// 由 <see cref="ModalHost"/> 弹出的对话框：自己报告「确认 / 取消」。
+/// 不用 <see cref="Window.DialogResult"/>，因为那要求必须走 ShowDialog。
+/// </summary>
+public interface IModalDialog
+{
+    /// <summary>true = 确认；false = 显式取消；null = 直接关窗（按取消处理）。</summary>
+    bool? ModalResult { get; }
+}
+
+/// <summary>
 /// 统一的模态弹窗入口：居中于主窗口，并且**不闪任务栏**。
 /// <para>
-/// <b>为什么需要它</b>：WPF 的 <see cref="Window.ShowDialog"/> 会把 Owner 置为禁用（WS_DISABLED）。
-/// 用户此时去点 Owner（内容按钮、标题栏、任务栏图标），Windows 判定「你在点一个被模态框挡住的窗口」，
-/// 于是给 Owner 的任务栏按钮和标题栏闪三下 —— 连对话框一起闪。这是系统行为，没有任何属性可以关掉。
+/// <b>为什么不能用 <see cref="Window.ShowDialog"/></b>：它调用 WPF 的
+/// <c>DisableThreadWindows</c>，把**整个 UI 线程的顶层窗口**置为禁用（WS_DISABLED），不只是 Owner。
+/// 用户此时点主窗口的任务栏按钮，Windows 判定「你在点一个被模态框挡住的窗口」，
+/// 于是给任务栏按钮和标题栏闪三下 —— 连对话框一起闪。这是系统行为，没有属性可以关。
+/// 只挡客户区没用：任务栏按钮根本不在窗口矩形里。
 /// </para>
 /// <para>
-/// <b>做法</b>：在 Owner 上方铺一层完全透明、不激活、不进 Alt+Tab 的「挡板窗口」。用户点到的是挡板
-/// （可命中的透明层），不是被禁用的 Owner，系统就不会触发闪烁；挡板收到点击时把焦点还给对话框，
-/// 效果与"点不动主界面"一致。对话框本身仍走 ShowDialog，<see cref="Window.DialogResult"/> 语义不变。
+/// <b>做法</b>：主窗口始终**保持可用**（没人被置成 WS_DISABLED），模态效果由两层保证 ——
+/// ① 在 Owner 上方铺一层完全透明、不激活、不进 Alt+Tab 的「挡板」吃掉鼠标点击；
+/// ② 自己用 <see cref="Dispatcher.PushFrame"/> 挂起调用方，直到对话框关闭（同步语义与 ShowDialog 一致）。
+/// 点任务栏按钮只是正常把窗口带到前台，不会闪。
 /// </para>
 /// </summary>
 public static class ModalHost
@@ -33,16 +47,28 @@ public static class ModalHost
 
     /// <summary>
     /// 以 <paramref name="owner"/>（默认主窗口）为父弹模态框并居中。
-    /// 返回值与 <see cref="Window.ShowDialog"/> 一致。
+    /// 返回值等价于原来的 <see cref="Window.ShowDialog"/>：true = 确认。
     /// </summary>
     public static bool? Show(Window dialog, Window? owner = null)
     {
         owner ??= Application.Current?.MainWindow;
 
+        // 各对话框的取消按钮已不再用 IsCancel（那会去写 DialogResult，非 ShowDialog 下会抛），
+        // Esc 统一在这里处理：关窗 = 取消。放在所有分支之前，fallback 路径也一致。
+        dialog.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && dialog.IsVisible)
+            {
+                e.Handled = true;
+                dialog.Close();
+            }
+        };
+
         // 没有可用的父窗口（启动早期 / 父窗口尚未显示）时退回原生行为
         if (owner is null || ReferenceEquals(owner, dialog) || !owner.IsVisible)
         {
-            return dialog.ShowDialog();
+            dialog.ShowDialog();
+            return (dialog as IModalDialog)?.ModalResult;
         }
 
         dialog.Owner = owner;
@@ -51,14 +77,49 @@ public static class ModalHost
         dialog.WindowStartupLocation = WindowStartupLocation.Manual;
         dialog.Loaded += (_, _) => CenterOnOwner(dialog, owner);
 
-        Window? shield = CreateShield(owner, dialog);
+        Window shield = CreateShield(owner, dialog);
+        var frame = new DispatcherFrame();
+
+        void OnDialogClosed(object? sender, EventArgs e) => frame.Continue = false;
+
+        // 主窗口被关掉（托盘退出等）时别把调用方永远卡在这个循环里
+        void OnOwnerClosed(object? sender, EventArgs e)
+        {
+            if (dialog.IsVisible)
+            {
+                dialog.Close();
+            }
+
+            frame.Continue = false;
+        }
+
+        // 主窗口没被禁用，点任务栏按钮会把它带到前台；owned 的对话框虽然仍在上面，
+        // 但焦点可能已经跑到主窗口上，这里把激活权抢回对话框。
+        void OnOwnerActivated(object? sender, EventArgs e)
+        {
+            if (dialog.IsVisible && !dialog.IsActive)
+            {
+                dialog.Activate();
+            }
+        }
+
+        dialog.Closed += OnDialogClosed;
+        owner.Closed += OnOwnerClosed;
+        owner.Activated += OnOwnerActivated;
+
         try
         {
             shield.Show();
-            return dialog.ShowDialog();
+            dialog.Show();
+            dialog.Activate();
+            Dispatcher.PushFrame(frame);
+            return (dialog as IModalDialog)?.ModalResult;
         }
         finally
         {
+            dialog.Closed -= OnDialogClosed;
+            owner.Closed -= OnOwnerClosed;
+            owner.Activated -= OnOwnerActivated;
             shield.Close();
         }
     }
@@ -94,11 +155,14 @@ public static class ModalHost
         {
             WindowStyle = WindowStyle.None,
             AllowsTransparency = true,
+            // Transparent（而不是 null）才可命中；null 会让点击穿透到下面的主窗口
             Background = Brushes.Transparent,
             ShowInTaskbar = false,
             ShowActivated = false,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.Manual,
+            // 跟着 Owner 走：owned window 天然压在 Owner 上方，最小化时一起隐藏
+            Owner = owner,
             Title = "MaaYYS-ModalShield",
             Left = owner.Left,
             Top = owner.Top,

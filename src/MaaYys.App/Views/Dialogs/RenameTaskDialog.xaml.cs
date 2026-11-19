@@ -12,7 +12,7 @@ namespace MaaYys.App.Views.Dialogs;
 /// 落盘、写日志由 <c>TasksViewModel.RequestRename</c> 负责。
 /// </para>
 /// </summary>
-public partial class RenameTaskDialog : Window
+public partial class RenameTaskDialog : Window, IModalDialog
 {
     public RenameTaskDialog(string currentName)
     {
@@ -38,12 +38,12 @@ public partial class RenameTaskDialog : Window
     /// <summary>用户确认后的新名字；点取消/关窗时为 null。</summary>
     public string? Result { get; private set; }
 
+    /// <summary>走 <see cref="ModalHost"/>（Show 而非 ShowDialog）时用它回报结果。</summary>
+    public bool? ModalResult { get; private set; }
+
     private void Ok_Click(object sender, RoutedEventArgs e) => Commit();
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
-    {
-        DialogResult = false;
-    }
+    private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
 
     private void NameBox_KeyDown(object sender, KeyEventArgs e)
     {
@@ -64,6 +64,7 @@ public partial class RenameTaskDialog : Window
         }
 
         Result = name;
-        DialogResult = true;
+        ModalResult = true;
+        Close();
     }
 }

@@ -26,7 +26,7 @@ public enum CloseDecision
 /// MessageBox 表达不了，而且系统对话框在暗色界面上会闪一块白。
 /// </para>
 /// </summary>
-public partial class CloseChoiceDialog : Window
+public partial class CloseChoiceDialog : Window, IModalDialog
 {
     private CloseChoiceDialog(bool canTray)
     {
@@ -60,13 +60,14 @@ public partial class CloseChoiceDialog : Window
     /// <summary>是否勾了「记住我的选择」。</summary>
     public bool Remember { get; private set; }
 
+    /// <summary>走 <see cref="ModalHost"/>（Show 而非 ShowDialog）时用它回报结果。</summary>
+    public bool? ModalResult { get; private set; }
+
     /// <summary>弹窗询问。<paramref name="canTray"/> 为 false 时禁用「收进托盘」。</summary>
     public static (CloseDecision Decision, bool Remember) Ask(Window owner, bool canTray)
     {
         var dialog = new CloseChoiceDialog(canTray);
-        bool? accepted = owner.IsLoaded && owner.IsVisible
-            ? ModalHost.Show(dialog, owner)
-            : dialog.ShowDialog();
+        bool? accepted = ModalHost.Show(dialog, owner);
 
         return accepted == true
             ? (dialog.Decision, dialog.Remember)
@@ -77,6 +78,7 @@ public partial class CloseChoiceDialog : Window
     {
         Decision = decision;
         Remember = RememberBox.IsChecked == true;
-        DialogResult = decision != CloseDecision.Cancel;
+        ModalResult = decision != CloseDecision.Cancel;
+        Close();
     }
 }

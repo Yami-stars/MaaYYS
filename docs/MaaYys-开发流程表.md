@@ -330,6 +330,7 @@
 | **v3.15** | **2026-11-18** | **区服清单与输入过滤**：按用户 14 张截图录入阴阳师全部 **163 个区服**（`OnmyojiServerCatalog`，开服倒序、随代码交付）；区服下拉改为边输入边过滤 —— 输「晴」只剩「晴空日和」，候选自动展开；新增 `EditableComboBoxAssist` 负责展开（不绑 `IsDropDownOpen`）；踩掉三个坑：`ItemsSource` 是 CollectionView 时 ComboBox 默认同步 CurrentItem（一进页面就把区服填成第一项）、内置文本搜索会把「晴」自动补全成完整区服名、换 `ItemsSource` 会清空输入 → 分别用 `IsSynchronizedWithCurrentItem=False` / `IsTextSearchEnabled=False` / CollectionView.Filter 解决；落盘加 400ms 合并；测试 509 → 511 |
 | **v3.16** | **2026-11-19** | **设置页左目录滚轮失效修复**：目录用 `ListBox` 包在外层 `ScrollViewer` 里（ListBox 内部滚动禁用），但 ListBox 内部那个 `ScrollViewer` 会把 `MouseWheel` 吞掉（哪怕它不可滚），外层永远收不到 → 窗口变矮、目录溢出时只能拖滚动条。改为 `PreviewMouseWheel` 直接换算偏移滚 `NavScroll`；目录本身不需要滚（`ScrollableHeight=0`）时不拦截，滚轮继续冒泡去滚右侧正文；测试数不变 511 |
 | **v3.17** | **2026-11-19** | **弹窗统一改造**：① 新增 `ModalHost` —— 模态框显式居中于主窗口（`CenterOwner` 在 `SizeToContent=Height` 下按未定型高度算，所以每次位置都不同）；② 在 Owner 上铺透明挡板（`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）拦点击，消除「点主界面 → 任务栏/窗口闪三次」的系统模态提示；③ 管理对话框去掉内容区重复的「管理账号」标题；④ 删除/设主号后主界面账号行**当场**重建（新增结构变化回调），不必等关窗；5 处自绘弹窗统一走 `ModalHost.Show`；测试数不变 511 |
+| **v3.18** | **2026-11-19** | **任务栏图标仍在闪 —— 改掉 ShowDialog**：v3.17 只挡了客户区，任务栏按钮不在窗口矩形里，点它依然闪。根因是 `ShowDialog` 调 WPF 的 `DisableThreadWindows`，把**整个 UI 线程的顶层窗口**置 `WS_DISABLED`（不只是 Owner）。改 `ModalHost` 用 `Show()` + `Dispatcher.PushFrame` 自建模态循环，主窗口从头到尾 `IsWindowEnabled=True`；对话框改实现 `IModalDialog.ModalResult`（`Show` 下不能写 `DialogResult`），并移除 5 处 `IsCancel`（Esc 统一在 ModalHost 处理）；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1413,3 +1414,44 @@ ModalHost.Show(dialog, owner)  →  dialog.Owner = owner
 - 无重复标题：对话框内只剩列表 + 操作按钮。
 
 **备注**：系统文件对话框（`OpenFileDialog` / `SaveFileDialog`）未纳入 —— 它们由 shell 管理，没有这个 owned-modal 闪烁路径。
+
+### 36.1 补修：任务栏图标仍在闪（2026-11-19）
+
+用户反馈：挡板方案后，**任务栏图标还是会闪**（截图里图标底色变橙）。
+
+**v3.17 为什么没解决**：挡板只铺在主窗口矩形范围内，任务栏按钮根本不在这个范围里，点它照样落到「被禁用的窗口」上。而且真正的禁用来源不是 `Owner`，是 `Window.ShowDialog()` 内部调用的 `DisableThreadWindows` —— 它把**整个 UI 线程的所有顶层窗口**都置 `WS_DISABLED`，挡板自己也被禁用。
+
+**改法**：不再使用 `ShowDialog`。
+
+```
+ModalHost.Show(dialog, owner):
+    owner 保持可用（不 disable）
+    shield.Show()                         // 透明挡板拦鼠标
+    dialog.Show() + dialog.Activate()
+    Dispatcher.PushFrame(frame)           // 自建模态循环，调用方仍同步等待
+    return dialog.ModalResult
+```
+
+- **模态效果仍成立**：挡板吃掉主窗口上的所有鼠标点击；键盘焦点在对话框里；`PushFrame` 让调用方同步阻塞，语义与 `ShowDialog` 一致。
+- **不闪的机理**：主窗口始终 `IsWindowEnabled = true`，点任务栏按钮就是正常激活，系统不会再走「用户点击了被模态框挡住的窗口」这条分支。实测量到弹窗全程 `main enabled: True`。
+- **`DialogResult` 不能用了**：`Window.DialogResult` 只在 `ShowDialog` 下可写，`Show` 模式写会抛 `InvalidOperationException`。新增 `IModalDialog { bool? ModalResult { get; } }`，5 个对话框把 `DialogResult = x` 换成 `ModalResult = x; Close()`。
+- **`IsCancel` 也必须去掉**：`IsCancel=True` 的按钮被触发时同样会写 `DialogResult`（同上抛异常）。4 处 XAML 移除，Esc 统一由 `ModalHost` 在 `PreviewKeyDown` 里处理（关窗 = 取消）。
+- **焦点兜底**：主窗口被点任务栏激活时，`owner.Activated` 里把 `dialog.Activate()` 抢回来，对话框始终在最前。
+
+**验收**（交互实测）
+
+| 项目 | 结果 |
+|---|---|
+| 弹窗期间主窗口 enabled | `True`（旧版为 `False`） |
+| 点主界面「新增账号」位置 | 账号数不变（2 → 2），前台仍是对话框 → 挡板生效 |
+| 点主界面标题栏 | 对话框仍在前台 → 挡板覆盖标题栏 |
+| Esc 关闭 | 生效（新增的 `PreviewKeyDown`） |
+| 关闭后点「新增账号」 | 2 → 3，主界面恢复可点 |
+| 删除确认框 | 点「是」→ 队列 28 → 27，返回值链路正常 |
+| 关闭确认框 | 点「退出程序」→ 进程退出码 0 |
+| 重命名框 | 回车提交 → 别名落盘为 `TestTask` |
+| 居中共 | 管理账号 (960,516)、删除确认 (960,515)、关闭确认 (960.5,515.5)，主窗口中心 (960,515.5) |
+
+`dotnet build` 0/0；`dotnet test` **511/511**。
+
+> 本机未能复现出橙色高亮（对照组差异为 0，可能系统关闭了「任务栏闪烁通知」），因此以 `IsWindowEnabled` 状态与行为链路作为验收依据 —— 闪烁的触发条件（点击被禁用窗口）已从根上消除。
