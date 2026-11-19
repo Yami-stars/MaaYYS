@@ -333,6 +333,7 @@
 | **v3.18** | **2026-11-19** | **任务栏图标仍在闪 —— 改掉 ShowDialog**：v3.17 只挡了客户区，任务栏按钮不在窗口矩形里，点它依然闪。根因是 `ShowDialog` 调 WPF 的 `DisableThreadWindows`，把**整个 UI 线程的顶层窗口**置 `WS_DISABLED`（不只是 Owner）。改 `ModalHost` 用 `Show()` + `Dispatcher.PushFrame` 自建模态循环，主窗口从头到尾 `IsWindowEnabled=True`；对话框改实现 `IModalDialog.ModalResult`（`Show` 下不能写 `DialogResult`），并移除 5 处 `IsCancel`（Esc 统一在 ModalHost 处理）；测试数不变 511 |
 | **v3.19** | **2026-11-19** | **回退 v3.18（方向理解错）**：用户澄清要的是**保留**系统模态提示 —— 点主界面时弹窗闪 + 任务栏图标橙色高亮闪三次，而不是消除。`ModalHost` 只保留「居中」，恢复 `ShowDialog`（主窗口被禁用 → 系统自动触发闪烁）；去掉挡板与自建消息循环、`IModalDialog` 删除、5 个对话框恢复 `DialogResult`、4 处 XAML 恢复 `IsCancel`；测试数不变 511 |
 | **v3.20** | **2026-11-19** | **按 MAA 的方式主动闪任务栏**：查 `D://MAA-v5.16.5-win-x64//MAA.dll` 确认它引用了 `FlashWindowEx` 与 `FLASHW_*`，即自绘模态提示。`ModalHost` 改为「挡板 + `FlashWindowEx(dialog/owner, FLASHW_ALL, 3)`」，点主界面时弹窗与任务栏各闪三次；顺带修掉 `AllowsTransparency` 窗口 alpha=0 导致挡板点击穿透的老问题（`WindowFromPoint` 可复现）；测试数不变 511 |
+| **v3.21** | **2026-11-19** | **对齐 MAA 的闪烁参数**：用 `ilspycmd` 反编译 `MAA.dll`，定位到 `MaaWpfGui.Helper.ToastNotification.FlashWindowEx` —— `FLASHW_TIMERNOFG \| FLASHW_TRAY`、`uCount=5`、`dwTimeout=0`（0 = 系统光标闪烁频率，约 530ms/次，这才是"慢"的根源）。`ModalHost` 改为 `uCount=5`、`dwTimeout=120ms`，并去掉 `FLASHW_TIMERNOFG`（带 TIMER 标志时 `uCount` 被忽略，会一直闪到窗口进前台，必须自行收尾）；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1521,3 +1522,44 @@ WPF 的 `ShowDialog` 只有标题栏闪（系统只做 `FlashWindow`），任务
 
 **未能验证的部分**：本机对任务栏图标做 36 帧零延迟连拍，`FlashWindowEx` 任何参数组合都拿不到像素变化
 （同一区域用鼠标悬停可正常测到 diff，说明采样没问题）。因此闪烁效果本身以用户实测为准。
+
+### 36.4 对齐 MAA 的闪烁参数（2026-11-19）
+
+用户反馈：任务栏**已经会变橙**了，但「闪烁频率太慢」，要求照 MAA 的来。
+
+**这次真把 MAA 反编译了**（`dotnet tool install -g ilspycmd --version 9.1.0.7988`，8.2 版本在本程序集上
+`Version.ToString(fieldCount)` 直接抛 `ArgumentException`，9.1 才正常）。`ilspycmd -p -o /tmp/maa_src MAA.dll`
+得到 862 个 `.cs`，`grep FlashWindowEx` 只命中一处：
+
+```csharp
+// MaaWpfGui/Helper/ToastNotification.cs
+internal static bool FlashWindowEx(
+    nint hWnd = 0,
+    FLASHWINFO_FLAGS type = FLASHWINFO_FLAGS.FLASHW_TIMERNOFG | FLASHWINFO_FLAGS.FLASHW_TRAY,
+    uint count = 5u)
+{
+    FLASHWINFO pfwi = default;
+    pfwi.cbSize    = Convert.ToUInt32(Marshal.SizeOf(pfwi));
+    pfwi.hwnd      = new HWND(hWnd != 0 ? hWnd : new WindowInteropHelper(Application.Current.MainWindow).Handle);
+    pfwi.dwFlags   = type;
+    pfwi.uCount    = count;
+    pfwi.dwTimeout = 0u;      // ← 系统默认闪烁频率
+    return Windows.Win32.PInvoke.FlashWindowEx(in pfwi);
+}
+```
+
+**结论（MAA 的原始数值）**
+
+| 参数 | MAA | 含义 |
+|---|---|---|
+| `dwFlags` | `FLASHW_TIMERNOFG \| FLASHW_TRAY` | 只闪任务栏按钮，一直闪到窗口进入前台 |
+| `uCount` | `5` | 5 次（带 TIMER 标志时实际被忽略） |
+| `dwTimeout` | `0` | 走 `GetCaretBlinkTime()`，本机约 **530ms/次** |
+
+**我们的改法**：`uCount` 取 MAA 的 5，`dwTimeout` 从 0（≈530ms）压到 **120ms**，去掉 `FLASHW_TIMERNOFG`
+（否则 `uCount` 失效、会闪到进前台才停，而我们的弹窗本身就在前台，容易变成不闪或闪不停）。
+`FLASHW_ALL` 保留 —— 弹窗标题栏与任务栏按钮一起闪，与之前观感一致。
+
+改动位置：`src/MaaYys.App/Views/Dialogs/ModalHost.cs`（常量 `FlashCount` / `FlashIntervalMs` + 抽出的 `Flash(hwnd)`）。
+
+**验收**：build 0/0；test 511/511。闪烁节奏由 530ms→120ms（快约 4.4 倍），5 次约 0.6s 结束。

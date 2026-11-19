@@ -30,9 +30,17 @@ public interface IModalDialog
 /// </para>
 /// <para>
 /// <b>做法</b>：主窗口保持可用，在它上面铺一层透明挡板吃掉鼠标点击；
-/// 挡板被点时主动 <c>FlashWindowEx(dialog, FLASHW_ALL, 3)</c> 与
-/// <c>FlashWindowEx(owner, FLASHW_TRAY, 3)</c>，正好是「弹窗闪 + 任务栏橙闪三次」。
+/// 挡板被点时主动 <c>FlashWindowEx(dialog, FLASHW_ALL, 5, 120ms)</c> 与
+/// <c>FlashWindowEx(owner, FLASHW_ALL, 5, 120ms)</c>，正好是「弹窗闪 + 任务栏橙闪」。
 /// 调用方用 <see cref="Dispatcher.PushFrame"/> 同步等待，语义与 ShowDialog 一致。
+/// </para>
+/// <para>
+/// <b>参数照抄 MAA</b>（反编译 <c>MAA.dll</c> 的 <c>MaaWpfGui.Helper.ToastNotification.FlashWindowEx</c>）：
+/// <c>dwFlags = FLASHW_TIMERNOFG | FLASHW_TRAY</c>、<c>uCount = 5</c>、<c>dwTimeout = 0</c>。
+/// 两处不同：① 不用 <c>FLASHW_TIMERNOFG</c> —— 带 TIMER 系列标志时 <c>uCount</c> 被忽略，
+/// 会一直闪到窗口进入前台为止（MAA 靠用户自己点回窗口来结束，我们这里必须自行收尾）；
+/// ② <c>dwTimeout</c> 不给 0 —— 0 表示走系统光标闪烁频率（本机约 530ms/次），
+/// 那正是"闪得太慢"的根源，这里显式给 120ms。
 /// </para>
 /// </summary>
 public static class ModalHost
@@ -44,6 +52,15 @@ public static class ModalHost
     private const uint FLASHW_CAPTION = 0x00000001;
     private const uint FLASHW_TRAY = 0x00000002;
     private const uint FLASHW_ALL = FLASHW_CAPTION | FLASHW_TRAY;
+
+    /// <summary>闪几次 —— MAA 的值（<c>ToastNotification.FlashWindowEx</c> 的 count 默认值）。</summary>
+    private const uint FlashCount = 5;
+
+    /// <summary>
+    /// 每闪一次的间隔(ms)。MAA 传 0 走系统默认（= <c>GetCaretBlinkTime()</c>，本机约 530ms/次），
+    /// 一开一灭要一秒多，看起来"慢半拍"，这里压到 120ms。
+    /// </summary>
+    private const uint FlashIntervalMs = 120;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FLASHWINFO
@@ -144,37 +161,33 @@ public static class ModalHost
         }
     }
 
-    /// <summary>「有模态框在等你」的提示：弹窗闪 + 任务栏图标橙闪，各三次。</summary>
+    /// <summary>「有模态框在等你」的提示：弹窗闪 + 任务栏图标橙闪。</summary>
     private static void FlashAttention(Window dialog, Window owner)
     {
         IntPtr dialogHwnd = new WindowInteropHelper(dialog).Handle;
         IntPtr ownerHwnd = new WindowInteropHelper(owner).Handle;
 
-        if (dialogHwnd != IntPtr.Zero)
-        {
-            var info = new FLASHWINFO
-            {
-                cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
-                hwnd = dialogHwnd,
-                dwFlags = FLASHW_ALL,
-                uCount = 3,
-            };
-            FlashWindowEx(ref info);
-        }
+        // 两个窗口都给 ALL：标题栏闪（弹窗本体）+ 任务栏按钮橙闪（最小化/被遮挡时唯一可见的提示）
+        Flash(dialogHwnd);
+        Flash(ownerHwnd);
+    }
 
-        if (ownerHwnd == IntPtr.Zero)
+    private static void Flash(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero)
         {
             return;
         }
 
-        var ownerInfo = new FLASHWINFO
+        var info = new FLASHWINFO
         {
             cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
-            hwnd = ownerHwnd,
+            hwnd = hwnd,
             dwFlags = FLASHW_ALL,
-            uCount = 3,
+            uCount = FlashCount,
+            dwTimeout = FlashIntervalMs,
         };
-        FlashWindowEx(ref ownerInfo);
+        FlashWindowEx(ref info);
     }
 
     /// <summary>按父窗口矩形居中（取显示后的实际尺寸，SizeToContent 也准）。</summary>
