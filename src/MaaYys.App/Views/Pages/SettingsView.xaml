@@ -224,12 +224,17 @@
                         Content="{Binding AdvancedToggleText}"
                         Command="{Binding ToggleAdvancedCommand}" />
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                <!-- 目录自己不再滚动（内部 ScrollViewer 禁用），由外层滚动 —— 但 ListBox 的内部
+                     ScrollViewer 会把滚轮手势吞掉（哪怕它不可滚），所以这里 PreviewMouseWheel
+                     把事件转给外层，否则鼠标停在目录上滚不动只能拖滚动条。 -->
+                <ScrollViewer x:Name="NavScroll"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               Margin="0,2,0,0">
                     <ListBox x:Name="NavList" ItemsSource="{Binding Sections}"
                              SelectedItem="{Binding Selected, Mode=TwoWay}"
                              ItemContainerStyle="{StaticResource SettingsNavItemStyle}"
                              Background="Transparent" BorderThickness="0" Padding="0,2"
+                             PreviewMouseWheel="NavList_PreviewMouseWheel"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>

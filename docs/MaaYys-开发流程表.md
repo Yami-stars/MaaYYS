@@ -328,6 +328,7 @@
 | **v3.13** | **2026-11-18** | **打开游戏高级设置 = 账号管理**：启用该任务的高级设置页签（原 P6.44 是禁用的），首次进入显示「添加主号」，点击后出现两个并排可编辑下拉（账户名称 / 区服），末尾「新增账号」可继续加行，右下「管理账号」弹窗负责删除与设主号；新增 `AccountSettings` / `AccountEntry` 数据层（挂 AppSettings.accounts，Sanitized/CopyFrom 兼容旧配置）、`AccountItemViewModel`、`ManageAccountsDialog`；字典 1076 → 1087 键、测试 504 → 508；新增 §34 |
 | **v3.14** | **2026-11-18** | **账号管理三处修复**：① 管理对话框补 `Title`（标题栏显示「管理账号」）；② 删除后界面不同步 —— 关窗一律重建行（原来只在 `ShowDialog()` 返回 true 时刷新，点右上角 × 关闭就漏了），并修掉 `AccountSettings.CopyFrom` 的 self-copy 清空（`UpdateSettings(Settings)` 源目标同一实例，先 Clear 再遍历会静默清空账号）；③ 账号行输入框形同虚设 —— 自绘 ComboBox 模板缺 `PART_EditableTextBox` / `PART_Popup`，`IsEditable` 全线无效、配置值也不回显，新增 `EditableAccountCombo` 样式补齐两部件；行 VM 改为按 Id 回写（保存时条目被深拷贝替换，持引用会丢改动）；字典 +1 键、测试 508 → 509 |
 | **v3.15** | **2026-11-18** | **区服清单与输入过滤**：按用户 14 张截图录入阴阳师全部 **163 个区服**（`OnmyojiServerCatalog`，开服倒序、随代码交付）；区服下拉改为边输入边过滤 —— 输「晴」只剩「晴空日和」，候选自动展开；新增 `EditableComboBoxAssist` 负责展开（不绑 `IsDropDownOpen`）；踩掉三个坑：`ItemsSource` 是 CollectionView 时 ComboBox 默认同步 CurrentItem（一进页面就把区服填成第一项）、内置文本搜索会把「晴」自动补全成完整区服名、换 `ItemsSource` 会清空输入 → 分别用 `IsSynchronizedWithCurrentItem=False` / `IsTextSearchEnabled=False` / CollectionView.Filter 解决；落盘加 400ms 合并；测试 509 → 511 |
+| **v3.16** | **2026-11-19** | **设置页左目录滚轮失效修复**：目录用 `ListBox` 包在外层 `ScrollViewer` 里（ListBox 内部滚动禁用），但 ListBox 内部那个 `ScrollViewer` 会把 `MouseWheel` 吞掉（哪怕它不可滚），外层永远收不到 → 窗口变矮、目录溢出时只能拖滚动条。改为 `PreviewMouseWheel` 直接换算偏移滚 `NavScroll`；目录本身不需要滚（`ScrollableHeight=0`）时不拦截，滚轮继续冒泡去滚右侧正文；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1355,3 +1356,24 @@ U3 的 `ToolTip` 是「截断时不要丢信息」的兜底，不是完整解 �
 - `debug/shots/servers-filter3.png`：输入「晴」→ 下拉自动展开，只有「晴空日和」。
 - 鼠标点该候选 → 配置落盘 `server=晴空日和`；键盘「↓ + Enter」同样可选（展开时不高亮，符合 ComboBox 常规）。
 - 初始态不再被自动填值（点进页面时 `server` 保持空）。
+
+### 35. 设置页左目录滚轮失效（2026-11-19）
+
+用户截图：窗口变矮后左栏目录出现滚动条，但鼠标滚轮滚不动，只能拖。
+
+**原因**：P7.1 的结构是 `ScrollViewer > ListBox`，ListBox 内部 `ScrollViewer.VerticalScrollBarVisibility=Disabled`
+（让外层统一滚动）。但 WPF 的 `ScrollViewer.OnMouseWheel` 即使当前不可滚动也会把 `MouseWheelEventArgs`
+标记为已处理，事件到不了外层 —— 于是滚动条能拖、滚轮无效。
+
+**修法**：`NavList.PreviewMouseWheel` 里直接算偏移滚 `NavScroll`（`WheelScrollLines × 16`，`-1` 视为整页），
+不走事件二次路由（`RaiseEvent` 在这条链上不可靠）。目录本身就装得下（`ScrollableHeight <= 0`）时不拦截，
+让滚轮继续冒泡去滚右侧正文，避免大窗口下「鼠标停在目录上滚轮完全没反应」。
+
+**验收**（脚本按窗口尺寸跑两遍，比较截图像素差异）
+
+| 场景 | 目录区差异 | 正文区差异 | 结论 |
+|---|---|---|---|
+| 1180×560（目录溢出） | 有（整块位移） | 无 | 滚轮滚目录，正文不动 ✓ |
+| 1320×820（目录装得下） | 仅 hover 行 | 有 | 滚轮让给正文 ✓ |
+
+build 0/0、test 511/511。

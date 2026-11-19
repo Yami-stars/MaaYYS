@@ -39,6 +39,33 @@ public partial class SettingsView : UserControl
         NavList.SelectionChanged += NavList_SelectionChanged;
     }
 
+    /// <summary>
+    /// 目录区的滚轮：ListBox 内部那个 ScrollViewer 会把 MouseWheel 吃掉（即使纵向滚动已被禁用），
+    /// 外层 <see cref="NavScroll"/> 永远收不到，表现就是「鼠标停在目录上滚不动，只能拖滚动条」。
+    /// 这里直接换算成滚动偏移，不依赖事件二次路由。
+    /// </summary>
+    private void NavList_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (e.Handled)
+        {
+            return;
+        }
+
+        // 目录本来就装得下（ScrollableHeight = 0）：不拦截，让滚轮继续冒泡去滚右侧正文，
+        // 否则大窗口下鼠标停在目录上滚轮会「完全没反应」。
+        if (NavScroll.ScrollableHeight <= 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        double lines = SystemParameters.WheelScrollLines;
+        // WheelScrollLines = -1 表示「整页滚动」
+        double step = lines < 0 ? NavScroll.ViewportHeight : lines * 16.0;
+        double target = NavScroll.VerticalOffset - (Math.Sign(e.Delta) * step);
+        NavScroll.ScrollToVerticalOffset(Math.Clamp(target, 0, NavScroll.ScrollableHeight));
+    }
+
     private void NavList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
 
