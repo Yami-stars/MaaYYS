@@ -62,7 +62,7 @@
                   Content="{l10n:Loc CloseChoiceDialog.RememberBox.Content}" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button x:Name="CancelButton" Content="{l10n:Loc CloseChoiceDialog.CancelButton.Content}" Style="{StaticResource DialogButton}" />
+            <Button x:Name="CancelButton" Content="{l10n:Loc CloseChoiceDialog.CancelButton.Content}" Style="{StaticResource DialogButton}" IsCancel="True" />
             <Button x:Name="ExitButton" Content="{l10n:Loc CloseChoiceDialog.ExitButton.Content}" Style="{StaticResource DialogButton}" />
             <Button x:Name="TrayButton" Content="{l10n:Loc CloseChoiceDialog.TrayButton.Content}" Style="{StaticResource DialogPrimaryButton}" IsDefault="True" />
         </StackPanel>

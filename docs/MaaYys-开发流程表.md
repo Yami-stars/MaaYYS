@@ -331,6 +331,7 @@
 | **v3.16** | **2026-11-19** | **设置页左目录滚轮失效修复**：目录用 `ListBox` 包在外层 `ScrollViewer` 里（ListBox 内部滚动禁用），但 ListBox 内部那个 `ScrollViewer` 会把 `MouseWheel` 吞掉（哪怕它不可滚），外层永远收不到 → 窗口变矮、目录溢出时只能拖滚动条。改为 `PreviewMouseWheel` 直接换算偏移滚 `NavScroll`；目录本身不需要滚（`ScrollableHeight=0`）时不拦截，滚轮继续冒泡去滚右侧正文；测试数不变 511 |
 | **v3.17** | **2026-11-19** | **弹窗统一改造**：① 新增 `ModalHost` —— 模态框显式居中于主窗口（`CenterOwner` 在 `SizeToContent=Height` 下按未定型高度算，所以每次位置都不同）；② 在 Owner 上铺透明挡板（`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）拦点击，消除「点主界面 → 任务栏/窗口闪三次」的系统模态提示；③ 管理对话框去掉内容区重复的「管理账号」标题；④ 删除/设主号后主界面账号行**当场**重建（新增结构变化回调），不必等关窗；5 处自绘弹窗统一走 `ModalHost.Show`；测试数不变 511 |
 | **v3.18** | **2026-11-19** | **任务栏图标仍在闪 —— 改掉 ShowDialog**：v3.17 只挡了客户区，任务栏按钮不在窗口矩形里，点它依然闪。根因是 `ShowDialog` 调 WPF 的 `DisableThreadWindows`，把**整个 UI 线程的顶层窗口**置 `WS_DISABLED`（不只是 Owner）。改 `ModalHost` 用 `Show()` + `Dispatcher.PushFrame` 自建模态循环，主窗口从头到尾 `IsWindowEnabled=True`；对话框改实现 `IModalDialog.ModalResult`（`Show` 下不能写 `DialogResult`），并移除 5 处 `IsCancel`（Esc 统一在 ModalHost 处理）；测试数不变 511 |
+| **v3.19** | **2026-11-19** | **回退 v3.18（方向理解错）**：用户澄清要的是**保留**系统模态提示 —— 点主界面时弹窗闪 + 任务栏图标橙色高亮闪三次，而不是消除。`ModalHost` 只保留「居中」，恢复 `ShowDialog`（主窗口被禁用 → 系统自动触发闪烁）；去掉挡板与自建消息循环、`IModalDialog` 删除、5 个对话框恢复 `DialogResult`、4 处 XAML 恢复 `IsCancel`；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1455,3 +1456,34 @@ ModalHost.Show(dialog, owner):
 `dotnet build` 0/0；`dotnet test` **511/511**。
 
 > 本机未能复现出橙色高亮（对照组差异为 0，可能系统关闭了「任务栏闪烁通知」），因此以 `IsWindowEnabled` 状态与行为链路作为验收依据 —— 闪烁的触发条件（点击被禁用窗口）已从根上消除。
+
+### 36.2 回退：原来要的就是这个闪烁（2026-11-19）
+
+用户澄清：**弹窗开着时点主界面，弹窗闪几下 + 任务栏图标橙色高亮闪三次，这是期望行为**。
+v3.18 把它当成 bug 彻底关掉，方向反了。
+
+**结论**：这个提示由 Windows 在「用户点击了被模态框禁用的窗口」时自动给出，属于系统能力，
+不该由应用层模拟或屏蔽。v3.17 的挡板恰好把点击吃掉，所以看不到；v3.18 干脆让主窗口不禁用，
+连触发条件都没了。
+
+**回退内容**
+
+| 项 | 处理 |
+|---|---|
+| `ModalHost` | 只保留「按主窗口矩形居中」；弹窗回到 `dialog.ShowDialog()` |
+| 透明挡板 | 删除（它吃掉了触发闪烁的点击） |
+| `Dispatcher.PushFrame` 自建模态循环 | 删除，交回 `ShowDialog` |
+| `IModalDialog.ModalResult` | 删除，5 个对话框恢复 `DialogResult = x` |
+| `IsCancel` | 4 处 XAML 恢复（`ShowDialog` 下可正常写 `DialogResult`） |
+| 居中 | **保留** —— `CenterOwner` 在 `SizeToContent=Height` 下按未定型高度算，每次位置不同 |
+
+**验收**
+
+- 弹窗期间主窗口 `IsWindowEnabled = False`（说明 `ShowDialog` 生效，具备触发闪烁的前置条件）。
+- 三个弹窗居中：管理账号 (960,516)、删除确认 (960,515)、关闭确认 (960.5,515.5)，主窗口中心 (960,515.5)。
+- 删除确认点「是」→ 队列 28 → 27，关窗后 `main enabled = True`。
+- `dotnet build` 0/0；`dotnet test` 511/511。
+
+> 本机对 `FlashWindowEx` 与「点击禁用窗口」都没有可见反馈（任务栏图标像素零变化），
+> 推测本机「任务栏闪烁通知」处于关闭状态，因此闪烁本身以用户实测为准；
+> 应用侧的职责只是**不拦截**，这一点已由 `IsWindowEnabled = False` 证实。
