@@ -70,9 +70,10 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
 
             if (Workspace.Configurations.SetCurrent(value))
             {
-                Message = string.Format(
-                    Strings.T("Code.SwitchConfigurationViewModel.003", "已切换到配置组「{0}」"), value);
-                Log(Message);
+                // 卡片里不再写「已切换到…」这种小字：下拉本身显示的就是结果，留痕进日志即可
+                Message = string.Empty;
+                Log(string.Format(
+                    Strings.T("Code.SwitchConfigurationViewModel.003", "已切换到配置组「{0}」"), value));
             }
         }
     }
@@ -105,17 +106,17 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
 
         if (name.Length > TaskConfiguration.MaxNameLength)
         {
-            Message = string.Format(
+            Fail(string.Format(
                 Strings.T("Code.SwitchConfigurationViewModel.005", "配置名称不能超过 {0} 个字符"),
-                TaskConfiguration.MaxNameLength);
+                TaskConfiguration.MaxNameLength));
             return;
         }
 
         // 手打的名字撞名要报错；自动生成的时间名撞名交给 store 去重（追加编号）
         if (!autoNamed && Workspace.Configurations.Find(name) is not null)
         {
-            Message = string.Format(
-                Strings.T("Code.SwitchConfigurationViewModel.006", "已存在同名配置组「{0}」，请换一个名字"), name);
+            Fail(string.Format(
+                Strings.T("Code.SwitchConfigurationViewModel.006", "已存在同名配置组「{0}」，请换一个名字"), name));
             return;
         }
 
@@ -123,7 +124,7 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
         TaskConfiguration? created = Workspace.Configurations.DuplicateAs(source?.Name ?? string.Empty, name);
         if (created is null)
         {
-            Message = Strings.T("Code.SwitchConfigurationViewModel.007", "保存失败：当前没有可复制的配置组");
+            Fail(Strings.T("Code.SwitchConfigurationViewModel.007", "保存失败：当前没有可复制的配置组"));
             return;
         }
 
@@ -151,14 +152,13 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
 
         if (Workspace.Configurations.Configurations.Count <= 1)
         {
-            Message = Strings.T("Code.SwitchConfigurationViewModel.009", "至少要保留一个配置组");
+            Fail(Strings.T("Code.SwitchConfigurationViewModel.009", "至少要保留一个配置组"));
             return;
         }
 
         if (!Workspace.Configurations.Remove(name, out string? error))
         {
-            Message = string.Format(
-                Strings.T("Code.SwitchConfigurationViewModel.010", "删除失败：{0}"), error);
+            Fail(string.Format(Strings.T("Code.SwitchConfigurationViewModel.010", "删除失败：{0}"), error));
             return;
         }
 
@@ -167,9 +167,19 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
         Workspace.DetachConfiguration(name);
 
         Refresh(Workspace.Configurations.Current);
-        Message = string.Format(
-            Strings.T("Code.SwitchConfigurationViewModel.011", "已删除配置组「{0}」"), name);
-        Log(Message, MaaYys.Engine.Logging.LogLevel.Warn);
+        Message = string.Empty;
+        Log(string.Format(Strings.T("Code.SwitchConfigurationViewModel.011", "已删除配置组「{0}」"), name),
+            MaaYys.Engine.Logging.LogLevel.Warn);
+    }
+
+    /// <summary>
+    /// 失败提示：卡片里不再画提示文字，统一弹右上角 Toast（失败也用同一套样式）。
+    /// </summary>
+    private void Fail(string message)
+    {
+        Message = message;
+        Log(message, MaaYys.Engine.Logging.LogLevel.Warn);
+        Workspace?.Notifier.ShowToast(message, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"));
     }
 
     private void Refresh(string? select)

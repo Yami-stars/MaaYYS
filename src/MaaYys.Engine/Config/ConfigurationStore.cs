@@ -24,8 +24,11 @@ public sealed class ConfigurationStore
     /// <summary>当前配置文件格式版本（<c>config_version</c>）。</summary>
     public const int ConfigVersion = 1;
 
-    /// <summary>默认配置组名（首次启动/迁移后无可用组时使用）。</summary>
-    public const string DefaultName = "默认配置";
+    /// <summary>默认配置组名（首次启动/迁移后无可用组时使用）。v3.34 起改叫 <c>Default</c>。</summary>
+    public const string DefaultName = "Default";
+
+    /// <summary>v3.34 之前的默认组名，只用于「老配置就地改名」的迁移。</summary>
+    private const string LegacyDefaultName = "默认配置";
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -208,6 +211,14 @@ public sealed class ConfigurationStore
             {
                 _ordered.Add(new TaskConfiguration { Name = DefaultName });
                 needSave = true;
+            }
+
+            // 迁移（v3.34）：默认组「默认配置」→「Default」。老配置里那一组就地在位改名，
+            // Current / 定时计划 / 实例绑定一起跟过去，否则升级后用户看到的还是中文默认名。
+            if (RenameLegacyDefaultCore(migrationSources, out bool instancesRetargeted))
+            {
+                needSave = true;
+                touchedInstances |= instancesRetargeted;
             }
 
             Current ??= _ordered[0].Name;
@@ -831,6 +842,52 @@ public sealed class ConfigurationStore
     }
 
     /// <summary>调用方必须已持有 <see cref="_gate"/>。</summary>
+    /// <summary>
+    /// 把老默认组名就地在位改成 <see cref="DefaultName"/>（调用方必须已持有 <see cref="_gate"/>）。
+    /// 已经存在同名组时不改名（返回 false），交给用户自己处理。
+    /// </summary>
+    /// <param name="sources">实例清单；传了就顺手把绑在旧名上的实例改指新名。</param>
+    /// <param name="instancesRetargeted">是否有实例被改指（调用方据此决定要不要回写实例清单）。</param>
+    /// <returns>是否真的改了名。</returns>
+    private bool RenameLegacyDefaultCore(IReadOnlyList<InstanceDefinition>? sources, out bool instancesRetargeted)
+    {
+        instancesRetargeted = false;
+
+        TaskConfiguration? legacy = FindCore(LegacyDefaultName);
+        if (legacy is null || FindCore(DefaultName) is not null)
+        {
+            return false;
+        }
+
+        legacy.Name = DefaultName;
+        if (string.Equals(Current, LegacyDefaultName, StringComparison.Ordinal))
+        {
+            Current = DefaultName;
+        }
+
+        foreach (Scheduling.TimerEntry timer in _timers)
+        {
+            if (string.Equals(timer.Configuration, LegacyDefaultName, StringComparison.Ordinal))
+            {
+                timer.Configuration = DefaultName;
+            }
+        }
+
+        if (sources is not null)
+        {
+            foreach (InstanceDefinition source in sources)
+            {
+                if (string.Equals(source.ConfigurationName, LegacyDefaultName, StringComparison.Ordinal))
+                {
+                    source.ConfigurationName = DefaultName;
+                    instancesRetargeted = true;
+                }
+            }
+        }
+
+        return true;
+    }
+
     private TaskConfiguration? FindCore(string? name)
         => string.IsNullOrWhiteSpace(name)
             ? null

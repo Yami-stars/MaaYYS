@@ -139,7 +139,7 @@ public sealed class ConfigurationStoreTests : IDisposable
         TaskConfiguration? copy = store.Duplicate(source.Name);
 
         Assert.NotNull(copy);
-        Assert.Equal("默认配置 副本", copy!.Name);
+        Assert.Equal($"{ConfigurationStore.DefaultName} 副本", copy!.Name);
         Assert.Equal(source.Name, store.Configurations[0].Name);
         Assert.Equal(copy.Name, store.Configurations[1].Name);
 
@@ -210,6 +210,72 @@ public sealed class ConfigurationStoreTests : IDisposable
         Assert.Empty(store.Configurations);
         Assert.Null(store.Current);
         Assert.Null(store.CurrentConfiguration);
+    }
+
+    // ---- v3.34：默认组名迁移 ----
+
+    [Fact]
+    public void Load_WhenLegacyDefaultNamePresent_ShouldRenameItToDefault()
+    {
+        // 老版本写出来的文件：配置组叫「默认配置」，Current 与定时计划都指着它
+        File.WriteAllText(_path, """
+            {
+              "config_version": 1,
+              "current": "默认配置",
+              "configurations": { "默认配置": { "name": "默认配置" } },
+              "timers": [
+                {
+                  "id": "t1",
+                  "label": "定时 1",
+                  "hour": 9,
+                  "minute": 0,
+                  "configuration": "默认配置",
+                  "enabled": true
+                }
+              ]
+            }
+            """);
+
+        var instance = new InstanceDefinition { Name = "实例 1", ConfigurationName = "默认配置" };
+        ConfigurationStore store = NewStore();
+        bool touched = store.Load([instance]);
+
+        Assert.Null(store.Find("默认配置"));
+        Assert.NotNull(store.Find(ConfigurationStore.DefaultName));
+        Assert.Equal(ConfigurationStore.DefaultName, store.Current);
+        Assert.Equal(ConfigurationStore.DefaultName, store.Timers[0].Configuration);
+
+        // 实例绑定一起跟过去，调用方据此回写实例清单
+        Assert.True(touched);
+        Assert.Equal(ConfigurationStore.DefaultName, instance.ConfigurationName);
+
+        // 改名结果已经落盘（重开一次还是 Default，不会每次启动都再迁一遍）
+        ConfigurationStore reloaded = NewStore();
+        reloaded.Load();
+        Assert.NotNull(reloaded.Find(ConfigurationStore.DefaultName));
+        Assert.Null(reloaded.Find("默认配置"));
+    }
+
+    [Fact]
+    public void Load_WhenBothNamesPresent_ShouldKeepUserGroup()
+    {
+        File.WriteAllText(_path, """
+            {
+              "config_version": 1,
+              "current": "Default",
+              "configurations": {
+                "默认配置": { "name": "默认配置" },
+                "Default": { "name": "Default" }
+              }
+            }
+            """);
+
+        ConfigurationStore store = LoadedStore();
+
+        // 已经有用户自己的「Default」时不动旧组，留给用户自己处理
+        Assert.NotNull(store.Find("默认配置"));
+        Assert.NotNull(store.Find("Default"));
+        Assert.Equal(2, store.Configurations.Count);
     }
 
     [Fact]
@@ -471,6 +537,10 @@ public sealed class ConfigurationStoreTests : IDisposable
             """);
 
         ConfigurationStore store = LoadedStore();
+
+        // 先腾空默认组：MAA 的这份配置文件里组名正好也叫「Default」，否则会撞名被加编号
+        Assert.True(store.Remove(ConfigurationStore.DefaultName, out _));
+
         ImportResult result = store.Import(file);
 
         Assert.True(result.Success);
@@ -490,6 +560,10 @@ public sealed class ConfigurationStoreTests : IDisposable
         File.WriteAllText(file, """{ "hello": "world" }""");
 
         ConfigurationStore store = LoadedStore();
+
+        // 先腾空默认组：MAA 的这份配置文件里组名正好也叫「Default」，否则会撞名被加编号
+        Assert.True(store.Remove(ConfigurationStore.DefaultName, out _));
+
         ImportResult result = store.Import(file);
 
         Assert.False(result.Success);

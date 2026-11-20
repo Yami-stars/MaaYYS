@@ -120,20 +120,5 @@
                         Command="{Binding AddConfigurationCommand}" />
             </Grid>
         </Border>
-
-        <!-- 结果提示：成功/失败各一句话（空串时不占高度） -->
-        <TextBlock Text="{Binding Message}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
-                   HorizontalAlignment="Center" TextAlignment="Center"
-                   Foreground="{DynamicResource ForegroundSecondaryBrush}">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Message}" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
     </StackPanel>
 </UserControl>

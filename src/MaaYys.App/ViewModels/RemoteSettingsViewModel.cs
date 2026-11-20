@@ -135,7 +135,7 @@ public sealed class RemoteSettingsViewModel : SettingsSectionViewModel, IDisposa
         $"curl -H \"Authorization: Bearer <你的令牌>\" {BaseUrl}/api/status",
         string.Empty,
         Strings.T("Code.RemoteSettingsViewModel.018", "# 投递任务（按配置组）"),
-        $"curl -X POST -H \"Authorization: Bearer <你的令牌>\" -H \"Content-Type: application/json\" -d '{{\"configuration\":\"默认配置\"}}' {BaseUrl}/api/run",
+        $"curl -X POST -H \"Authorization: Bearer <你的令牌>\" -H \"Content-Type: application/json\" -d '{{\"configuration\":\"Default\"}}' {BaseUrl}/api/run",
         string.Empty,
         Strings.T("Code.RemoteSettingsViewModel.019", "# 停止当前队列"),
         $"curl -X POST -H \"Authorization: Bearer <你的令牌>\" -H \"Content-Type: application/json\" -d '{{}}' {BaseUrl}/api/stop");

@@ -165,8 +165,9 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- 四周留白：设置页是整块内容，左右各留一条呼吸边，别贴着窗口边框 -->
-    <Grid Margin="22,14,24,16">
+    <!-- 四周留白：设置页是整块内容，左右各留一条呼吸边，别贴着窗口边框。
+         上边只留 4 DIP —— 页面宿主本身还有 8 DIP 外边距，再叠 14 就和页签栏隔出一条空档。 -->
+    <Grid Margin="22,4,24,16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="196" />
             <ColumnDefinition Width="*" />

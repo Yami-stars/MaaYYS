@@ -19,7 +19,7 @@ public sealed class TaskConfiguration
     /// 单独导入/导出时靠它保留组名（加载时以字典键为准并自动纠正）。
     /// </summary>
     [JsonPropertyName("name")]
-    public string Name { get; set; } = "默认配置";
+    public string Name { get; set; } = "Default";
 
     /// <summary>任务队列（顺序即执行顺序）。</summary>
     [JsonPropertyName("tasks")]
