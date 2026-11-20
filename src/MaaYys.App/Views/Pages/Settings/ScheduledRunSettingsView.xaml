@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:MaaYys.App.Views.Controls"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
+             UseLayoutRounding="True"
              Background="Transparent">
     <!-- 版式照 MAA 的同名页：一句居中的「此选项页为全局配置」，四个逐条居中的开关，
          下面是 2 列 × 4 行的时段格。每个格子「复选 定时N 时 : 分」一行，
@@ -63,7 +64,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid Width="196" HorizontalAlignment="Left" Margin="0,0,0,14">
+                    <Grid Width="240" HorizontalAlignment="Left" Margin="0,0,0,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />

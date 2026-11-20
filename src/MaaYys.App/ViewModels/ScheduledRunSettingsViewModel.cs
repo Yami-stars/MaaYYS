@@ -368,7 +368,11 @@ public sealed class ScheduledSlotViewModel : ViewModelBase
         }
     }
 
-    public ObservableCollection<string> Configurations => _owner.Configurations;
+    /// <summary>
+    /// 该时段自己的候选列表。不能 8 个 ComboBox 共用同一个 ObservableCollection ——
+    /// 它们会共享默认 CollectionView，配置组一多弹出列表就把候选重复渲染好几遍。
+    /// </summary>
+    public ObservableCollection<string> Configurations { get; } = [];
 
     public int[] HourOptions => ScheduledRunSettingsViewModel.HourOptions;
 
@@ -381,6 +385,16 @@ public sealed class ScheduledSlotViewModel : ViewModelBase
 
     internal void Load(bool enabled, int hour, int minute, string configuration, long lastFiredTicks)
     {
+        // 先把候选同步成主列表的最新快照（内容相同就不动，免得正在展开的下拉闪一下）
+        if (!Configurations.SequenceEqual(_owner.Configurations))
+        {
+            Configurations.Clear();
+            foreach (string name in _owner.Configurations)
+            {
+                Configurations.Add(name);
+            }
+        }
+
         _isEnabled = enabled;
         _hour = Math.Clamp(hour, 0, 23);
         _minute = Math.Clamp(minute, 0, 59);

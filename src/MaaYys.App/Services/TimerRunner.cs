@@ -106,17 +106,23 @@ public sealed class TimerRunner : IDisposable
 
     private void OnFired(object? sender, TimerFiredEventArgs e)
     {
-        // 写 last_fired：重启后同一分钟不会补触发
-        try
+        // 调度器跑在线程池线程上，而 MarkTimerFired / SetCurrent 都会触发
+        // Configurations.Changed —— 那边挂着任务页的 ObservableCollection，必须从 UI 线程改。
+        // 之前直接在这里跑，配置组的确切过去了，任务页却没刷新（异常被调度器的 catch 吞掉）。
+        _uiContext.Post(_ =>
         {
-            _workspace.Configurations.MarkTimerFired(e.Entry.Id, TimerRules.MinuteKey(e.When));
-        }
-        catch
-        {
-            // 落盘失败不该阻断本次触发
-        }
+            // 写 last_fired：重启后同一分钟不会补触发
+            try
+            {
+                _workspace.Configurations.MarkTimerFired(e.Entry.Id, TimerRules.MinuteKey(e.When));
+            }
+            catch
+            {
+                // 落盘失败不该阻断本次触发
+            }
 
-        _ = ExecuteAsync(e.Entry, e.When);
+            _ = ExecuteAsync(e.Entry, e.When);
+        }, null);
     }
 
     private async Task ExecuteAsync(TimerEntry entry, DateTimeOffset when)
@@ -207,8 +213,12 @@ public sealed class TimerRunner : IDisposable
 
     private void OnTicked(object? sender, EventArgs e)
     {
-        UpdateWakeWindow();
-        Post(() => Ticked?.Invoke(this, EventArgs.Empty));
+        // 同理：防休眠令牌与界面刷新都挪回 UI 线程
+        _uiContext.Post(_ =>
+        {
+            UpdateWakeWindow();
+            Ticked?.Invoke(this, EventArgs.Empty);
+        }, null);
     }
 
     /// <summary>
