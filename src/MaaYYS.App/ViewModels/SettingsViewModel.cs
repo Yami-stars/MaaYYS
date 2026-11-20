@@ -61,6 +61,8 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             () => new GuideSettingsViewModel(workspace));
         Add("关于", "Settings.About", "Settings.Search.About", AppIcons.Info,
             () => new AboutViewModel(workspace));
+        Add("账号管理", "Settings.AccountManagement", "Settings.Search.AccountManagement", AppIcons.Layers,
+            () => new AccountManagementSettingsViewModel(workspace), advanced: true);
         Add("远程控制", "Settings.Remote", "Settings.Search.Remote", AppIcons.Globe,
             () => new RemoteSettingsViewModel(workspace), advanced: true);
 

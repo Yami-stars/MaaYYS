@@ -14,9 +14,13 @@ public sealed class AccountEntry
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>账户名称（可编辑下拉：预设 + 自由输入）。</summary>
+    /// <summary>账户名称（可编辑下拉：备注，同步到「打开游戏」的账户名称候选）。</summary>
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>账号名称（敏感信息；界面上中间遮蔽，点击输入框才显示明文）。</summary>
+    [JsonPropertyName("secret")]
+    public string Secret { get; set; } = string.Empty;
 
     /// <summary>区服（可编辑下拉）。</summary>
     [JsonPropertyName("server")]
@@ -31,6 +35,7 @@ public sealed class AccountEntry
         Id = (Id ?? string.Empty).Trim();
         Name = (Name ?? string.Empty).Trim();
         Server = (Server ?? string.Empty).Trim();
+        Secret = (Secret ?? string.Empty).Trim();
     }
 
     public AccountEntry Clone() => new()
@@ -38,6 +43,7 @@ public sealed class AccountEntry
         Id = Id,
         Name = Name,
         Server = Server,
+        Secret = Secret,
         IsMain = IsMain,
     };
 }

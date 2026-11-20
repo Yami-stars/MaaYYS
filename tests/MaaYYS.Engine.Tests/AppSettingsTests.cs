@@ -678,3 +678,45 @@ public sealed class AppSettingsTests
         Assert.False(OnmyojiServerCatalog.IsExact(""));
     }
 }
+
+// ---- 账号管理（设置 → 高级设置）：账号名称遮蔽与深拷贝 ----
+
+public sealed class AccountSecretTests
+{
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("a", "•")]
+    [InlineData("ab", "ab")]
+    [InlineData("abcd", "a••d")]
+    [InlineData("10000000000", "10•••••••00")]
+    public void Mask_KeepsHeadAndTail(string secret, string expected)
+        => Assert.Equal(expected, AccountSecretMask.Apply(secret));
+
+    [Fact]
+    public void CopyFrom_PreservesSecret()
+    {
+        var source = new AccountSettings();
+        AccountEntry entry = source.Add("大号甲");
+        entry.Secret = "10000000000";
+
+        var target = new AccountSettings();
+        target.CopyFrom(source);
+
+        Assert.Single(target.Accounts);
+        Assert.Equal("大号甲", target.Accounts[0].Name);
+        Assert.Equal("10000000000", target.Accounts[0].Secret);
+        Assert.NotSame(entry, target.Accounts[0]);
+    }
+
+    [Fact]
+    public void Sanitize_TrimsSecret()
+    {
+        var settings = new AccountSettings();
+        AccountEntry entry = settings.Add("甲");
+        entry.Secret = "  10000000000  ";
+
+        settings.Sanitize();
+
+        Assert.Equal("10000000000", entry.Secret);
+    }
+}

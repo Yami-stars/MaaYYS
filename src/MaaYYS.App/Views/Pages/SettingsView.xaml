@@ -6,9 +6,12 @@
              xmlns:vm="clr-namespace:MaaYYS.App.ViewModels"
              Background="{DynamicResource PanelBackgroundBrush}">
     <UserControl.Resources>
-        <!-- 十一个分类页按 ViewModel 类型自动套用（与小工具页同一套写法） -->
+        <!-- 十几个分类页按 ViewModel 类型自动套用（与小工具页同一套写法） -->
         <DataTemplate DataType="{x:Type vm:SwitchConfigurationViewModel}">
             <settings:SwitchConfigurationView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AccountManagementSettingsViewModel}">
+            <settings:AccountManagementSettingsView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:AppearanceSettingsViewModel}">
             <settings:AppearanceSettingsView />

@@ -1917,6 +1917,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             _workspace.CurrentChanged -= OnWorkspaceCurrentChanged;
         }
+
+        StartGame.Dispose();
     }
 
     /// <summary>

@@ -94,7 +94,15 @@ public sealed class AccountItemViewModel : ViewModelBase
 
     public string Id { get; }
 
-    public IReadOnlyList<string> NamePresets { get; }
+    public IReadOnlyList<string> NamePresets { get; private set; }
+
+    /// <summary>设置页改了备注后换一份新快照：共享同一个 ObservableCollection 会让多个
+    /// ComboBox 的默认 CollectionView 把候选重复渲染（踩过这个坑），所以每行拿独立快照。</summary>
+    public void UpdateNamePresets(IReadOnlyList<string> presets)
+    {
+        NamePresets = presets;
+        OnPropertyChanged(nameof(NamePresets));
+    }
 
     /// <summary>区服下拉的数据源（带过滤）。</summary>
     public ICollectionView ServerView { get; }
@@ -240,6 +248,60 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
         AddFirstAccountCommand = new RelayCommand(_ => AddAccount(asMain: true));
         AddAccountCommand = new RelayCommand(_ => AddAccount(asMain: false));
         OpenManageAccountsCommand = new RelayCommand(_ => OpenManageAccounts());
+
+        // 「设置 → 高级设置 → 账号管理」里改了备注（=账户名称），这里要实时同步到下拉候选
+        RefreshAccountNameChoices();
+        if (_workspace is not null)
+        {
+            _workspace.SettingsChanged += OnSettingsChanged;
+        }
+    }
+
+    /// <summary>设置页保存后重算账户名称候选（用户随手改的备注也要进「打开游戏」下拉）。</summary>
+    private void OnSettingsChanged(object? sender, EventArgs e) => RefreshAccountNameChoices();
+
+    /// <summary>候选 = 账号条目里填过的备注 + 内置预设，按引用共享，Rows 里的下拉会跟着刷新。</summary>
+    private void RefreshAccountNameChoices()
+    {
+        List<string> wanted = [];
+        foreach (AccountEntry entry in _workspace?.Configurations.Settings.Accounts.Accounts ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(entry.Name) && !wanted.Contains(entry.Name))
+            {
+                wanted.Add(entry.Name);
+            }
+        }
+
+        foreach (string preset in AccountSettings.NamePresets)
+        {
+            if (!wanted.Contains(preset))
+            {
+                wanted.Add(preset);
+            }
+        }
+
+        if (_nameSnapshot is not null && _nameSnapshot.SequenceEqual(wanted))
+        {
+            return;
+        }
+
+        // 每行一份独立 List：AllRows 共用集合 → 弹出列表候选重复（之前在定时页踩过）
+        _nameSnapshot = [.. wanted];
+        foreach (AccountItemViewModel row in Accounts)
+        {
+            row.UpdateNamePresets(_nameSnapshot);
+        }
+    }
+
+    private IReadOnlyList<string>? _nameSnapshot;
+
+    /// <summary>供任务页释放时退订设置广播。</summary>
+    public void Dispose()
+    {
+        if (_workspace is not null)
+        {
+            _workspace.SettingsChanged -= OnSettingsChanged;
+        }
     }
 
     /// <summary>弹管理账号对话框：界面注入实现。结构变化由对话框实时回调重建行，关窗再兜底刷一次。</summary>
@@ -258,7 +320,7 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     /// <summary>把配置条目包成行 VM；行内改名/改区服按 Id 回写并落盘。</summary>
     private AccountItemViewModel CreateAccountRow(AccountEntry entry)
-        => new(entry.Id, entry.Name, entry.Server, SaveAccountField, NamePresets);
+        => new(entry.Id, entry.Name, entry.Server, SaveAccountField, AccountNameChoices);
 
     /// <summary>按 Id 把行里的账户名/区服写回配置再落盘（条目可能已被深拷贝替换，不能持引用）。</summary>
     private void SaveAccountField(string id, string name, string server)
@@ -356,7 +418,8 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
 
     public bool NoAccounts => Accounts.Count == 0;
 
-    public IReadOnlyList<string> NamePresets => AccountSettings.NamePresets;
+    /// <summary>账户名称候选：账号备注 + 内置预设，由 <see cref="RefreshAccountNameChoices"/> 维护。</summary>
+    public IReadOnlyList<string> AccountNameChoices => _nameSnapshot ?? [];
 
     public IReadOnlyList<string> ServerPresets => AccountSettings.ServerPresets;
 
