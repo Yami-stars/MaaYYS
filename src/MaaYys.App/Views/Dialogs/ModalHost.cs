@@ -3,7 +3,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Drawing = System.Drawing;
 
 namespace MaaYys.App.Views.Dialogs;
 
@@ -105,9 +104,9 @@ public static class ModalHost
     }
 
     /// <summary>
-    /// 把标题栏的「小图标」换成 1×1 透明图标（参考图的弹窗左上角没有图标）。
-    /// 只动 <c>ICON_SMALL</c>：任务栏按钮读的是 <c>ICON_BIG</c>，留着自己那枚程序图标，
-    /// 否则任务栏上会变成一个空白按钮。
+    /// 去掉标题栏的「小图标」，并让标题真正顶格：Windows 给图标预留了 <c>SM_CXSMICON</c> 的宽度，
+    /// 塞一个 1×1 透明图标仍会留着那段空白，所以直接把 <c>ICON_SMALL</c> 设成 0。
+    /// 只动小图标：任务栏按钮读的是 <c>ICON_BIG</c>，留着自己那枚程序图标，否则任务栏会变空白按钮。
     /// </summary>
     private static void HideCaptionIcon(Window dialog)
     {
@@ -117,19 +116,11 @@ public static class ModalHost
             return;
         }
 
-        if (_blankIcon == IntPtr.Zero)
-        {
-            // 2×2 全透明位图做 HICON；句柄全局留一个，不释放（进程退出时由系统回收）
-            using var bitmap = new Drawing.Bitmap(2, 2);
-            _blankIcon = bitmap.GetHicon();
-        }
-
-        SendMessage(hwnd, WM_SETICON, ICON_SMALL, _blankIcon);
+        SendMessage(hwnd, WM_SETICON, ICON_SMALL, IntPtr.Zero);
     }
 
     private const int WM_SETICON = 0x0080;
     private const int ICON_SMALL = 0;
-    private static IntPtr _blankIcon;
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);

@@ -247,11 +247,16 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
 
             long fired = 0;
             string configuration = entry?.Configuration ?? stored.Configuration;
+            if (string.IsNullOrWhiteSpace(configuration) || !Configurations.Contains(configuration))
+            {
+                configuration = DefaultConfigurationLabel;
+            }
+
             Slots[i].Load(
                 entry?.Enabled ?? stored.Enabled,
                 entry?.Hour ?? stored.Hour,
                 entry?.Minute ?? stored.Minute,
-                string.IsNullOrWhiteSpace(configuration) ? DefaultConfigurationLabel : configuration,
+                configuration,
                 fired);
         }
 
@@ -260,27 +265,38 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
 
     private void RefreshConfigurations()
     {
-        Configurations.Clear();
-        Configurations.Add(DefaultConfigurationLabel);
+        List<string> wanted = [DefaultConfigurationLabel];
 
-        if (Workspace is null)
+        if (Workspace is not null)
+        {
+            foreach (string name in Workspace.Configurations.Configurations.Select(g => g.Name))
+            {
+                if (!string.IsNullOrWhiteSpace(name) && !wanted.Contains(name))
+                {
+                    wanted.Add(name);
+                }
+            }
+        }
+
+        // 内容没变就不动集合：每改一次开关都会走到这里，空跑一次 Clear/Add 会让
+        // 8 个共用同一个集合的下拉重新生成容器，容易闪、还出现重复行（实测踩到过）
+        if (Configurations.SequenceEqual(wanted))
         {
             return;
         }
 
-        foreach (string name in Workspace.Configurations.Configurations.Select(g => g.Name))
+        Configurations.Clear();
+        foreach (string name in wanted)
         {
-            if (!string.IsNullOrWhiteSpace(name) && !Configurations.Contains(name))
-            {
-                Configurations.Add(name);
-            }
+            Configurations.Add(name);
         }
     }
 
     private void OnConfigurationsChanged(object? sender, EventArgs e)
     {
-        RefreshConfigurations();
-        Message = Strings.T("Code.ScheduledRunSettingsViewModel.006", "配置组有变化，已刷新候选列表");
+        // 走 Reload 而不是只刷候选：配置组被删 / 被改名后，时段里存的名字可能已经不存在，
+        // 这时下拉的 SelectedItem 不在 ItemsSource 里，WPF 会显示成一个空白框。
+        Reload();
     }
 
 }

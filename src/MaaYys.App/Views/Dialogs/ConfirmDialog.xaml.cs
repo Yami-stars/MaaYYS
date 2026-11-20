@@ -43,6 +43,9 @@ public partial class ConfirmDialog : Window, IModalDialog
         Close();
     }
 
+    /// <summary>自绘标题栏的 ×：与「否」同义（ModalResult 留空 → 调用方按取消处理）。</summary>
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
     private void No_Click(object sender, RoutedEventArgs e)
     {
         ModalResult = false;

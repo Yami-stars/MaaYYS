@@ -34,6 +34,9 @@ public sealed class TimerRunner : IDisposable
     private readonly SynchronizationContext _uiContext;
     private bool _disposed;
 
+    /// <summary>「定时前唤醒」用的防休眠令牌：到点前 5 分钟持有，过点即释放。</summary>
+    private IDisposable? _wakeToken;
+
     public TimerRunner(InstanceWorkspace workspace, Func<DateTimeOffset>? clock = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
@@ -87,7 +90,11 @@ public sealed class TimerRunner : IDisposable
         return true;
     }
 
-    public void Stop() => _scheduler.Stop();
+    public void Stop()
+    {
+        _scheduler.Stop();
+        ReleaseWake();
+    }
 
     /// <summary>立即检查一次（「立即检查」按钮 / 测试用）。</summary>
     public IReadOnlyList<TimerEntry> PollNow() => _scheduler.Poll();
@@ -121,6 +128,16 @@ public sealed class TimerRunner : IDisposable
         {
             Report(entry, string.Format(Strings.T("Code.TimerRunner.001", "「{0}」绑定的配置组「{1}」不存在，已跳过"), label, entry.Configuration), fired: false, level: LogLevel.Warn);
             return;
+        }
+
+        // 「定时执行前发送系统通知」：应用内轻提示（外部推送由「通知设置」单独决定发不发）
+        if (_workspace.Configurations.Settings.ScheduledRun.NotifyBeforeStart)
+        {
+            _workspace.Notifier.ShowToast(
+                Strings.T("Code.TimerRunner.008", "定时执行"),
+                string.Format(
+                    Strings.T("Code.TimerRunner.009", "「{0}」已到点，开始运行配置组「{1}」（{2:HH:mm}）"),
+                    label, group.Name, when));
         }
 
         QueueRunService runner = _workspace.Runner;
@@ -174,7 +191,60 @@ public sealed class TimerRunner : IDisposable
         return !_workspace.Runner.IsBusy;
     }
 
-    private void OnTicked(object? sender, EventArgs e) => Post(() => Ticked?.Invoke(this, EventArgs.Empty));
+    private void OnTicked(object? sender, EventArgs e)
+    {
+        UpdateWakeWindow();
+        Post(() => Ticked?.Invoke(this, EventArgs.Empty));
+    }
+
+    /// <summary>
+    /// 「定时启动前尝试唤醒计算机」：到点前 5 分钟开始阻止系统进入睡眠，过点就放开。
+    /// <para>
+    /// 没有走「注册 Windows 计划任务」那条路（要管理员权限，卸载/关开关还得清理计划任务）；
+    /// 用进程内的防休眠令牌，效果是「不会在等待期间睡过去」。已经睡着的机器仍然叫不醒 ——
+    /// 这一点在界面提示里写清楚了。
+    /// </para>
+    /// </summary>
+    private void UpdateWakeWindow()
+    {
+        if (!_workspace.Configurations.Settings.ScheduledRun.WakeBeforeStart)
+        {
+            ReleaseWake();
+            return;
+        }
+
+        DateTimeOffset now = DateTimeOffset.Now;
+        TimeSpan window = TimeSpan.FromMinutes(5);
+        bool soon = _workspace.Configurations.Timers
+            .Where(entry => entry.Enabled)
+            .Select(entry => TimerRules.NextOccurrence(entry, now))
+            .Any(next => next is { } at && at - now <= window);
+
+        if (soon)
+        {
+            if (_wakeToken is null)
+            {
+                _wakeToken = SleepGuard.Acquire();
+                _workspace.Log.Info("Timer", Strings.T("Code.TimerRunner.010", "定时即将到点，已阻止系统休眠"), "timer");
+            }
+        }
+        else
+        {
+            ReleaseWake();
+        }
+    }
+
+    private void ReleaseWake()
+    {
+        if (_wakeToken is null)
+        {
+            return;
+        }
+
+        _wakeToken.Dispose();
+        _wakeToken = null;
+        _workspace.Log.Info("Timer", Strings.T("Code.TimerRunner.011", "已解除定时前的防休眠"), "timer");
+    }
 
     private void Report(TimerEntry entry, string message, bool fired, LogLevel level)
     {

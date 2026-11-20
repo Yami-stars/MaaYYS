@@ -122,9 +122,6 @@
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
-                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -208,11 +205,11 @@
                      把事件转给外层，否则鼠标停在目录上滚不动只能拖滚动条。 -->
                 <ScrollViewer x:Name="NavScroll"
                               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              Margin="0,2,0,0">
+                              Margin="0,0,0,0">
                     <ListBox x:Name="NavList" ItemsSource="{Binding Sections}"
                              SelectedItem="{Binding Selected, Mode=TwoWay}"
                              ItemContainerStyle="{StaticResource SettingsNavItemStyle}"
-                             Background="Transparent" BorderThickness="0" Padding="0,2"
+                             Background="Transparent" BorderThickness="0" Padding="0,1"
                              PreviewMouseWheel="NavList_PreviewMouseWheel"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled">
