@@ -14,7 +14,8 @@ namespace MaaYys.App.ViewModels;
 /// 点目录滚到对应分节，滚动手动翻页时左栏高亮跟着走。
 /// </para>
 /// <para>
-/// 十二个分类：外观 / 窗口 / 连接 / 启动 / 运行 / 通知 / 更新 / 公告 / 日志与缓存 / 引导 / 关于 / 远程控制（高级）。
+/// 分类顺序：切换配置 / 定时执行 / 外观 / 窗口 / 连接 / 启动 / 运行 / 通知 / 更新 / 公告 /
+/// 日志与缓存 / 引导 / 关于 / 远程控制（高级）。
 /// 「远程控制」默认收在「显示高级设置」后面。<c>IsExpanded</c> 控制分节折叠，默认全展开。
 /// </para>
 /// </summary>
@@ -34,6 +35,10 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public SettingsViewModel(InstanceWorkspace? workspace)
     {
+        Add("切换配置", "Settings.SwitchConfiguration", "Settings.Search.SwitchConfiguration", AppIcons.Swap,
+            () => new SwitchConfigurationViewModel(workspace));
+        Add("定时执行", "Settings.ScheduledRun", "Settings.Search.ScheduledRun", AppIcons.Clock,
+            () => new ScheduledRunSettingsViewModel(workspace));
         Add("外观", "Settings.Appearance", "Settings.Search.Appearance", AppIcons.Palette,
             () => new AppearanceSettingsViewModel(workspace));
         Add("窗口", "Settings.Window", "Settings.Search.Window", AppIcons.Window,
@@ -44,8 +49,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             () => new StartupSettingsViewModel(workspace));
         Add("运行", "Settings.Run", "Settings.Search.Run", AppIcons.Bolt,
             () => new RunSettingsViewModel(workspace));
-        Add("定时执行", "Settings.ScheduledRun", "Settings.Search.ScheduledRun", AppIcons.Clock,
-            () => new ScheduledRunSettingsViewModel(workspace));
         Add("通知", "Settings.Notification", "Settings.Search.Notification", AppIcons.Bell,
             () => new NotificationSettingsViewModel(workspace));
         Add("更新", "Settings.Update", "Settings.Search.Update", AppIcons.Refresh,

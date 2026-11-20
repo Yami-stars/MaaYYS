@@ -347,6 +347,36 @@ public sealed class ConfigurationStore
     }
 
     /// <summary>
+    /// 以 <paramref name="sourceName"/> 的内容为快照、用 <paramref name="newName"/> 另存一组，
+    /// 并切为当前。给「切换配置」页的「添加」用：把当前一键长草里的任务与选项整体存成新配置。
+    /// <para>
+    /// 重名不静默改名 —— 调用方（UI）应先判重并提示；这里只在极端并发下兜底加序号，
+    /// 因为直接把用户输入改掉会让人以为保存成功、实际存到了别的名字下。
+    /// </para>
+    /// </summary>
+    public TaskConfiguration? DuplicateAs(string sourceName, string newName)
+    {
+        TaskConfiguration? copy = null;
+        lock (_gate)
+        {
+            TaskConfiguration? source = FindCore(sourceName) ?? _ordered.FirstOrDefault();
+            if (source is null)
+            {
+                return null;
+            }
+
+            string target = string.IsNullOrWhiteSpace(newName) ? NextNameCore() : newName.Trim();
+            copy = source.Clone(UniqueNameCore(target));
+            _ordered.Insert(_ordered.IndexOf(source) + 1, copy);
+            Current = copy.Name;
+            SaveCore();
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return copy;
+    }
+
+    /// <summary>
     /// 删除配置组。**允许删空**——配置组不像实例那样是 UI 的立足点，
     /// 删空后由 UI 提示「新建配置组」，不会出现无处置身的情况。
     /// 删除的是当前组时，Current 落到相邻组（无剩余则为 null）。

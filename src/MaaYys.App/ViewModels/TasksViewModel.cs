@@ -357,6 +357,10 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         if (workspace is not null)
         {
             workspace.CurrentChanged += OnWorkspaceCurrentChanged;
+
+            // 「切换配置」页可以直接改 Current / 增删配置组，本页要跟着换队列，
+            // 否则设置里切了配置，回到任务页还是旧的任务列表。
+            workspace.Configurations.Changed += OnConfigurationsChanged;
         }
 
         ResetTaskCommand = new RelayCommand(_ => ResetTaskOptions(), _ => SelectedQueueItem is not null && OptionRows.Count > 0);
@@ -1913,6 +1917,42 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         {
             _workspace.CurrentChanged -= OnWorkspaceCurrentChanged;
         }
+    }
+
+    /// <summary>
+    /// 配置组变化（增删 / 改名 / 切换 Current）。只在当前指针与本页选中的组不一致时
+    /// 重新加载队列与参数，避免本页自己的编辑落盘（Touch → Changed）反过来触发重载。
+    /// </summary>
+    private void OnConfigurationsChanged(object? sender, EventArgs e)
+    {
+        if (_workspace is null || _loading)
+        {
+            return;
+        }
+
+        string current = _workspace.Configurations.Current ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(current)
+            && !string.Equals(current, _selectedConfiguration, StringComparison.Ordinal))
+        {
+            SelectedConfiguration = current;
+            return;
+        }
+
+        // 名称集合可能变了（新建 / 删除 / 改名）：只重填下拉候选，不动队列
+        IReadOnlyList<TaskConfiguration> groups = _workspace.Configurations.Configurations;
+        if (groups.Count == ConfigurationNames.Count
+            && groups.Select(g => g.Name).SequenceEqual(ConfigurationNames, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        ConfigurationNames.Clear();
+        foreach (TaskConfiguration group in groups)
+        {
+            ConfigurationNames.Add(group.Name);
+        }
+
+        OnPropertyChanged(nameof(SelectedConfiguration));
     }
 
     /// <summary>切换实例后刷新共用区的下拉与可运行提示。</summary>

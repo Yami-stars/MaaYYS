@@ -1,0 +1,203 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows.Input;
+using MaaYys.App.Services;
+using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
+
+namespace MaaYys.App.ViewModels;
+
+/// <summary>
+/// 设置页「切换配置」（全局配置，排在第一项）：上方下拉切换配置组，
+/// 下方输入名字 + 添加，把**当前一键长草里的任务与选项**整体另存成新配置组。
+/// <para>
+/// 这里不自己维护任务数据：配置组本身就是任务列表与选项的落点（每次改动都已写进
+/// <see cref="ConfigurationStore"/>），所以「保存当前」= 以当前组为源做一次
+/// <see cref="ConfigurationStore.DuplicateAs"/>，切过去即可看到同一份内容。
+/// </para>
+/// </summary>
+public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
+{
+    /// <summary>刷新下拉时暂停回写，避免重建列表的过程中误触发切换。</summary>
+    private bool _loading;
+
+    private string _selectedConfiguration = string.Empty;
+    private string _newConfigurationName = string.Empty;
+
+    public SwitchConfigurationViewModel()
+        : this(null)
+    {
+    }
+
+    public SwitchConfigurationViewModel(InstanceWorkspace? workspace)
+        : base(workspace)
+    {
+        AddConfigurationCommand = new RelayCommand(_ => AddConfiguration(), _ => Workspace is not null);
+        DeleteConfigurationCommand = new RelayCommand(p => DeleteConfiguration(p as string));
+
+        if (workspace is not null)
+        {
+            workspace.Configurations.Changed += OnStoreChanged;
+        }
+
+        Refresh(Workspace?.Configurations.Current);
+    }
+
+    /// <summary>全部配置组名（下拉项，顺序与配置文件一致）。</summary>
+    public ObservableCollection<string> Configurations { get; } = [];
+
+    /// <summary>「添加」按钮：把当前配置另存为输入框里的名字。</summary>
+    public ICommand AddConfigurationCommand { get; }
+
+    /// <summary>下拉项里的垃圾桶：删除该配置组。</summary>
+    public ICommand DeleteConfigurationCommand { get; }
+
+    /// <summary>当前选中的配置组，改动即切换（写回 <c>Current</c> 指针）。</summary>
+    public string SelectedConfiguration
+    {
+        get => _selectedConfiguration;
+        set
+        {
+            if (!SetProperty(ref _selectedConfiguration, value ?? string.Empty) || _loading || Workspace is null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return;
+            }
+
+            if (Workspace.Configurations.SetCurrent(value))
+            {
+                Message = string.Format(
+                    Strings.T("Code.SwitchConfigurationViewModel.003", "已切换到配置组「{0}」"), value);
+                Log(Message);
+            }
+        }
+    }
+
+    /// <summary>新配置组的名字（输入框）。</summary>
+    public string NewConfigurationName
+    {
+        get => _newConfigurationName;
+        set => SetProperty(ref _newConfigurationName, value ?? string.Empty);
+    }
+
+    /// <summary>把当前配置的组织结构与任务选项整体另存成新组，并切过去。</summary>
+    public void AddConfiguration()
+    {
+        if (Workspace is null)
+        {
+            return;
+        }
+
+        string name = (NewConfigurationName ?? string.Empty).Trim();
+        if (name.Length == 0)
+        {
+            Message = Strings.T("Code.SwitchConfigurationViewModel.004", "请先填写配置名称");
+            return;
+        }
+
+        if (name.Length > TaskConfiguration.MaxNameLength)
+        {
+            Message = string.Format(
+                Strings.T("Code.SwitchConfigurationViewModel.005", "配置名称不能超过 {0} 个字符"),
+                TaskConfiguration.MaxNameLength);
+            return;
+        }
+
+        if (Workspace.Configurations.Find(name) is not null)
+        {
+            Message = string.Format(
+                Strings.T("Code.SwitchConfigurationViewModel.006", "已存在同名配置组「{0}」，请换一个名字"), name);
+            return;
+        }
+
+        TaskConfiguration? source = Workspace.Configurations.CurrentConfiguration;
+        TaskConfiguration? created = Workspace.Configurations.DuplicateAs(source?.Name ?? string.Empty, name);
+        if (created is null)
+        {
+            Message = Strings.T("Code.SwitchConfigurationViewModel.007", "保存失败：当前没有可复制的配置组");
+            return;
+        }
+
+        NewConfigurationName = string.Empty;
+        Refresh(created.Name);
+        Message = string.Format(
+            Strings.T("Code.SwitchConfigurationViewModel.008", "已保存为「{0}」并切换到该配置"), created.Name);
+        Log(Message);
+    }
+
+    /// <summary>删除一个配置组（下拉项垃圾桶调用）。</summary>
+    public void DeleteConfiguration(string? name)
+    {
+        if (Workspace is null || string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        if (Workspace.Configurations.Configurations.Count <= 1)
+        {
+            Message = Strings.T("Code.SwitchConfigurationViewModel.009", "至少要保留一个配置组");
+            return;
+        }
+
+        if (!Workspace.Configurations.Remove(name, out string? error))
+        {
+            Message = string.Format(
+                Strings.T("Code.SwitchConfigurationViewModel.010", "删除失败：{0}"), error);
+            return;
+        }
+
+        // 定时计划指向它的条目回落到当前组，实例绑定一并清掉，避免指向不存在的组
+        Workspace.Configurations.RetargetTimers(name, Workspace.Configurations.Current);
+        Workspace.DetachConfiguration(name);
+
+        Refresh(Workspace.Configurations.Current);
+        Message = string.Format(
+            Strings.T("Code.SwitchConfigurationViewModel.011", "已删除配置组「{0}」"), name);
+        Log(Message, MaaYys.Engine.Logging.LogLevel.Warn);
+    }
+
+    private void Refresh(string? select)
+    {
+        _loading = true;
+        try
+        {
+            Configurations.Clear();
+
+            if (Workspace is not null)
+            {
+                foreach (TaskConfiguration group in Workspace.Configurations.Configurations)
+                {
+                    Configurations.Add(group.Name);
+                }
+
+                string target = SelectName(select);
+                _selectedConfiguration = target;
+                OnPropertyChanged(nameof(SelectedConfiguration));
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string SelectName(string? wanted)
+    {
+        if (!string.IsNullOrWhiteSpace(wanted) && Configurations.Contains(wanted))
+        {
+            return wanted;
+        }
+
+        return Configurations.FirstOrDefault() ?? string.Empty;
+    }
+
+    private void OnStoreChanged(object? sender, EventArgs e)
+    {
+        // 任何来源的改动（本页增删、实例页改名、切 Current）都让下拉重新对齐
+        Refresh(Workspace?.Configurations.Current);
+    }
+}

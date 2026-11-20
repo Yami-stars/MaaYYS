@@ -1096,7 +1096,21 @@
     "ScheduledRunSettingsView.Custom": "自定义配置选择 ?",
     "ScheduledRunSettingsView.ConfigTooltip": "该时段要运行的配置组",
     "Code.ScheduledRunSettingsViewModel.008": "跟随当前配置组",
-    "ScheduledRunSettingsView.Global": "此选项页为全局配置"
+    "ScheduledRunSettingsView.Global": "此选项页为全局配置",
+    "Settings.SwitchConfiguration": "切换配置",
+    "Settings.Search.SwitchConfiguration": "配置 切换 保存 另存 配置组 方案",
+    "SwitchConfigurationView.Name": "配置名称",
+    "SwitchConfigurationView.Add": "添加",
+    "SwitchConfigurationView.Delete.ToolTip": "删除该配置组",
+    "Code.SwitchConfigurationViewModel.003": "已切换到配置组「{0}」",
+    "Code.SwitchConfigurationViewModel.004": "请先填写配置名称",
+    "Code.SwitchConfigurationViewModel.005": "配置名称不能超过 {0} 个字符",
+    "Code.SwitchConfigurationViewModel.006": "已存在同名配置组「{0}」，请换一个名字",
+    "Code.SwitchConfigurationViewModel.007": "保存失败：当前没有可复制的配置组",
+    "Code.SwitchConfigurationViewModel.008": "已保存为「{0}」并切换到该配置",
+    "Code.SwitchConfigurationViewModel.009": "至少要保留一个配置组",
+    "Code.SwitchConfigurationViewModel.010": "删除失败：{0}",
+    "Code.SwitchConfigurationViewModel.011": "已删除配置组「{0}」"
   },
   "en-US": {
     "AboutSettingsView.TextBlock1.Text": "About",
@@ -2195,6 +2209,20 @@
     "ScheduledRunSettingsView.Custom": "Choose a configuration per slot ?",
     "ScheduledRunSettingsView.ConfigTooltip": "Configuration to run for this slot",
     "Code.ScheduledRunSettingsViewModel.008": "Follow current configuration",
-    "ScheduledRunSettingsView.Global": "This page is global"
+    "ScheduledRunSettingsView.Global": "This page is global",
+    "Settings.SwitchConfiguration": "Switch configuration",
+    "Settings.Search.SwitchConfiguration": "configuration switch save profile",
+    "SwitchConfigurationView.Name": "Configuration name",
+    "SwitchConfigurationView.Add": "Add",
+    "SwitchConfigurationView.Delete.ToolTip": "Delete this configuration",
+    "Code.SwitchConfigurationViewModel.003": "Switched to configuration \"{0}\"",
+    "Code.SwitchConfigurationViewModel.004": "Enter a configuration name first",
+    "Code.SwitchConfigurationViewModel.005": "The name cannot exceed {0} characters",
+    "Code.SwitchConfigurationViewModel.006": "A configuration named \"{0}\" already exists",
+    "Code.SwitchConfigurationViewModel.007": "Save failed: no configuration to copy",
+    "Code.SwitchConfigurationViewModel.008": "Saved as \"{0}\" and switched to it",
+    "Code.SwitchConfigurationViewModel.009": "Keep at least one configuration",
+    "Code.SwitchConfigurationViewModel.010": "Delete failed: {0}",
+    "Code.SwitchConfigurationViewModel.011": "Deleted configuration \"{0}\""
   }
 }

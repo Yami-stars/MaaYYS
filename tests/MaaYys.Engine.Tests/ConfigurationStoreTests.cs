@@ -149,6 +149,51 @@ public sealed class ConfigurationStoreTests : IDisposable
     }
 
     [Fact]
+    public void DuplicateAs_ShouldSaveSnapshotUnderGivenName_AndSwitchToIt()
+    {
+        ConfigurationStore store = LoadedStore();
+        TaskConfiguration source = store.CurrentConfiguration!;
+        source.Tasks.Add(new TaskSelection { Name = "自动御魂", Options = { ["层数"] = "8" } });
+        source.GlobalOptions["关卡"] = "1-7";
+        store.Touch(source.Name);
+
+        TaskConfiguration? copy = store.DuplicateAs(source.Name, "刷御魂");
+
+        Assert.NotNull(copy);
+        Assert.Equal("刷御魂", copy!.Name);
+        Assert.Equal("刷御魂", store.Current);
+        Assert.Equal("刷御魂", store.CurrentConfiguration!.Name);
+
+        // 任务与全局选项整体复制过去
+        Assert.Equal("自动御魂", copy.Tasks[0].Name);
+        Assert.Equal("8", copy.Tasks[0].GetOption("层数"));
+        Assert.Equal("1-7", copy.GlobalOptions["关卡"]);
+
+        // 深拷贝：改副本不影响原组
+        copy.Tasks[0].SetOption("层数", "11");
+        Assert.Equal("8", source.Tasks[0].GetOption("层数"));
+
+        // 落盘后仍在
+        ConfigurationStore reloaded = LoadedStore();
+        Assert.Equal("刷御魂", reloaded.Current);
+        Assert.NotNull(reloaded.Find("刷御魂"));
+    }
+
+    [Fact]
+    public void DuplicateAs_ShouldKeepNamesUnique()
+    {
+        ConfigurationStore store = LoadedStore();
+        string source = store.CurrentConfiguration!.Name;
+
+        TaskConfiguration? first = store.DuplicateAs(source, "甲");
+        TaskConfiguration? second = store.DuplicateAs(source, "甲");
+
+        Assert.Equal("甲", first!.Name);
+        Assert.Equal("甲 2", second!.Name);   // UniqueNameCore 的编号格式是「名字 2」
+        Assert.Equal(3, store.Configurations.Count);
+    }
+
+    [Fact]
     public void Remove_ShouldMoveCurrentToNeighbour()
     {
         ConfigurationStore store = LoadedStore();
