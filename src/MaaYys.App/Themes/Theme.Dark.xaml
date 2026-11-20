@@ -54,6 +54,8 @@
 
     <!-- 区块描边（P6.6）：比 BorderBrush 淡一档，用来「圈出区域」但不制造色块感 -->
     <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#30303A" />
+    <!-- 区块内部分隔线（v3.33）：暗色下要比 #30303A 亮一档才分得开（对齐 BorderBrush 的亮度） -->
+    <SolidColorBrush x:Key="DividerBrush" Color="#3A3A44" />
 
     <!-- 任务行底色（P6.21）：与明色同一语义 —— 灰＝未跑、绿＝成功、红＝失败。
          暗色下不能照搬浅色值（#E6F4EA 这种亮底会把整列照成灯箱），

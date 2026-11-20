@@ -305,28 +305,35 @@
             <!-- ============ 内容 ============ -->
             <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" Margin="8" />
 
-            <!-- ============ 应用内 Toast 横幅（P6.3：队列关键节点轻提示，4 秒自隐） ============ -->
-            <Border Grid.Row="2" VerticalAlignment="Top" HorizontalAlignment="Center"
-                    Margin="0,18,0,0" Padding="16,12" MaxWidth="420"
+            <!-- ============ 应用内 Toast 横幅（P6.3：队列关键节点轻提示，4 秒自隐） ============
+                 位置照参考图放在**右上角**：左边是程序图标，右边两行「结果 + 这一刻的时间」。
+                 与「游戏资源」卡片同处一个角落，靠 ZIndex 压在上面（资源卡是常驻的，Toast 是瞬时的）。 -->
+            <Border Grid.Row="2" Panel.ZIndex="20"
+                    VerticalAlignment="Top" HorizontalAlignment="Right"
+                    Margin="0,12,12,0" Padding="14,10" MaxWidth="380"
                     Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
                     CornerRadius="10"
                     Visibility="{Binding ToastVisible, Converter={StaticResource BoolToVisibility}}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.35" />
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.20" />
                 </Border.Effect>
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{Binding ToastTitle}" FontWeight="SemiBold" FontSize="13"
+                    <Image Grid.Column="0" Source="/Assets/MaaYys.ico" Width="26" Height="26"
+                           VerticalAlignment="Top" Margin="0,1,10,0" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding ToastTitle}" FontSize="13" TextWrapping="Wrap"
                                    Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-                        <TextBlock Text="{Binding ToastMessage}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding ToastMessage}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                     </StackPanel>
-                    <Button Grid.Column="1" Width="24" Height="24" Margin="10,0,0,0"
+                    <Button Grid.Column="2" Width="24" Height="24" Margin="10,0,0,0"
+                            VerticalAlignment="Top"
                             Background="Transparent" BorderThickness="0"
                             Foreground="{DynamicResource ForegroundSecondaryBrush}"
                             Command="{Binding HideToastCommand}" ToolTip="{l10n:Loc MainWindow.Button3.ToolTip}">

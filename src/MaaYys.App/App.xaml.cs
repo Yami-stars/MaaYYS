@@ -381,6 +381,16 @@ public partial class App : Application
                     await Task.Delay(700);
                 }
 
+                // 调试：--demo-toast 弹一条「添加配置成功」样式的主内提示，
+                // 用于无人值守截图核对右上角 Toast（图标 + 结果 + 时间那两行）。
+                if (e.Args.Contains("--demo-toast"))
+                {
+                    viewModel?.ShowToast(
+                        string.Format("配置 <{0}> 添加成功", DateTime.Now.ToString("yy/MM/dd HH:mm:ss")),
+                        DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"));
+                    await Task.Delay(320);
+                }
+
                 // 可选：切到「高级设置」二级页（--right-tab 1），校验全局选项与编译预览
                 if (ReadOption(e.Args, "--right-tab") is { } rightTabRaw
                     && int.TryParse(rightTabRaw, out int rightTab)

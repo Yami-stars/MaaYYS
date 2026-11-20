@@ -93,10 +93,14 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
         }
 
         string name = (NewConfigurationName ?? string.Empty).Trim();
-        if (name.Length == 0)
+        bool autoNamed = name.Length == 0;
+
+        // 输入框空着就按当前时间起名（26/11/20 22:45:28），省得用户先想名字。
+        // 「一个时刻」只取一次：名字里的时分秒和 Toast 第二行必须一致，否则会差 1 秒。
+        DateTime stamp = DateTime.Now;
+        if (autoNamed)
         {
-            Message = Strings.T("Code.SwitchConfigurationViewModel.004", "请先填写配置名称");
-            return;
+            name = stamp.ToString("yy/MM/dd HH:mm:ss");
         }
 
         if (name.Length > TaskConfiguration.MaxNameLength)
@@ -107,7 +111,8 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
             return;
         }
 
-        if (Workspace.Configurations.Find(name) is not null)
+        // 手打的名字撞名要报错；自动生成的时间名撞名交给 store 去重（追加编号）
+        if (!autoNamed && Workspace.Configurations.Find(name) is not null)
         {
             Message = string.Format(
                 Strings.T("Code.SwitchConfigurationViewModel.006", "已存在同名配置组「{0}」，请换一个名字"), name);
@@ -124,9 +129,16 @@ public sealed class SwitchConfigurationViewModel : SettingsSectionViewModel
 
         NewConfigurationName = string.Empty;
         Refresh(created.Name);
-        Message = string.Format(
-            Strings.T("Code.SwitchConfigurationViewModel.008", "已保存为「{0}」并切换到该配置"), created.Name);
-        Log(Message);
+
+        // 成功不再往卡片里写一行字：结果由右上角 Toast 承担，卡片高度保持稳定
+        Message = string.Empty;
+        Log(string.Format(
+            Strings.T("Code.SwitchConfigurationViewModel.008", "已保存为「{0}」并切换到该配置"), created.Name));
+
+        // 右上角轻提示（照参考图：标题写结果，第二行是这一刻的时间）
+        Workspace.Notifier.ShowToast(
+            string.Format(Strings.T("Code.SwitchConfigurationViewModel.012", "配置 <{0}> 添加成功"), created.Name),
+            stamp.ToString("yyyy/MM/dd HH:mm:ss"));
     }
 
     /// <summary>删除一个配置组（下拉项垃圾桶调用）。</summary>

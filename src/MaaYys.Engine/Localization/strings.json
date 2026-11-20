@@ -265,7 +265,6 @@
     "Settings.Advanced.Show": "显示高级设置",
     "Settings.Advanced.Hide": "隐藏高级设置",
     "Settings.Advanced": "高级设置",
-    "Settings.Search.Placeholder": "搜索设置",
     "Settings.Search.Empty": "没有匹配的设置分类",
     "Settings.Search.Appearance": "主题 明暗 深色 浅色 语言 字体 颜色",
     "Settings.Search.Window": "托盘 最小化 关闭 标题栏 窗口",
@@ -1103,15 +1102,16 @@
     "SwitchConfigurationView.Name": "配置名称",
     "SwitchConfigurationView.Add": "添加",
     "SwitchConfigurationView.Delete.ToolTip": "删除该配置组",
+    "SwitchConfigurationView.Delete.Confirm": "确定要删除配置 <{0}> 吗？此操作不可恢复。",
     "Code.SwitchConfigurationViewModel.003": "已切换到配置组「{0}」",
-    "Code.SwitchConfigurationViewModel.004": "请先填写配置名称",
     "Code.SwitchConfigurationViewModel.005": "配置名称不能超过 {0} 个字符",
     "Code.SwitchConfigurationViewModel.006": "已存在同名配置组「{0}」，请换一个名字",
     "Code.SwitchConfigurationViewModel.007": "保存失败：当前没有可复制的配置组",
     "Code.SwitchConfigurationViewModel.008": "已保存为「{0}」并切换到该配置",
     "Code.SwitchConfigurationViewModel.009": "至少要保留一个配置组",
     "Code.SwitchConfigurationViewModel.010": "删除失败：{0}",
-    "Code.SwitchConfigurationViewModel.011": "已删除配置组「{0}」"
+    "Code.SwitchConfigurationViewModel.011": "已删除配置组「{0}」",
+    "Code.SwitchConfigurationViewModel.012": "配置 <{0}> 添加成功"
   },
   "en-US": {
     "AboutSettingsView.TextBlock1.Text": "About",
@@ -1379,7 +1379,6 @@
     "Settings.Advanced.Show": "Show advanced settings",
     "Settings.Advanced.Hide": "Hide advanced settings",
     "Settings.Advanced": "Advanced",
-    "Settings.Search.Placeholder": "Search settings",
     "Settings.Search.Empty": "No matching settings",
     "Settings.Search.Appearance": "theme dark light language font colour color",
     "Settings.Search.Window": "tray minimize close title bar window",
@@ -2217,14 +2216,15 @@
     "SwitchConfigurationView.Name": "Configuration name",
     "SwitchConfigurationView.Add": "Add",
     "SwitchConfigurationView.Delete.ToolTip": "Delete this configuration",
+    "SwitchConfigurationView.Delete.Confirm": "Delete configuration <{0}>? This cannot be undone.",
     "Code.SwitchConfigurationViewModel.003": "Switched to configuration \"{0}\"",
-    "Code.SwitchConfigurationViewModel.004": "Enter a configuration name first",
     "Code.SwitchConfigurationViewModel.005": "The name cannot exceed {0} characters",
     "Code.SwitchConfigurationViewModel.006": "A configuration named \"{0}\" already exists",
     "Code.SwitchConfigurationViewModel.007": "Save failed: no configuration to copy",
     "Code.SwitchConfigurationViewModel.008": "Saved as \"{0}\" and switched to it",
     "Code.SwitchConfigurationViewModel.009": "Keep at least one configuration",
     "Code.SwitchConfigurationViewModel.010": "Delete failed: {0}",
-    "Code.SwitchConfigurationViewModel.011": "Deleted configuration \"{0}\""
+    "Code.SwitchConfigurationViewModel.011": "Deleted configuration \"{0}\"",
+    "Code.SwitchConfigurationViewModel.012": "Configuration <{0}> added"
   }
 }

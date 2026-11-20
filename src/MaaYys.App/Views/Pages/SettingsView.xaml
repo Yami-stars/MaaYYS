@@ -58,7 +58,7 @@
         <Style x:Key="SettingsNavItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Padding" Value="12,6" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -173,52 +173,30 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== 左：目录 ===== -->
-        <Border Grid.Column="0" Margin="0,0,28,0" Padding="7" CornerRadius="9"
+        <!-- 卡片不再吃 Padding：搜索行、通栏分隔线、选中行的底色都要顶到卡片边线（照参考图）。 -->
+        <Border Grid.Column="0" Margin="0,0,28,0" Padding="0" CornerRadius="9"
                 Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1">
 
             <DockPanel>
-                <!-- 搜索：分类名 + 关键词，输入即时过滤。
-                     整块已经在目录白卡片里，再给搜索框描一圈边就成了「框里套框」，所以这里不画边框。 -->
-                <Border DockPanel.Dock="Top" Height="34" Margin="0,0,0,10" CornerRadius="8"
-                        Background="Transparent">
-                    <Grid Margin="9,0,4,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0">
-                            <TextBlock Text="{l10n:Loc Settings.Search.Placeholder}" FontSize="12"
-                                       VerticalAlignment="Center" IsHitTestVisible="False"
-                                       Foreground="{DynamicResource ForegroundSecondaryBrush}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBox x:Name="SearchBox" FontSize="12.5" BorderThickness="0" Background="Transparent"
-                                     VerticalContentAlignment="Center" Padding="0"
-                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-                        </Grid>
-                        <Path Grid.Column="1" Width="14" Height="14" VerticalAlignment="Center"
-                              Margin="8,0,0,0" IsHitTestVisible="False"
-                              Data="M7,2.4 A4.6,4.6 0 1 0 7.01,2.4 M10.4,10.4 L13.8,13.8"
-                              Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                    </Grid>
-                </Border>
+                <!-- 搜索行：只有一枚放大镜贴在右侧，不放占位文字；下面一条通栏分隔线把它和列表分开。 -->
+                <Grid DockPanel.Dock="Top" Height="30">
+                    <TextBox x:Name="SearchBox" FontSize="12.5" BorderThickness="0" Background="Transparent"
+                             VerticalContentAlignment="Center" Padding="10,0,28,0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <Path Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Margin="0,0,11,0" IsHitTestVisible="False"
+                          Data="M7,2.4 A4.6,4.6 0 1 0 7.01,2.4 M10.4,10.4 L13.8,13.8"
+                          Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Grid>
+                <Border DockPanel.Dock="Top" Height="1"
+                        Background="{DynamicResource DividerBrush}" />
 
                 <!-- 高级设置开关：固定贴底，目录长了也不会被挤走。
-                     上下留白都收到最小：分隔线→文字、文字→卡片底边各约 10px（125% 下）。
-                     底部负 margin 抵掉卡片的 Padding=7，否则文字到卡片底边会比上面宽出一截。 -->
-                <Border DockPanel.Dock="Bottom" Margin="0,4,0,-4" Padding="0,2,0,0"
-                        BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
+                     分隔线通栏，按钮两侧各留 6 DIP，上下留白对称（125% 下各约 12px）。 -->
+                <Border DockPanel.Dock="Bottom" Margin="0,4,0,0" Padding="6,3,6,3"
+                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
                     <Button Style="{StaticResource AdvancedToggleButton}"
                             Content="{Binding AdvancedToggleText}"
                             Command="{Binding ToggleAdvancedCommand}" />

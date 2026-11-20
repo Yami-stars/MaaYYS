@@ -54,6 +54,9 @@
 
     <!-- 区块描边（P6.6）：比 BorderBrush 淡一档，用来「圈出区域」但不制造色块感 -->
     <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#E6E6EA" />
+    <!-- 区块内部分隔线（v3.33）：比 SurfaceBorderBrush 再深一点点，
+         参考图里那条线在 125% 下读数是 #E0E0E0 —— 用 #E6E6EA 画出来偏淡，几乎看不见。 -->
+    <SolidColorBrush x:Key="DividerBrush" Color="#E0E0E0" />
 
     <!-- 任务行底色（P6.21）：整行的底色＝这条任务的运行结果，而不是「有没有勾」。
          未运行（含刚勾上还没跑）灰、跑完成功绿、失败红 —— 与右下角色条、
