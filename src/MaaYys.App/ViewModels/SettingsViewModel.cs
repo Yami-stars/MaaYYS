@@ -44,6 +44,8 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             () => new StartupSettingsViewModel(workspace));
         Add("运行", "Settings.Run", "Settings.Search.Run", AppIcons.Bolt,
             () => new RunSettingsViewModel(workspace));
+        Add("定时执行", "Settings.ScheduledRun", "Settings.Search.ScheduledRun", AppIcons.Clock,
+            () => new ScheduledRunSettingsViewModel(workspace));
         Add("通知", "Settings.Notification", "Settings.Search.Notification", AppIcons.Bell,
             () => new NotificationSettingsViewModel(workspace));
         Add("更新", "Settings.Update", "Settings.Search.Update", AppIcons.Refresh,

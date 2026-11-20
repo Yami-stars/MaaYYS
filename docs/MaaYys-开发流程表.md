@@ -337,6 +337,7 @@
 | **v3.22** | **2026-11-20** | **彩虹文字改成真滚动**：从用户录屏（MAA v6.22.0，1008×756、10fps 抽 144 帧）逐帧采样标题栏「检测到资源更新」那条，色相依次 红(201,26,35)→橙(232,163,9)→黄(241,196,32)→绿(96,198,91)→青(80,171,207)→蓝(51,112,223)→品红(225,79,140)，**一整圈 3.6–4.2 秒**（取 4s），方向为递增。`RainbowTextBlock` 从「静态 HSV 渐变」改为 `DispatcherTimer`(40ms) 推进色相偏移，逐字 `HueStep=14°` 不变；颜色取自 360 个预冻结画刷，逐帧零分配；`UiMotion.Enabled` 关闭时自动停在静态彩虹；控件卸载即停表；测试数不变 511 |
 | **v3.23** | **2026-11-20** | **任务栏闪烁照录屏复刻**：解析用户全屏录像（1920×1080 / 60fps / 15.5s），锁定任务栏按钮 x494–555、y1030–1079，逐帧得到「橙色背景 ⇄ 原背景」的切换：**每次亮/灭 67–100ms（周期≈150ms）、一段 7 次≈1.0s**。同时实测 `FlashWindowEx` 做不到——单次调用只常亮、TRAY/STOP 快速交替被外壳合并（STOP 需 ~275ms 生效）。改为 `TaskbarIconBlinker`：把 `Window.Icon` 染成橙色与原图标来回切，100ms 一翻（75ms 会被任务栏重绘吞掉，实测恒为原色）、7 次≈1.4s；`ModalHost` 去掉 `FlashWindowEx` 相关 P/Invoke；测试数不变 511 |
 | **v3.24** | **2026-11-20** | **任务栏闪烁的真正成因（用户点破）**：闪的是**弹窗自己的任务栏按钮**。之前弹窗是 `ShowInTaskbar=false`，整个程序只有一个按钮且它属于前台窗口 → 系统直接跳过闪烁。改为：`ModalHost` 用原生 `ShowDialog`（不再铺挡板拦点击）+ 给弹窗 `ShowInTaskbar=true` 与真实图标；点击被模态拦住的主窗口时，系统自己给按钮播「橙 ⇄ 原色」动画。实测 225 ⇄ 408，约 100ms 一换、7 次，与 MAA 录屏一致；测试数不变 511 |
+| **v3.25** | **2026-11-20** | **新增设置页「定时执行」**（照 MAA 截图）：全局 8 个固定时段 + 4 个开关（唤醒计算机 / 强制启动 / 执行前通知 / 自定义配置选择）。引擎侧新增 `ScheduledRunSettings`（8 格 + 四开关，接进 `AppSettings` 的 Sanitize/CopyFrom，落盘 `scheduled_run`）；页面改动把启用时段同步成 `TimerEntry`（Id `scheduled-1…8`）交给既有 `TimerScheduler`，「定时任务」页看到的是同一批数据；新增 1 个 VM、1 个 View 与 6 条引擎测试（511 → 517） |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1648,3 +1649,39 @@ internal static bool FlashWindowEx(
 **代价**：弹窗开着时任务栏会多一个按钮（MAA 也是这样，闪的就是它）。
 
 **验证**：build 0/0；test 511/511；程序启动冒烟正常。
+
+### 37. 设置页「定时执行」（2026-11-20）
+
+按用户给的 MAA 截图实现：一页 8 个固定时段 + 4 个开关，作用域是全局配置。
+
+**结构**
+
+| 层 | 文件 | 内容 |
+|---|---|---|
+| 引擎 | `Config/ScheduledRunSettings.cs` | `SlotCount = 8`、`ScheduledSlot`（启停 / 时 / 分 / 配置组）、四个开关；`Sanitize` 补/裁到 8 格并夹取时间，`CopyFrom` 逐格原地赋值（不换集合实例） |
+| 引擎 | `Config/AppSettings.cs` | 新增 `scheduled_run` 段（属性 / Sanitize / CopyFrom 三处同步） |
+| 界面 | `ViewModels/ScheduledRunSettingsViewModel.cs` | 8 个 `ScheduledSlotViewModel` + 四开关 + 配置组候选；任何改动 → `SaveSettings()` → `SyncTimers()` |
+| 界面 | `Views/Pages/Settings/ScheduledRunSettingsView.xaml` | 4 个复选框 + 8 行时段（复选 / 时 / : / 分 / 配置下拉） |
+| 注册 | `SettingsViewModel` / `SettingsView.xaml` | 目录插在「运行设置」之后，图标用 `AppIcons.Clock`；新增 16 条中英文案 |
+
+**与原「定时任务」页的关系**：不另建调度。启用某个时段时，把它同步成一条 `TimerEntry`
+（Id 固定 `scheduled-N`，`Weekdays = AllWeekdays`，`ForceStart` 取全局开关），交给既有
+`TimerScheduler` 轮询；关掉时段就把这条删掉。两页编辑同一批数据，改完互不打架。
+
+**配置组选择**：未勾「自定义配置选择」时，所有时段统一跑 `CurrentConfiguration`；
+勾上后每个时段独立选，下拉第一项是「跟随当前配置组」（存盘时记为空白，避免文案进配置）。
+
+**踩到的坑**
+
+- 两列布局在 800px 窗口下第二列会被右边界裁掉（`UniformGrid` 与 `WrapPanel` 都试过，
+  内容宽度 + 外边距合计超过右栏）；最后改成**一行一格**的网格，窄窗口也不会裁。
+- 配置下拉原本第一项是空字符串，界面上就是个空白框；改成显示「跟随当前配置组」。
+- `ConfigurationStore` 没有 `Names` / `Selected` / `SettingsChanged`，只有 `Configurations`
+  与 `CurrentConfiguration`，首版按猜的 API 写了一版，编译期即纠回来。
+
+**验证**：build 0/0；test 517/517（新增 6 条：默认 8 格、补裁、时间夹取、克隆隔离、Id 稳定、
+JSON 往返）。界面截图确认：4 个复选框、8 行时段（09:00 / 15:00 / 21:00 / 17:30 / 20:00 / 22:00 /
+18:00 / 21:00）、下拉显示「跟随当前配置组」且未勾自定义时置灰。
+
+**未验证**：勾选时段 → 落到 `maayys.json` 的 `timers` 数组这一条，受限于本机鼠标自动化
+（点击左栏/复选框时常不生效），需用户实际点一下确认。

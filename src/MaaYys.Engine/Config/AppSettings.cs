@@ -55,6 +55,9 @@ public sealed class AppSettings
     [JsonPropertyName("accounts")]
     public AccountSettings Accounts { get; set; } = new();
 
+    [JsonPropertyName("scheduled_run")]
+    public ScheduledRunSettings ScheduledRun { get; set; } = new();
+
     public static AppSettings Default { get; } = new();
 
     /// <summary>夹取到合法区间（就地把非法值改回来，返回自身便于链式调用）。</summary>
@@ -73,6 +76,7 @@ public sealed class AppSettings
         Announcement ??= new AnnouncementSettings();
         Guide ??= new GuideSettings();
         Accounts ??= new AccountSettings();
+        ScheduledRun ??= new ScheduledRunSettings();
 
         Appearance.Sanitize();
         Window.Sanitize();
@@ -87,6 +91,7 @@ public sealed class AppSettings
         Announcement.Sanitize();
         Guide.Sanitize();
         Accounts.Sanitize();
+        ScheduledRun.Sanitize();
         return this;
     }
 
@@ -132,6 +137,7 @@ public sealed class AppSettings
         Announcement.CopyFrom(other.Announcement);
         Guide.CopyFrom(other.Guide);
         Accounts.CopyFrom(other.Accounts);
+        ScheduledRun.CopyFrom(other.ScheduledRun);
         return this;
     }
 }

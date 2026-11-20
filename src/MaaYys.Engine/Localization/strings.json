@@ -1087,7 +1087,19 @@
     "Code.ImageCache.002": "{0} 张图片 · {1}",
     "Code.ImageCache.003": "图片缓存已经是空的",
     "Code.ImageCache.004": "已删除 {0} 张图片，释放 {1}",
-    "Code.ImageCache.005": "；{0} 个文件被占用，跳过"
+    "Code.ImageCache.005": "；{0} 个文件被占用，跳过",
+    "Settings.ScheduledRun": "定时执行设置",
+    "Settings.Search.ScheduledRun": "定时 计划 自动 启动 时段 唤醒",
+    "ScheduledRunSettingsView.Hint": "此页为全局配置：到点自动启动指定配置组，对所有实例生效。",
+    "ScheduledRunSettingsView.Title": "定时执行",
+    "ScheduledRunSettingsView.Wake": "定时启动前尝试唤醒计算机",
+    "ScheduledRunSettingsView.Force": "强制定时启动（已有队列在跑时先停止再启动）",
+    "ScheduledRunSettingsView.Notify": "定时执行前发送系统通知",
+    "ScheduledRunSettingsView.Custom": "自定义配置选择（每个时段单独指定配置组）",
+    "ScheduledRunSettingsView.CustomHint": "不勾选时，所有时段统一运行当前选中的配置组。",
+    "ScheduledRunSettingsView.ConfigTooltip": "该时段要运行的配置组",
+    "ScheduledRunSettingsView.SyncHint": "这里保存的时段会同步到「定时任务」页，两边编辑的是同一批计划。",
+    "Code.ScheduledRunSettingsViewModel.008": "跟随当前配置组"
   },
   "en-US": {
     "AboutSettingsView.TextBlock1.Text": "About",
@@ -2177,6 +2189,18 @@
     "Code.ImageCache.002": "{0} images · {1}",
     "Code.ImageCache.003": "Image cache is already empty",
     "Code.ImageCache.004": "Deleted {0} images, freed {1}",
-    "Code.ImageCache.005": "; {0} files were in use and skipped"
+    "Code.ImageCache.005": "; {0} files were in use and skipped",
+    "Settings.ScheduledRun": "Scheduled run",
+    "Settings.Search.ScheduledRun": "schedule timer auto start slot wake",
+    "ScheduledRunSettingsView.Hint": "Global setting: start the selected configuration automatically at the scheduled time, for all instances.",
+    "ScheduledRunSettingsView.Title": "Scheduled run",
+    "ScheduledRunSettingsView.Wake": "Try to wake the computer before starting",
+    "ScheduledRunSettingsView.Force": "Force start (stop the running queue first)",
+    "ScheduledRunSettingsView.Notify": "Send a system notification before starting",
+    "ScheduledRunSettingsView.Custom": "Custom configuration per slot",
+    "ScheduledRunSettingsView.CustomHint": "When unchecked, every slot runs the currently selected configuration.",
+    "ScheduledRunSettingsView.ConfigTooltip": "Configuration to run for this slot",
+    "ScheduledRunSettingsView.SyncHint": "Slots saved here are synced to the Timers page; both edit the same entries.",
+    "Code.ScheduledRunSettingsViewModel.008": "Follow current configuration"
   }
 }

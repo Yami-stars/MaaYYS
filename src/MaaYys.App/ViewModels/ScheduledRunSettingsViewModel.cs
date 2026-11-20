@@ -1,0 +1,391 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using MaaYys.App.Services;
+using MaaYys.Engine.Config;
+using MaaYys.Engine.Localization;
+using MaaYys.Engine.Scheduling;
+
+namespace MaaYys.App.ViewModels;
+
+/// <summary>
+/// 设置页「定时执行」（全局配置）：8 个固定时段 + 四个开关，对标 MAA 的同名页。
+/// <para>
+/// 这一页不另立调度系统：每次改动都把启用的时段**同步成 <see cref="TimerEntry"/>**
+/// （Id 固定 <c>scheduled-N</c>），交给既有的 <see cref="TimerScheduler"/> 轮询执行，
+/// 所以「定时任务」页能看到同一条数据，关掉程序再开也不会丢。
+/// </para>
+/// </summary>
+public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
+{
+    /// <summary>统一挂在每个时段下的配置组候选（含「跟随当前配置组」）。</summary>
+    public static readonly int[] HourOptions = Enumerable.Range(0, 24).ToArray();
+
+    public static readonly int[] MinuteOptions = Enumerable.Range(0, 60).ToArray();
+
+    public ScheduledRunSettingsViewModel()
+        : this(null)
+    {
+    }
+
+    public ScheduledRunSettingsViewModel(InstanceWorkspace? workspace)
+        : base(workspace)
+    {
+        for (int i = 0; i < ScheduledRunSettings.SlotCount; i++)
+        {
+            Slots.Add(new ScheduledSlotViewModel(this, i));
+        }
+
+        Reload();
+
+        if (workspace is not null)
+        {
+            workspace.Configurations.Changed += OnConfigurationsChanged;
+        }
+    }
+
+    /// <summary>8 个时段。</summary>
+    public ObservableCollection<ScheduledSlotViewModel> Slots { get; } = [];
+
+    /// <summary>可选配置组（第一项是「跟随当前配置组」）。</summary>
+    public ObservableCollection<string> Configurations { get; } = [];
+
+    /// <summary>「跟随当前配置组」在下拉里的显示文案（存盘时记为空白）。</summary>
+    public string DefaultConfigurationLabel =>
+        Strings.T("Code.ScheduledRunSettingsViewModel.008", "跟随当前配置组");
+
+    // ---- 四个开关 ----
+
+    /// <summary>定时启动前尝试唤醒计算机。</summary>
+    public bool WakeBeforeStart
+    {
+        get => Settings.ScheduledRun.WakeBeforeStart;
+        set
+        {
+            if (value == Settings.ScheduledRun.WakeBeforeStart)
+            {
+                return;
+            }
+
+            Settings.ScheduledRun.WakeBeforeStart = value;
+            Save();
+            Log(value
+                ? Strings.T("Code.ScheduledRunSettingsViewModel.001", "定时执行：已开启「唤醒计算机」")
+                : Strings.T("Code.ScheduledRunSettingsViewModel.002", "定时执行：已关闭「唤醒计算机」"));
+        }
+    }
+
+    /// <summary>强制定时启动（到点有队列在跑就先停再启）。</summary>
+    public bool ForceStart
+    {
+        get => Settings.ScheduledRun.ForceStart;
+        set
+        {
+            if (value == Settings.ScheduledRun.ForceStart)
+            {
+                return;
+            }
+
+            Settings.ScheduledRun.ForceStart = value;
+            Save();
+        }
+    }
+
+    /// <summary>定时执行前发送系统通知。</summary>
+    public bool NotifyBeforeStart
+    {
+        get => Settings.ScheduledRun.NotifyBeforeStart;
+        set
+        {
+            if (value == Settings.ScheduledRun.NotifyBeforeStart)
+            {
+                return;
+            }
+
+            Settings.ScheduledRun.NotifyBeforeStart = value;
+            Save();
+        }
+    }
+
+    /// <summary>自定义配置选择：关掉时所有时段统一跑当前配置组。</summary>
+    public bool CustomConfiguration
+    {
+        get => Settings.ScheduledRun.CustomConfiguration;
+        set
+        {
+            if (value == Settings.ScheduledRun.CustomConfiguration)
+            {
+                return;
+            }
+
+            Settings.ScheduledRun.CustomConfiguration = value;
+            Save();
+
+            foreach (ScheduledSlotViewModel slot in Slots)
+            {
+                slot.RaiseCanChooseConfigChanged();
+            }
+        }
+    }
+
+    /// <summary>已启用的时段数量（摘要用）。</summary>
+    public string Summary
+    {
+        get
+        {
+            int enabled = Slots.Count(s => s.IsEnabled);
+            return enabled == 0
+                ? Strings.T("Code.ScheduledRunSettingsViewModel.003", "当前没有启用任何时段")
+                : string.Format(
+                    Strings.T("Code.ScheduledRunSettingsViewModel.004", "已启用 {0} 个时段，到点自动启动对应配置组"),
+                    enabled);
+        }
+    }
+
+    /// <summary>把界面值写回设置并同步调度条目。</summary>
+    internal void ApplySlot(int index)
+    {
+        if (index < 0 || index >= Slots.Count)
+        {
+            return;
+        }
+
+        ScheduledSlot target = Settings.ScheduledRun.Slots[index];
+        ScheduledSlotViewModel vm = Slots[index];
+        target.Enabled = vm.IsEnabled;
+        target.Hour = vm.Hour;
+        target.Minute = vm.Minute;
+        target.Configuration = string.Equals(vm.Configuration, DefaultConfigurationLabel, StringComparison.Ordinal)
+            ? string.Empty
+            : vm.Configuration;
+
+        Save();
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    private void Save()
+    {
+        SaveSettings();
+        SyncTimers();
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    /// <summary>把 8 个时段同步成 TimerEntry（启用的写入/更新，关闭的删除）。</summary>
+    private void SyncTimers()
+    {
+        if (Workspace is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < Slots.Count; i++)
+        {
+            ScheduledSlotViewModel slot = Slots[i];
+            string id = ScheduledRunSettings.SlotId(i);
+            TimerEntry? existing = Workspace.Configurations.Timers
+                .FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
+
+            if (!slot.IsEnabled)
+            {
+                if (existing is not null)
+                {
+                    Workspace.Configurations.RemoveTimer(id);
+                }
+
+                continue;
+            }
+
+            var entry = new TimerEntry
+            {
+                Id = id,
+                Label = string.Format(Strings.T("Code.ScheduledRunSettingsViewModel.005", "定时 {0}"), i + 1),
+                Hour = slot.Hour,
+                Minute = slot.Minute,
+                Configuration = ResolveConfiguration(slot),
+                Enabled = true,
+                Weekdays = TimerRules.AllWeekdays,
+                ForceStart = Settings.ScheduledRun.ForceStart,
+                LastFiredKey = existing?.LastFiredKey,
+            };
+
+            if (existing is null)
+            {
+                Workspace.Configurations.AddTimer(entry);
+            }
+            else
+            {
+                Workspace.Configurations.UpdateTimer(entry);
+            }
+        }
+    }
+
+    /// <summary>未开「自定义配置选择」时统一取当前选中的配置组。</summary>
+    private string ResolveConfiguration(ScheduledSlotViewModel slot)
+    {
+        bool picked = !string.IsNullOrWhiteSpace(slot.Configuration)
+            && !string.Equals(slot.Configuration, DefaultConfigurationLabel, StringComparison.Ordinal);
+        if (Settings.ScheduledRun.CustomConfiguration && picked)
+        {
+            return slot.Configuration;
+        }
+
+        return Workspace?.Configurations.CurrentConfiguration?.Name ?? string.Empty;
+    }
+
+    /// <summary>从已存的定时条目回填界面（首次进入 / 外部改动后）。</summary>
+    private void Reload()
+    {
+        Settings.ScheduledRun.Sanitize();
+
+        RefreshConfigurations();
+
+        for (int i = 0; i < Slots.Count; i++)
+        {
+            ScheduledSlot stored = Settings.ScheduledRun.Slots[i];
+            string id = ScheduledRunSettings.SlotId(i);
+            TimerEntry? entry = Workspace?.Configurations.Timers
+                .FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
+
+            long fired = 0;
+            string configuration = entry?.Configuration ?? stored.Configuration;
+            Slots[i].Load(
+                entry?.Enabled ?? stored.Enabled,
+                entry?.Hour ?? stored.Hour,
+                entry?.Minute ?? stored.Minute,
+                string.IsNullOrWhiteSpace(configuration) ? DefaultConfigurationLabel : configuration,
+                fired);
+        }
+
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    private void RefreshConfigurations()
+    {
+        Configurations.Clear();
+        Configurations.Add(DefaultConfigurationLabel);
+
+        if (Workspace is null)
+        {
+            return;
+        }
+
+        foreach (string name in Workspace.Configurations.Configurations.Select(g => g.Name))
+        {
+            if (!string.IsNullOrWhiteSpace(name) && !Configurations.Contains(name))
+            {
+                Configurations.Add(name);
+            }
+        }
+    }
+
+    private void OnConfigurationsChanged(object? sender, EventArgs e)
+    {
+        RefreshConfigurations();
+        Message = Strings.T("Code.ScheduledRunSettingsViewModel.006", "配置组有变化，已刷新候选列表");
+    }
+
+}
+
+/// <summary>一个「定时 N」格子的界面状态。</summary>
+public sealed class ScheduledSlotViewModel : ViewModelBase
+{
+    private readonly ScheduledRunSettingsViewModel _owner;
+    private readonly int _index;
+
+    private bool _isEnabled;
+    private int _hour;
+    private int _minute;
+    private string _configuration = string.Empty;
+    private long _lastFiredTicks;
+
+    public ScheduledSlotViewModel(ScheduledRunSettingsViewModel owner, int index)
+    {
+        _owner = owner;
+        _index = index;
+    }
+
+    public int Index => _index;
+
+    /// <summary>「定时 1」这类标题。</summary>
+    public string Title => string.Format(Strings.T("Code.ScheduledRunSettingsViewModel.005", "定时 {0}"), _index + 1);
+
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set
+        {
+            if (SetProperty(ref _isEnabled, value))
+            {
+                _owner.ApplySlot(_index);
+            }
+        }
+    }
+
+    public int Hour
+    {
+        get => _hour;
+        set
+        {
+            if (SetProperty(ref _hour, Math.Clamp(value, 0, 23)))
+            {
+                _owner.ApplySlot(_index);
+            }
+        }
+    }
+
+    public int Minute
+    {
+        get => _minute;
+        set
+        {
+            if (SetProperty(ref _minute, Math.Clamp(value, 0, 59)))
+            {
+                _owner.ApplySlot(_index);
+            }
+        }
+    }
+
+    /// <summary>绑定的配置组（空 = 跟随当前配置组）。</summary>
+    public string Configuration
+    {
+        get => _configuration;
+        set
+        {
+            if (SetProperty(ref _configuration, value ?? string.Empty))
+            {
+                _owner.ApplySlot(_index);
+            }
+        }
+    }
+
+    /// <summary>能不能选配置组：只有开了「自定义配置选择」才允许。</summary>
+    public bool CanChooseConfiguration => _owner.CustomConfiguration;
+
+    public ObservableCollection<string> Configurations => _owner.Configurations;
+
+    public int[] HourOptions => ScheduledRunSettingsViewModel.HourOptions;
+
+    public int[] MinuteOptions => ScheduledRunSettingsViewModel.MinuteOptions;
+
+    /// <summary>最近触发时间（没触发过显示「未执行」）。</summary>
+    public string LastFiredText => _lastFiredTicks == 0
+        ? Strings.T("Code.ScheduledRunSettingsViewModel.007", "未执行")
+        : new DateTime(_lastFiredTicks, DateTimeKind.Local).ToString("MM-dd HH:mm");
+
+    internal void Load(bool enabled, int hour, int minute, string configuration, long lastFiredTicks)
+    {
+        _isEnabled = enabled;
+        _hour = Math.Clamp(hour, 0, 23);
+        _minute = Math.Clamp(minute, 0, 59);
+        _configuration = configuration ?? string.Empty;
+        _lastFiredTicks = lastFiredTicks;
+
+        OnPropertyChanged(nameof(IsEnabled));
+        OnPropertyChanged(nameof(Hour));
+        OnPropertyChanged(nameof(Minute));
+        OnPropertyChanged(nameof(Configuration));
+        OnPropertyChanged(nameof(LastFiredText));
+        OnPropertyChanged(nameof(CanChooseConfiguration));
+    }
+
+    internal void RaiseCanChooseConfigChanged() => OnPropertyChanged(nameof(CanChooseConfiguration));
+}
