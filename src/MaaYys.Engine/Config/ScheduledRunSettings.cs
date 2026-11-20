@@ -75,7 +75,7 @@ public sealed class ScheduledRunSettings
     /// 不勾则统一跑「启动时选中」的那个配置组（时段里存的组名被忽略）。
     /// </summary>
     [JsonPropertyName("custom_configuration")]
-    public bool CustomConfiguration { get; set; }
+    public bool CustomConfiguration { get; set; } = true;
 
     /// <summary>8 个时段（顺序即界面顺序）。</summary>
     [JsonPropertyName("slots")]
@@ -133,7 +133,7 @@ public sealed class ScheduledRunSettings
         WakeBeforeStart = other?.WakeBeforeStart ?? false;
         ForceStart = other?.ForceStart ?? false;
         NotifyBeforeStart = other?.NotifyBeforeStart ?? false;
-        CustomConfiguration = other?.CustomConfiguration ?? false;
+        CustomConfiguration = other?.CustomConfiguration ?? true;
 
         Slots ??= [];
 

@@ -41,7 +41,7 @@
 
     <Grid>
         <!-- 收起状态：一条像下拉的框，显示 时 : 分 -->
-        <Button x:Name="Face" Width="96" Height="26" Padding="0" Cursor="Hand"
+        <Button x:Name="Face" Width="132" Height="26" Padding="0" Cursor="Hand"
                 Click="Face_Click" Focusable="False"
                 ToolTip="{l10n:Loc TimeSpinner.ToolTip}">
             <Button.Template>
@@ -84,7 +84,7 @@
                     <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.22" />
                 </Border.Effect>
                 <StackPanel>
-                    <Grid Width="124" Height="190">
+                    <Grid Width="136" Height="190">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="1" />

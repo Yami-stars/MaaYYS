@@ -17,7 +17,7 @@ namespace MaaYys.App.ViewModels;
 /// </summary>
 public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
 {
-    /// <summary>统一挂在每个时段下的配置组候选（含「跟随当前配置组」）。</summary>
+    /// <summary>数字轮用的时/分候选。</summary>
     public static readonly int[] HourOptions = Enumerable.Range(0, 24).ToArray();
 
     public static readonly int[] MinuteOptions = Enumerable.Range(0, 60).ToArray();
@@ -46,12 +46,12 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
     /// <summary>8 个时段。</summary>
     public ObservableCollection<ScheduledSlotViewModel> Slots { get; } = [];
 
-    /// <summary>可选配置组（第一项是「跟随当前配置组」）。</summary>
+    /// <summary>可选配置组：与「切换配置」页同一份数据（<see cref="ConfigurationStore.Configurations"/>）。</summary>
     public ObservableCollection<string> Configurations { get; } = [];
 
-    /// <summary>「跟随当前配置组」在下拉里的显示文案（存盘时记为空白）。</summary>
-    public string DefaultConfigurationLabel =>
-        Strings.T("Code.ScheduledRunSettingsViewModel.008", "跟随当前配置组");
+    /// <summary>没选过 / 原配置组被删时的兜底值。</summary>
+    private string FallbackConfiguration =>
+        Workspace?.Configurations.CurrentConfiguration?.Name ?? ConfigurationStore.DefaultName;
 
     // ---- 四个开关 ----
 
@@ -106,7 +106,7 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
         }
     }
 
-    /// <summary>自定义配置选择：关掉时所有时段统一跑当前配置组。</summary>
+    /// <summary>自定义配置选择：到点是否把「当前配置组」也切到该时段选的组（关掉则只按该组运行、不改当前配置）。</summary>
     public bool CustomConfiguration
     {
         get => Settings.ScheduledRun.CustomConfiguration;
@@ -119,11 +119,6 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
 
             Settings.ScheduledRun.CustomConfiguration = value;
             Save();
-
-            foreach (ScheduledSlotViewModel slot in Slots)
-            {
-                slot.RaiseCanChooseConfigChanged();
-            }
         }
     }
 
@@ -154,8 +149,8 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
         target.Enabled = vm.IsEnabled;
         target.Hour = vm.Hour;
         target.Minute = vm.Minute;
-        target.Configuration = string.Equals(vm.Configuration, DefaultConfigurationLabel, StringComparison.Ordinal)
-            ? string.Empty
+        target.Configuration = string.IsNullOrWhiteSpace(vm.Configuration)
+            ? ConfigurationStore.DefaultName
             : vm.Configuration;
 
         Save();
@@ -218,18 +213,9 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
         }
     }
 
-    /// <summary>未开「自定义配置选择」时统一取当前选中的配置组。</summary>
+    /// <summary>时段要跑的配置组：始终用该时段选的那一个（没选过就跟随当前配置组）。</summary>
     private string ResolveConfiguration(ScheduledSlotViewModel slot)
-    {
-        bool picked = !string.IsNullOrWhiteSpace(slot.Configuration)
-            && !string.Equals(slot.Configuration, DefaultConfigurationLabel, StringComparison.Ordinal);
-        if (Settings.ScheduledRun.CustomConfiguration && picked)
-        {
-            return slot.Configuration;
-        }
-
-        return Workspace?.Configurations.CurrentConfiguration?.Name ?? string.Empty;
-    }
+        => string.IsNullOrWhiteSpace(slot.Configuration) ? FallbackConfiguration : slot.Configuration;
 
     /// <summary>从已存的定时条目回填界面（首次进入 / 外部改动后）。</summary>
     private void Reload()
@@ -249,7 +235,9 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
             string configuration = entry?.Configuration ?? stored.Configuration;
             if (string.IsNullOrWhiteSpace(configuration) || !Configurations.Contains(configuration))
             {
-                configuration = DefaultConfigurationLabel;
+                configuration = Configurations.Contains(FallbackConfiguration)
+                    ? FallbackConfiguration
+                    : ConfigurationStore.DefaultName;
             }
 
             Slots[i].Load(
@@ -265,7 +253,8 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
 
     private void RefreshConfigurations()
     {
-        List<string> wanted = [DefaultConfigurationLabel];
+        // 与「切换配置」页同一份候选：这里只列真实存在的配置组，不再有「跟随当前配置组」这种伪选项
+        List<string> wanted = [];
 
         if (Workspace is not null)
         {
@@ -276,6 +265,12 @@ public sealed class ScheduledRunSettingsViewModel : SettingsSectionViewModel
                     wanted.Add(name);
                 }
             }
+        }
+
+        if (wanted.Count == 0)
+        {
+            // 设计时 / 还没有工作区：至少显示默认组，免得下拉空着
+            wanted.Add(ConfigurationStore.DefaultName);
         }
 
         // 内容没变就不动集合：每改一次开关都会走到这里，空跑一次 Clear/Add 会让
@@ -360,7 +355,7 @@ public sealed class ScheduledSlotViewModel : ViewModelBase
         }
     }
 
-    /// <summary>绑定的配置组（空 = 跟随当前配置组）。</summary>
+    /// <summary>绑定的配置组（默认 <c>Default</c>，可选列表与「切换配置」页一致）。</summary>
     public string Configuration
     {
         get => _configuration;
@@ -372,9 +367,6 @@ public sealed class ScheduledSlotViewModel : ViewModelBase
             }
         }
     }
-
-    /// <summary>能不能选配置组：只有开了「自定义配置选择」才允许。</summary>
-    public bool CanChooseConfiguration => _owner.CustomConfiguration;
 
     public ObservableCollection<string> Configurations => _owner.Configurations;
 
@@ -400,8 +392,5 @@ public sealed class ScheduledSlotViewModel : ViewModelBase
         OnPropertyChanged(nameof(Minute));
         OnPropertyChanged(nameof(Configuration));
         OnPropertyChanged(nameof(LastFiredText));
-        OnPropertyChanged(nameof(CanChooseConfiguration));
     }
-
-    internal void RaiseCanChooseConfigChanged() => OnPropertyChanged(nameof(CanChooseConfiguration));
 }

@@ -158,6 +158,20 @@ public sealed class TimerRunner : IDisposable
             }
         }
 
+        // 定时执行的核心：到点把「当前配置组」切换到本时段设定的那个，
+        // 任务列表 / 设置页跟着换，用户看到的状态就是这次要跑的配置
+        if (_workspace.Configurations.Settings.ScheduledRun.CustomConfiguration
+            && !string.Equals(_workspace.Configurations.Current, group.Name, StringComparison.Ordinal)
+            && _workspace.Configurations.SetCurrent(group.Name))
+        {
+            _workspace.Log.Info(
+                "Timer",
+                string.Format(
+                    Strings.T("Code.TimerRunner.012", "「{0}」到点，已自动切换到配置组「{1}」"),
+                    label, group.Name),
+                "timer");
+        }
+
         try
         {
             Task<ExecutionSummary> task = runner.RunAsync(group);
