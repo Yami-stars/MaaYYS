@@ -173,7 +173,9 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== 左：目录 ===== -->
-        <Border Grid.Column="0" Margin="0,0,28,0" Padding="0">
+        <Border Grid.Column="0" Margin="0,0,28,0" Padding="7" CornerRadius="9"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1">
 
             <DockPanel>
                 <!-- 搜索：分类名 + 关键词，输入即时过滤 -->
@@ -213,10 +215,13 @@
                 </Border>
 
                 <!-- 高级设置开关：固定贴底，目录长了也不会被挤走 -->
-                <Button DockPanel.Dock="Bottom" Margin="4,2,4,2"
-                        Style="{StaticResource AdvancedToggleButton}"
-                        Content="{Binding AdvancedToggleText}"
-                        Command="{Binding ToggleAdvancedCommand}" />
+                <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="0,4,0,0"
+                        BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
+                    <Button Margin="0,2"
+                            Style="{StaticResource AdvancedToggleButton}"
+                            Content="{Binding AdvancedToggleText}"
+                            Command="{Binding ToggleAdvancedCommand}" />
+                </Border>
 
                 <!-- 目录自己不再滚动（内部 ScrollViewer 禁用），由外层滚动 —— 但 ListBox 的内部
                      ScrollViewer 会把滚轮手势吞掉（哪怕它不可滚），所以这里 PreviewMouseWheel
