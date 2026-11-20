@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE = ROOT / "src" / "MaaYys.App" / "bin" / "Debug" / "net9.0-windows" / "MaaYys.exe"
+EXE = ROOT / "src" / "MaaYYS.App" / "bin" / "Debug" / "net9.0-windows" / "MaaYYS.exe"
 CONFIG = EXE.parent / "config" / "maayys.json"
 SHOTS = Path(r"<用户目录>\AppData\Local\Temp\i18n")
 SHOTS.mkdir(parents=True, exist_ok=True)

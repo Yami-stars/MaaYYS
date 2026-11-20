@@ -1,4 +1,4 @@
-// MaaYys agent 子进程：MaaAgentServer 宿主。
+// MaaYYS agent 子进程：MaaAgentServer 宿主。
 //
 // P4 Agent 功能移植：注册阴阳师自动脚本所需的 17 个自定义动作 + 2 个自定义识别，
 // 供 C# 侧（MaaAgentClient）连接并调用，完成 agent 链路闭环。

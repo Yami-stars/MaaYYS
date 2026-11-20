@@ -1,4 +1,4 @@
-"""真实进程验收：启动 MaaYys，抓屏算客户区平均亮度，判断引导遮罩有没有盖上来。
+"""真实进程验收：启动 MaaYYS，抓屏算客户区平均亮度，判断引导遮罩有没有盖上来。
 
 引导遮罩是一层 62% 黑的压暗层，盖上来时整窗平均亮度会掉到 ~38%，
 用平均亮度就能判定「这次启动弹没弹」，不需要人眼看图。
@@ -11,8 +11,8 @@ import sys
 import time
 from ctypes import wintypes
 
-EXE = r"<repo>\src\MaaYys.App\bin\Debug\net9.0-windows\MaaYys.exe"
-CONFIG = r"<repo>\src\MaaYys.App\bin\Debug\net9.0-windows\config\maayys.json"
+EXE = r"<repo>\src\MaaYYS.App\bin\Debug\net9.0-windows\MaaYYS.exe"
+CONFIG = r"<repo>\src\MaaYYS.App\bin\Debug\net9.0-windows\config\maayys.json"
 
 user32 = ctypes.windll.user32
 gdi32 = ctypes.windll.gdi32
@@ -41,7 +41,7 @@ def find_window():
             return True
         buffer = ctypes.create_unicode_buffer(length + 1)
         user32.GetWindowTextW(hwnd, buffer, length + 1)
-        if "MaaYys" in buffer.value and user32.IsWindowVisible(hwnd):
+        if "MaaYYS" in buffer.value and user32.IsWindowVisible(hwnd):
             found.append(hwnd)
         return True
 

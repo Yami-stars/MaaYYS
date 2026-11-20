@@ -1,11 +1,11 @@
-# MaaYys
+# MaaYYS
 
 基于 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 的《阴阳师》Windows 官方桌面端自动化助手。
 
 - 功能设计基准：MaaYYs-win32 MXU v3.13.6
 - UI / 设置体系基准：MAA v6.20.1
 - 当前阶段：**P6 UI 与设置体系已完成；P7 部分完成、P8 未开工**（P1–P5 全部完成；P6.1–P6.5 全部完成，P6.6–P6.44 为持续视觉打磨，P6.47 为 F1 接线与渠道服归档，P6.48 为 D3，U3/U4 为连接面板文字与间距收口，P7.1 前置的设置页重排已完成；**i18n 三层全部完成，§0 已无待决策项**）
-- **进度以 [`docs/MaaYys-开发流程表.md`](docs/MaaYys-开发流程表.md) §0「当前未完成需求清单」为准**（v3.6，2026-11-13 核定）；工程基线：`dotnet build` 0 警告 0 错误、`dotnet test` 501/501、`strings.json` 双语各 1073 键
+- **进度以 [`docs/MaaYYS-开发流程表.md`](docs/MaaYYS-开发流程表.md) §0「当前未完成需求清单」为准**（v3.6，2026-11-13 核定）；工程基线：`dotnet build` 0 警告 0 错误、`dotnet test` 501/501、`strings.json` 双语各 1073 键
 
 > 本项目仅用于学习与交流，请自行承担使用风险。
 
@@ -13,12 +13,12 @@
 
 ```
 MaaYYS/
-├── MaaYys.sln              # 解决方案
+├── MaaYYS.sln              # 解决方案
 ├── src/
-│   ├── MaaYys.App/          # WPF GUI：Views / ViewModels / Themes / Services（InstanceWorkspace、位图转换）
-│   ├── MaaYys.Engine/       # 引擎封装：Native（P/Invoke）、Devices（探测/帧泵）、Config（实例清单）、Session（状态机）
-│   └── MaaYys.P1Probe/      # P1 链路验证控制台（已冻结，仅用于回归验证）
-├── tests/                  # xUnit 测试（MaaYys.Engine.Tests，118 个用例）
+│   ├── MaaYYS.App/          # WPF GUI：Views / ViewModels / Themes / Services（InstanceWorkspace、位图转换）
+│   ├── MaaYYS.Engine/       # 引擎封装：Native（P/Invoke）、Devices（探测/帧泵）、Config（实例清单）、Session（状态机）
+│   └── MaaYYS.P1Probe/      # P1 链路验证控制台（已冻结，仅用于回归验证）
+├── tests/                  # xUnit 测试（MaaYYS.Engine.Tests，118 个用例）
 ├── config/                 # 运行期配置（instances.json 等，便携优先；不入库）
 ├── agent/                  # Go agent（自定义 action/recognition，maa-framework-go）
 ├── third_party/maafw/      # MaaFramework 运行库副本（不入库，来源见下）
@@ -33,7 +33,7 @@ MaaYYS/
 
 ```powershell
 # C#
-dotnet build MaaYys.sln
+dotnet build MaaYYS.sln
 
 # Go agent（GOPROXY 用国内镜像可显著提速）
 $env:GOPATH  = "<repo>\environment\gopath"
@@ -46,16 +46,16 @@ $env:GOPROXY = "https://goproxy.cn,direct"
 
 ```powershell
 # GUI（P2.1 起）
-dotnet run --project src/MaaYys.App
+dotnet run --project src/MaaYYS.App
 
 # 单元测试（P2.2 起）
-dotnet test tests/MaaYys.Engine.Tests
+dotnet test tests/MaaYYS.Engine.Tests
 
 # P1 链路回归
-dotnet run --project src/MaaYys.P1Probe -- engine   # P1.2
-dotnet run --project src/MaaYys.P1Probe -- pi       # P1.3
-dotnet run --project src/MaaYys.P1Probe -- win32    # P1.4（--click/--resize/--screencap-method 等）
-dotnet run --project src/MaaYys.P1Probe -- agent    # P1.5（自动拉起 Go agent 子进程）
+dotnet run --project src/MaaYYS.P1Probe -- engine   # P1.2
+dotnet run --project src/MaaYYS.P1Probe -- pi       # P1.3
+dotnet run --project src/MaaYYS.P1Probe -- win32    # P1.4（--click/--resize/--screencap-method 等）
+dotnet run --project src/MaaYYS.P1Probe -- agent    # P1.5（自动拉起 Go agent 子进程）
 ```
 
 ## 运行库来源
@@ -84,12 +84,12 @@ dotnet run --project src/MaaYys.P1Probe -- agent    # P1.5（自动拉起 Go age
 
 | 决策项 | 结论 |
 |---|---|
-| 绑定方式 | **自研 P/Invoke** 固化；全部 `DllImport` 集中在 `MaaYys.Engine/Native/`，上层只见托管包装，禁止暴露 `IntPtr` |
+| 绑定方式 | **自研 P/Invoke** 固化；全部 `DllImport` 集中在 `MaaYYS.Engine/Native/`，上层只见托管包装，禁止暴露 `IntPtr` |
 | agent 语言与版本 | **Go 1.25 + `github.com/MaaXYZ/maa-framework-go/v4` v4.0.0**（v1.x 无 AgentServer） |
 | 截图 | 默认 **FramePool**，`CreateWithFallback` 在连接失败/空图/全黑/黑边>10% 时回退 PrintWindow |
 | 输入 | **混合输入**：打开面板时 `SetForegroundWindow` 一次，面板内全程后台消息；默认鼠标方式 SendMessage，设置项可切换 |
 | DPI | 进程必须声明 PerMonitorV2（WPF 工程在清单层声明） |
-| 配置位置 | 程序目录 `config/gui.json`（便携优先），缺失回退 `%LOCALAPPDATA%/MaaYys/` |
+| 配置位置 | 程序目录 `config/gui.json`（便携优先），缺失回退 `%LOCALAPPDATA%/MaaYYS/` |
 | 目录规范 | 仓库根 `interface.json`；`resource/base` + `resource/<渠道>` 覆盖层；`tasks/` 29 个任务定义 |
 
 agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connect`；`Resource` 必须在 `Disconnect` 之后销毁；
@@ -97,10 +97,10 @@ agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connec
 
 ## P1.5 验证结果（2026-10-26）
 
-`dotnet run --project src/MaaYys.P1Probe -- agent`：探针（C#，AgentClient）自动拉起 Go agent 子进程并完成一次完整调用。
+`dotnet run --project src/MaaYYS.P1Probe -- agent`：探针（C#，AgentClient）自动拉起 Go agent 子进程并完成一次完整调用。
 
 - 握手：`AgentClient.CreateTcp(7788)` → `identifier=7788` → 启动 `agent.exe 7788 --libdir <maafw>` → `Connected=True Alive=True`
-- 注册清单回读：`custom_action=[MaaYysProbeAction]`、`custom_recognition=[MaaYysProbeRecognition]`
+- 注册清单回读：`custom_action=[MaaYYSProbeAction]`、`custom_recognition=[MaaYYSProbeRecognition]`
 - pipeline 调用：`recognition` 收到 `param={"probe":"p15"}`、`roi=[0 0 720 720]`、图像非空；`action` 收到 `param={"hello":"maayys"}`、`box=[0 0 10 10]`（即 recognition 返回的框）
 - 结果：`PostTask -> Succeeded`，agent 侧痕迹文件校验通过，子进程 `exit=0` 优雅退出
 
@@ -137,11 +137,11 @@ agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connec
 
 ## P4 进度（**4/4 全部完成** — M3.5 Agent 能力就绪里程碑达成）
 
-详见 [`docs/P4-agent功能移植.md`](docs/P4-agent功能移植.md)、[`docs/MaaYys-开发流程表.md`](docs/MaaYys-开发流程表.md) §15。
+详见 [`docs/P4-agent功能移植.md`](docs/P4-agent功能移植.md)、[`docs/MaaYYS-开发流程表.md`](docs/MaaYYS-开发流程表.md) §15。
 
 | # | 任务 | 状态 |
 |---|---|---|
-| 4.1 | agent 框架搭建 | ✅ 完成（`agent/` Go 工程，maa-framework-go **v4**；`MaaAgentSession` 封装 拉起→TCP 握手→BindResource→退出回收，接入 `MaaYysEngine.ConnectAsync`，best-effort 降级） |
+| 4.1 | agent 框架搭建 | ✅ 完成（`agent/` Go 工程，maa-framework-go **v4**；`MaaAgentSession` 封装 拉起→TCP 握手→BindResource→退出回收，接入 `MaaYYSEngine.ConnectAsync`，best-effort 降级） |
 | 4.2 | 核心动作移植（8） | ✅ 完成（RandomWait / SwitchSoul / ClearHitCount / RepeatChallengeNTimes / BonusToggleAction / TimeCheck / RandomSwipe / ReStartGame 全部注册；`RandomWait` 经 pipeline 跑通 Succeeded） |
 | 4.3 | 高级动作移植（9） | ✅ 完成（HumanTouch / ChallengeDungeonBoss / BattleTeam / RandomTouch / RandomTask / QuestionMatcher / Guess / AutoFoster / AutoBattle 全部注册；游戏 UI 类动作标注「待真机校准」） |
 | 4.4 | 自定义识别移植（2） | ✅ 完成（`TaskCounterRecognition` 调用计数近似、`CoBattleTargetRecognition` 组队目标识别，均注册可用） |
@@ -152,7 +152,7 @@ agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connec
 
 ## P5 进度（**5/5，已完成**）
 
-详见 [`docs/MaaYys-开发流程表.md`](docs/MaaYys-开发流程表.md) §6.2。
+详见 [`docs/MaaYYS-开发流程表.md`](docs/MaaYYS-开发流程表.md) §6.2。
 
 | # | 任务 | 状态 |
 |---|---|---|
@@ -166,7 +166,7 @@ agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connec
 
 > **本章为历史验收记录（截至 2026-10-27）**，标题原写「3/5」是当时口径。2026-11-06 核定：6.1–6.5 **全部完成**（含下表曾标「待开始」的 6.5）、单实例唤醒已在 P6.20 落地；P6.41–P6.44 四轮见流程表 §2。下表各批测试数（266 / 291 / 378 / 410 / 414 / 427 / 447）均为当轮快照，当前为 **501/501**。
 
-详见 [`docs/MaaYys-开发流程表.md`](docs/MaaYys-开发流程表.md) **§0（当前状态）** 与 §20 / §22 / §23 / §24 / §25 / §26 / §27、[`docs/P6.1-主界面布局.md`](docs/P6.1-主界面布局.md)、[`docs/P6.2-设置中心.md`](docs/P6.2-设置中心.md)、[`docs/P6.3-设置中心-应用类.md`](docs/P6.3-设置中心-应用类.md) 与 [`docs/P6.4-界面细节打磨.md`](docs/P6.4-界面细节打磨.md)。
+详见 [`docs/MaaYYS-开发流程表.md`](docs/MaaYYS-开发流程表.md) **§0（当前状态）** 与 §20 / §22 / §23 / §24 / §25 / §26 / §27、[`docs/P6.1-主界面布局.md`](docs/P6.1-主界面布局.md)、[`docs/P6.2-设置中心.md`](docs/P6.2-设置中心.md)、[`docs/P6.3-设置中心-应用类.md`](docs/P6.3-设置中心-应用类.md) 与 [`docs/P6.4-界面细节打磨.md`](docs/P6.4-界面细节打磨.md)。
 
 | # | 任务 | 状态 |
 |---|---|---|
@@ -193,9 +193,9 @@ agent 侧硬性约束（违反即崩溃）：`BindResource` 必须先于 `Connec
 - 判定门槛：**8 个资源集取交集**（任一集还用到就保留），受保护项（隐藏任务 / 活动轮换包 / `debug.json` / OCR 模型）永不处理。
 
 ```powershell
-MaaYys.P1Probe.exe audit              # 只扫描（只读）
-MaaYys.P1Probe.exe audit --prune      # 执行整理（多资源集取交集，直接删除）
-MaaYys.P1Probe.exe cache --clear      # 清空图片缓存（= 界面按钮）
+MaaYYS.P1Probe.exe audit              # 只扫描（只读）
+MaaYYS.P1Probe.exe audit --prune      # 执行整理（多资源集取交集，直接删除）
+MaaYYS.P1Probe.exe cache --clear      # 清空图片缓存（= 界面按钮）
 ```
 
 实测 v3.13.6：1511 节点（不可达 373）→ **删 278 个文件 + 重写 9 个文件 = 清掉 214 个节点，释放 23.2 MB**；
@@ -210,7 +210,7 @@ MaaYys.P1Probe.exe cache --clear      # 清空图片缓存（= 界面按钮）
 
 详见 [`docs/P3.6-interface.json.md`](docs/P3.6-interface.json.md)。
 
-- **PI V2 schema 校验器**：`MaaYys.P1Probe.exe pi --validate resource/interface.json` →
+- **PI V2 schema 校验器**：`MaaYYS.P1Probe.exe pi --validate resource/interface.json` →
   错误 0 · 警告 1（Adb 段缺省，预期内）。覆盖必填/类型、跨段引用、路径存在性、Win32 参数名；
   键鼠/截图方式写错名字直接报 Error——框架对未知名字是静默回退，不拦会悄悄改变行为。
 - **Win32 参数可配置化**：清单 `controller[].win32` = 默认值，实例字段 = 覆盖；
@@ -243,8 +243,8 @@ MaaYys.P1Probe.exe cache --clear      # 清空图片缓存（= 界面按钮）
 - 实测 8 资源集全部独立加载成功，华为 1 个/应用宝 2 个专属节点真正进入启动链，0 条分层规范问题。
 
 ```powershell
-MaaYys.P1Probe.exe channel              # 静态拆出渠道层差异
-MaaYys.P1Probe.exe channel --verify     # 逐个资源集真实加载 + 框架侧核对
+MaaYYS.P1Probe.exe channel              # 静态拆出渠道层差异
+MaaYYS.P1Probe.exe channel --verify     # 逐个资源集真实加载 + 框架侧核对
 ```
 
 - **29 个任务 / 94 个选项 / 75 行参数面板**，`select`（联动子选项）、`switch`、`checkbox`、`input` 四种类型全部可编辑；
@@ -254,8 +254,8 @@ MaaYys.P1Probe.exe channel --verify     # 逐个资源集真实加载 + 框架�
 - 实测：改目标 `八岐大蛇→业原火` 后层数子选项自动从 `悲鸣…` 切成 `痴之阵/嗔之阵/贪之阵`，重启后取值保持。
 
 ```powershell
-MaaYys.P1Probe.exe tasks                                                  # 29 个任务的参数面板结构
-MaaYys.P1Probe.exe tasks --task 自动御魂 --value "御魂挑战目标=业原火"      # 看编译后的 override
+MaaYYS.P1Probe.exe tasks                                                  # 29 个任务的参数面板结构
+MaaYYS.P1Probe.exe tasks --task 自动御魂 --value "御魂挑战目标=业原火"      # 看编译后的 override
 ```
 
 ### P3.1 pipeline 自检（2026-10-26）
@@ -263,9 +263,9 @@ MaaYys.P1Probe.exe tasks --task 自动御魂 --value "御魂挑战目标=业原�
 静态自检器（`PipelineInventory`）已产品化，可反复跑：
 
 ```powershell
-MaaYys.P1Probe.exe pipeline            # 静态自检
-MaaYys.P1Probe.exe pipeline --layer    # 逐层看 base / 渠道层
-MaaYys.P1Probe.exe pipeline --verify   # 再用真实资源加载，逐节点核对框架是否认到
+MaaYYS.P1Probe.exe pipeline            # 静态自检
+MaaYYS.P1Probe.exe pipeline --layer    # 逐层看 base / 渠道层
+MaaYYS.P1Probe.exe pipeline --verify   # 再用真实资源加载，逐节点核对框架是否认到
 ```
 
 **结论**：50 个文件全部可解析、0 条悬空引用、框架可见 1511 节点 = 静态扫描 1511 节点。
@@ -365,7 +365,7 @@ MaaYys.P1Probe.exe pipeline --verify   # 再用真实资源加载，逐节点核
 | 层 | 内容 |
 |---|---|
 | `Engine/Resources/ResourceChain.cs` | `ResourceChainResolver`：把 `resource[].path`（相对 interface.json）解析成绝对路径链，区分「可用」`IsUsable` /「目录齐全」`IsComplete` |
-| `MaaYysEngine` | `_resource` 改为可替换；新增 `LoadResourceChainAsync(paths)`：**新建 MaaResource → 按序 PostBundle → 全部成功后 BindResource → 释放旧资源**。任何一包失败都整体放弃，不动当前资源 |
+| `MaaYYSEngine` | `_resource` 改为可替换；新增 `LoadResourceChainAsync(paths)`：**新建 MaaResource → 按序 PostBundle → 全部成功后 BindResource → 释放旧资源**。任何一包失败都整体放弃，不动当前资源 |
 | `App/Services/ResourceProvider.cs` | interface.json 解析一次，各实例按名取链；找不到时降级为空表（不影响连接与预览） |
 | `InstanceViewModel` | 连接成功后 `LoadResourceAsync`；新增 `SwitchResourceAsync(name)` 热切换；`ResourceStatus` 实时文案 |
 | `InstancesViewModel` + `InstancesView` | 资源集下拉旁加「热切换资源」按钮 + 状态提示 |
@@ -412,8 +412,8 @@ MaaYYS\resource\                     ← 唯一来源（git 忽略，约 99MB）
 ├── tasks\      32 个 JSON（interface.json 的 import 全部指向这里）
 ├── assets\     logo.png + 答案.csv
 └── agent\      agent.exe
-        ↓  构建时自动增量同步（MaaYys.App.csproj → SyncMaaResourceToOutput）
-src\MaaYys.App\bin\Debug\net9.0-windows\   ← exe 同目录，直接可用
+        ↓  构建时自动增量同步（MaaYYS.App.csproj → SyncMaaResourceToOutput）
+src\MaaYYS.App\bin\Debug\net9.0-windows\   ← exe 同目录，直接可用
 ```
 
 `dotnet clean` 或重建后资源会自动回来，不会丢；`resource\` 不存在时整个 Target 自动跳过，不影响纯编译。
@@ -487,7 +487,7 @@ B站服链  / 启动游戏 = {"action":{"type":"DoNothing"},...,"post_delay":100
 （实例页里的预览画面本身是正常的），要把别的窗口置顶到最前、再切回来内容才显示出来。
 游戏端当时是**窗口模式**（非全屏）。
 
-**定位过程**（新增 `window` 诊断子命令，`dotnet run --project src/MaaYys.P1Probe -- window --process MaaYys --hold 45`）：
+**定位过程**（新增 `window` 诊断子命令，`dotnet run --project src/MaaYYS.P1Probe -- window --process MaaYYS --hold 45`）：
 
 | 观测项 | 修复前 | 修复后 |
 |---|---|---|
@@ -520,7 +520,7 @@ B站服链  / 启动游戏 = {"action":{"type":"DoNothing"},...,"post_delay":100
 
 **验证**：`dotnet build` 0 警告；`dotnet test` **55/55** 通过。
 
-`MaaYys.exe --page 3 --autoconnect` + `dotnet run --project src/MaaYys.P1Probe -- window --hold 10 --after 3 --shot out.bmp`：
+`MaaYYS.exe --page 3 --autoconnect` + `dotnet run --project src/MaaYYS.P1Probe -- window --hold 10 --after 3 --shot out.bmp`：
 
 - 最小化 10s 全程 **CPU 0ms/1s**、UI 线程响应 1~2ms
 - 恢复后 `IsIconic=False` / `IsWindowVisible=True` / 前台为自身 / z-order #1
@@ -530,7 +530,7 @@ B站服链  / 启动游戏 = {"action":{"type":"DoNothing"},...,"post_delay":100
 
 **新增调试参数**
 
-- `MaaYys.exe --autoconnect`：自动连接当前实例并保持运行（无人值守交互测试）
+- `MaaYYS.exe --autoconnect`：自动连接当前实例并保持运行（无人值守交互测试）
 - `window [--hold N] [--after N] [--watch N] [--shot out.bmp]`：进程内窗口清单、
   最小化/恢复状态与前台采样、恢复后 z-order（含置顶标记）、每秒 CPU/内存/UI 响应、恢复后窗口内容抓图
 
@@ -573,9 +573,9 @@ B站服链  / 启动游戏 = {"action":{"type":"DoNothing"},...,"post_delay":100
 
 **新增工具与参数**
 
-- `minimize-loop [--process MaaYys] [--cycles 20] [--gap 900] [--settle 300] [--recheck 1500] [--shot-dir 目录]`：
+- `minimize-loop [--process MaaYYS] [--cycles 20] [--gap 900] [--settle 300] [--recheck 1500] [--shot-dir 目录]`：
   连续最小化/恢复压力测试，逐轮用 `PrintWindow` 判定客户区是否真的画出来了，区分「恢复慢」「空白且复检仍空」「未恢复」三类异常，异常帧存 BMP
-- `MaaYys.exe --diag-nudge`：启动 3s 后触发一次 1px 抖动自检，验证兜底路径不破坏窗口尺寸
+- `MaaYYS.exe --diag-nudge`：启动 3s 后触发一次 1px 抖动自检，验证兜底路径不破坏窗口尺寸
 - `debug/render-recovery.log`：每次恢复的重绘/检测/抖动记录（GUI 无控制台时的唯一观测口）
 
 **坑位**
@@ -587,7 +587,7 @@ B站服链  / 启动游戏 = {"action":{"type":"DoNothing"},...,"post_delay":100
 
 ### P2.5 三次修复：游戏窗口「在正确位置却完全透明」（2026-10-26）
 
-**现象**（用户反馈，必须先最小化游戏才复现）：MaaYys 预览里游戏画面完全正常，但**桌面上看不到游戏窗口**，
+**现象**（用户反馈，必须先最小化游戏才复现）：MaaYYS 预览里游戏画面完全正常，但**桌面上看不到游戏窗口**，
 原位置只能看到它后面的桌面壁纸。窗口没有消失、也没有被遮挡。
 
 **根因（用 `inspect` 只读探针采样三个时点）**
@@ -603,7 +603,7 @@ MaaFramework 为了截图 `SW_RESTORE` 回原位（几何、`IsIconic`、`IsWind
 **但没人还原分层属性**，alpha 停在 0。窗口在正常渲染、WGC 抓得到（所以预览正常），
 DWM 合成时 alpha=0 完全透明（所以桌面上看不到）。`WS_EX_TRANSPARENT` 还让鼠标点击穿透。
 
-**修复**（`src/MaaYys.Engine/Devices/GameWindowVisibility.cs`）
+**修复**（`src/MaaYYS.Engine/Devices/GameWindowVisibility.cs`）
 
 - `EnsureVisible(hwnd)`：`alpha=0 → 255` + 移除 `WS_EX_TRANSPARENT` + `SetWindowPos(SWP_FRAMECHANGED)` + `RedrawWindow` 强制重绘一帧
 - **最小化状态一律不碰**：恢复窗口是 MaaFramework 的职责，擅自 `SW_RESTORE` 会把游戏从后台弹出来打扰用户；
@@ -621,7 +621,7 @@ DWM 合成时 alpha=0 完全透明（所以桌面上看不到）。`WS_EX_TRANSP
 |---|---|
 | 连接时窗口已是幽灵态（alpha=0） | 连接后自动变 `alpha=255`、TRANSPARENT 已移除 |
 | 运行中注入幽灵态（`inspect --break`） | **5 秒内被巡检自动修回** `alpha=255` |
-| **MaaYys 启动但未连接**（负向对照） | 注入幽灵态后 **7 秒仍保持 alpha=0**，确认不连接就不巡检 |
+| **MaaYYS 启动但未连接**（负向对照） | 注入幽灵态后 **7 秒仍保持 alpha=0**，确认不连接就不巡检 |
 | `dotnet build` / `dotnet test` | 0 警告 0 错误 / **55/55** 通过 |
 
 **新增诊断命令**
@@ -640,7 +640,7 @@ DWM 合成时 alpha=0 完全透明（所以桌面上看不到）。`WS_EX_TRANSP
 
 ### P2.4 实例管理（2026-10-26）
 
-新增 `src/MaaYys.Engine/Config/`：`InstanceDefinition`、`InstanceStore`、`DeviceLease`、`InstanceCatalog`；
+新增 `src/MaaYYS.Engine/Config/`：`InstanceDefinition`、`InstanceStore`、`DeviceLease`、`InstanceCatalog`；
 App 侧新增 `Services/InstanceWorkspace`、`ViewModels/InstanceViewModel`、`ViewModels/InstancesViewModel`、`Views/Pages/InstancesView`，主窗口顶部加实例标签条。
 
 - **实例 = 控制器绑定 + 资源集 + 任务集**（对标 MXU instances / MAA 多配置）。`InstanceDefinition` 为纯数据，
@@ -655,7 +655,7 @@ App 侧新增 `Services/InstanceWorkspace`、`ViewModels/InstanceViewModel`、`V
   含设备类型/正则/ADB 地址、截图与输入方式、预览帧率、资源集、任务勾选、备注；保存前做完整校验（空名/超长/非法正则/fps 越界等）
 - **`InstanceCatalog`**：从 interface.json 读取资源集与任务清单；文件缺失时降级为默认项并提示（P3.6 产出 interface.json 后自动生效）
 
-实测（`MaaYys.exe --page 3 ...`）：
+实测（`MaaYYS.exe --page 3 ...`）：
 
 | 场景 | 结果 |
 |---|---|
@@ -668,12 +668,12 @@ App 侧新增 `Services/InstanceWorkspace`、`ViewModels/InstanceViewModel`、`V
 调试参数（P2.4 新增，全部走与 UI 按钮相同的命令，便于无人工点击验证）：
 
 ```powershell
-MaaYys.exe --page 3 --screenshot out.png                      # 实例页
-MaaYys.exe --page 3 --add-instance --add-instance --screenshot out.png
-MaaYys.exe --page 3 --instance 官服-大号 --connect --screenshot out.png
-MaaYys.exe --page 3 --connect-all --screenshot out.png        # 逐实例连接，验证设备独占
-MaaYys.exe --page 3 --close-instance 官服-大号 --screenshot out.png
-MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率，检查小字号/图标
+MaaYYS.exe --page 3 --screenshot out.png                      # 实例页
+MaaYYS.exe --page 3 --add-instance --add-instance --screenshot out.png
+MaaYYS.exe --page 3 --instance 官服-大号 --connect --screenshot out.png
+MaaYYS.exe --page 3 --connect-all --screenshot out.png        # 逐实例连接，验证设备独占
+MaaYYS.exe --page 3 --close-instance 官服-大号 --screenshot out.png
+MaaYYS.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率，检查小字号/图标
 ```
 
 坑位记录：
@@ -689,7 +689,7 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 
 ### P2.3 设备管理（2026-10-26）
 
-新增 `src/MaaYys.Engine/Devices/`：`DeviceScanner`、`AdbDevices`、`MaaAdbController`、`ControllerCapture`、`FrameData`、`FramePump`。
+新增 `src/MaaYYS.Engine/Devices/`：`DeviceScanner`、`AdbDevices`、`MaaAdbController`、`ControllerCapture`、`FrameData`、`FramePump`。
 
 - **自动探测**：`DeviceScanner.ScanAll(titleRegex, classRegex, includeAdb)` 合并 Win32 窗口（Toolkit 正则）与 ADB 设备（`MaaToolkitAdbDevice*`，含模拟器预设）；无 adb 环境降级为空列表，不影响 Win32
 - **ADB 控制器**：`MaaAdbControllerCreate` P/Invoke + `CreateAdb(AdbDeviceInfo)` 会话工厂，方法位掩码优先取设备自报能力
@@ -697,12 +697,12 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 - **帧采集泵 `FramePump`**：目标帧率 1–60 可运行时调整，`Frames` 事件流推送含原始像素的 `FrameData`，实际帧率按最近 1 秒滑动窗口计算，可选回派 UI 线程
 - **连接页 UI**：设备列表 + 标题正则 + 刷新、截图/输入方式与预览帧率选择、连接/断开/保存截图、实时预览与帧信息（分辨率/帧号/非黑比例/黑边告警）
 
-实测（`dotnet run --project src/MaaYys.P1Probe -- devices --fps 10`）：
+实测（`dotnet run --project src/MaaYYS.P1Probe -- devices --fps 10`）：
 - 探测命中 `阴阳师-网易游戏 | class=[Win32Window]`，FramePool 截图**黑边 0px**，非黑 100%
 - 帧率：目标 5/10/20 → 实际 5.0/9.1/15.9（20fps 上的上限由 FramePool 抓帧本身决定，非统计开销）
-- GUI 端到端（`MaaYys.exe --page 2 --connect --screenshot out.png`）：设备列表填充 → 连接成功 → 实时预览庭院画面 → `实际帧率 5.0 fps · 第 6 帧 · 非黑 100.0%`
+- GUI 端到端（`MaaYYS.exe --page 2 --connect --screenshot out.png`）：设备列表填充 → 连接成功 → 实时预览庭院画面 → `实际帧率 5.0 fps · 第 6 帧 · 非黑 100.0%`
 
-**新增调试能力**（P6 界面阶段复用）：`MaaYys.exe --page N --screenshot <path> [--connect]`，
+**新增调试能力**（P6 界面阶段复用）：`MaaYYS.exe --page N --screenshot <path> [--connect]`，
 切换页签、等首轮异步加载（必要时自动连接）后把窗口渲染为 PNG 并退出，无需人工点击即可校验布局。
 
 坑位记录：
@@ -714,9 +714,9 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 
 ### P2.2 引擎封装层（2026-10-26）
 
-新增文件（`src/MaaYys.Engine/`）：`Session/EventStream.cs`、`Session/TaskStateMachine.cs`、`MaaYysEngine.cs`（重写为会话类）、`AssemblyInfo.cs`。
+新增文件（`src/MaaYYS.Engine/`）：`Session/EventStream.cs`、`Session/TaskStateMachine.cs`、`MaaYYSEngine.cs`（重写为会话类）、`AssemblyInfo.cs`。
 
-- **会话宿主 `MaaYysEngine`**：`CreateWin32(hWnd, options)` / `CreateNull()` 创建；`ConnectAsync()` 内部完成「控制器连接 → BindResource → BindController」；
+- **会话宿主 `MaaYYSEngine`**：`CreateWin32(hWnd, options)` / `CreateNull()` 创建；`ConnectAsync()` 内部完成「控制器连接 → BindResource → BindController」；
   `LoadResourceAsync()`（可多次调用实现 base ← 渠道层覆盖）；`RunTaskAsync(entry, override, ct)` 返回 `TaskRun`；`Stop()`；释放顺序固定 Tasker → Controller → Resource
 - **原生回调转 Observable**：`Events`（Resource.Loading.* / Tasker.Task.* / Node.*）与 `TaskStateChanges`（经状态机校验）；
   构造时捕获 `SynchronizationContext`，事件自动回派 UI 线程（`CreateNull(marshalToSynchronizationContext: false)` 可关闭，供控制台/测试）
@@ -724,9 +724,9 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 - **句柄收敛**：`MaaWin32Controller.Handle` / `MaaNullController.Handle` / `MaaTasker.BindController(IntPtr)` 改为 `internal`，
   仅 `InternalsVisibleTo` 的探针与测试可访问（P1.6 评审 R6）
 
-验证：`tests/MaaYys.Engine.Tests`（xUnit）**22/22 通过**，覆盖状态机/事件流纯逻辑 + 空控制器全链路集成
+验证：`tests/MaaYYS.Engine.Tests`（xUnit）**22/22 通过**，覆盖状态机/事件流纯逻辑 + 空控制器全链路集成
 （连接 → 资源加载 → 投递 `TestTask` → Succeeded、事件流收到 `Resource.Loading.Succeeded`、断开后 `Ready=false`、未连接投递抛异常、释放后调用抛异常）。
-`dotnet run --project src/MaaYys.P1Probe -- engine` 回归仍通过（P1.2 链路无退化）。
+`dotnet run --project src/MaaYYS.P1Probe -- engine` 回归仍通过（P1.2 链路无退化）。
 
 坑位记录：
 1. **状态事件参数必须存快照**——`TaskStateChangedEventArgs.Current` 若实时读 `Run.State`，
@@ -737,7 +737,7 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 
 ### P2.1 GUI 骨架（2026-10-26）
 
-新增 `src/MaaYys.App`（`net9.0-windows` + WPF，输出 `MaaYys.exe`）：
+新增 `src/MaaYYS.App`（`net9.0-windows` + WPF，输出 `MaaYYS.exe`）：
 
 - **导航框架**：**顶部页签**（一键长草 / 多实例 / 小工具 / 设置），`ContentControl` + `DataTemplate` 按 ViewModel 类型自动套用页面，页面懒创建并缓存（切换不丢状态）。小工具页内再一层左侧二级导航（定时任务 / 运行日志 / 设备探测）。P6.1 起左侧导航整体移除，实例切换并入顶栏下拉
 - **明暗主题**：`Themes/Theme.Dark.xaml` / `Theme.Light.xaml`（键一一对应，暗色对标 MAA 观感），`ThemeManager` 整体替换 Application 级资源字典；顶栏按钮实时切换
@@ -745,24 +745,24 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 - **DPI**：`app.manifest` 声明 `PerMonitorV2`（P1.6 评审要求，避免截图/点击坐标被 DPI 虚拟化带偏）
 - **引擎联动**：主界面连接面板读取 `MaaFramework.Version`，缺库降级为提示而非崩溃
 
-验证：`dotnet build` 0 警告 0 错误；`MaaYys.exe` 启动存活、无异常抛出。
+验证：`dotnet build` 0 警告 0 错误；`MaaYYS.exe` 启动存活、无异常抛出。
 
-坑位记录：程序集名设为 `MaaYys`（`<AssemblyName>`），主题 pack URI 必须写成
-`pack://application:,,,/MaaYys;component/Themes/...`——用项目名 `MaaYys.App` 会抛 `FileNotFoundException`。
+坑位记录：程序集名设为 `MaaYYS`（`<AssemblyName>`），主题 pack URI 必须写成
+`pack://application:,,,/MaaYYS;component/Themes/...`——用项目名 `MaaYYS.App` 会抛 `FileNotFoundException`。
 
 
 ## P1.2 验证结果（2026-10-25，v5.15.0-beta.1 回归通过）
 
-`dotnet run --project src/MaaYys.P1Probe -- engine` 输出：MaaFramework v5.15.0-beta.1 → 资源 PostBundle 成功（hash `d2d7ae0ec19aaf9`）→ PostTask → `Tasker.Task.Starting` → `Tasker.Task.Succeeded`。
+`dotnet run --project src/MaaYYS.P1Probe -- engine` 输出：MaaFramework v5.15.0-beta.1 → 资源 PostBundle 成功（hash `d2d7ae0ec19aaf9`）→ PostTask → `Tasker.Task.Starting` → `Tasker.Task.Succeeded`。
 
 实现要点：
-- 引擎层：`src/MaaYys.Engine/Native/`（P/Invoke + DllImportResolver 定位 `third_party/maafw`）、`MaaResource` / `MaaTasker` / `MaaNullController` 托管封装（SafeHandle + UTF-8 marshalling）
+- 引擎层：`src/MaaYYS.Engine/Native/`（P/Invoke + DllImportResolver 定位 `third_party/maafw`）、`MaaResource` / `MaaTasker` / `MaaNullController` 托管封装（SafeHandle + UTF-8 marshalling）
 - 自定义控制器 `MaaNullController`：官方运行库未分发 `MaaDbgControlUnit.dll`，改用 `MaaCustomControllerCreate` 扩展点实现 1x1 静态截图控制器（无额外 DLL 依赖）
 - 注意：v5.13 起 API 为 Tasker 中心化（无 MaaInstance）；`pipeline_override` 必须传合法 JSON 字符串（官方绑定默认 `{}`，传 null 会触发框架 UB）
 
 ## P1.3 验证结果（2026-10-25）
 
-`dotnet run --project src/MaaYys.P1Probe -- pi`（默认解析 MaaYYs 的 interface.json，可传路径覆盖）：
+`dotnet run --project src/MaaYYS.P1Probe -- pi`（默认解析 MaaYYs 的 interface.json，可传路径覆盖）：
 - 8 个渠道服资源 bundle 全部解析，加载链正确（base ← 渠道层，后者覆盖前者）
 - 29 个 import 任务入口合并成功（29/29 文件解析通过），94 个 option 池（同名先到先得）
 - 交叉校验通过：option / group / resource / controller 引用全部有效，资源路径全部存在
@@ -775,7 +775,7 @@ MaaYys.exe --page 3 --scale 2 --screenshot out.png            # 2 倍分辨率�
 
 ## P1.4 验证结果（2026-10-25 ~ 26）
 
-`dotnet run --project src/MaaYys.P1Probe -- win32`（游戏窗口实测运行中）：
+`dotnet run --project src/MaaYYS.P1Probe -- win32`（游戏窗口实测运行中）：
 
 - 窗口枚举命中 1 个：`hWnd=0x1805EC class=[Win32Window] title=[阴阳师-网易游戏]`
 - 连接：`PostConnection -> Succeeded`，`Connected=True`，`Uuid=00000000001805EC`

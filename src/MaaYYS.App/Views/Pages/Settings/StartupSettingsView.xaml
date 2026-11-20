@@ -1,0 +1,72 @@
+<UserControl x:Class="MaaYYS.App.Views.Pages.Settings.StartupSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
+             Background="Transparent">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
+                   Text="{l10n:Loc StartupSettingsView.TextBlock2.Text}" />
+
+        <!-- ===== 前置程序 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc StartupSettingsView.TextBlock3.Text}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock4.Text}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding PreProgramPath}" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc StartupSettingsView.Button1.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
+                            Command="{Binding BrowseCommand}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock5.Text}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding PreProgramArguments}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock6.Text}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Width="90" HorizontalAlignment="Left"
+                             Style="{StaticResource SettingsTextBox}"
+                             Text="{Binding PreProgramWaitSeconds}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
+                           Text="{Binding PreProgramSummary}" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox1.Content}" VerticalAlignment="Center"
+                              IsChecked="{Binding AutoLaunchOnConnect, Mode=TwoWay}" />
+                    <Button Content="{l10n:Loc StartupSettingsView.Button2.Content}" MinWidth="110" Height="28" Margin="20,0,0,0"
+                            Command="{Binding LaunchNowCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
+                           Text="{Binding LaunchMessage}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ===== 开机自启 ===== -->
+        <Border Style="{StaticResource SettingsGroup}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc StartupSettingsView.TextBlock9.Text}" />
+                <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox2.Content}"
+                          Margin="0,6,0,0"
+                          IsChecked="{Binding AutoStartWithWindows, Mode=TwoWay}" />
+                <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox3.Content}"
+                          Margin="0,10,0,0"
+                          IsEnabled="{Binding AutoStartWithWindows}"
+                          IsChecked="{Binding SilentStart, Mode=TwoWay}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
+                           Text="{Binding AutoStartStatus}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,0"
+                           Foreground="{DynamicResource AccentBrush}"
+                           Text="{Binding Message}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

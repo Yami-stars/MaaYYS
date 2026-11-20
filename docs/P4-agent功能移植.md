@@ -1,7 +1,7 @@
 # P4 Agent 功能移植验收报告
 
 > 日期：2026-10-27 ｜ 阶段：P4（Agent 功能移植）｜ 里程碑：M4 Agent 能力就绪
-> 关联文档：`docs/MaaYys-开发流程表.md` §15 ｜ 输入清单：流程表第 9 节（17 动作 + 2 识别）
+> 关联文档：`docs/MaaYYS-开发流程表.md` §15 ｜ 输入清单：流程表第 9 节（17 动作 + 2 识别）
 
 ## 1. 范围与结论
 
@@ -14,7 +14,7 @@ pipeline（见第 9 节汇总）里实际引用了其中 16 个动作名 + 计�
 |---|---|
 | 19 个能力全部注册 | ✅ `probe agent` 列出 17 动作 + 2 识别，数量/名称完全匹配 |
 | 真实动作执行闭环 | ✅ `RandomWait` 经 pipeline 在 agent 进程内跑通（状态 Succeeded） |
-| 引擎接入 | ✅ `MaaYysEngine.ConnectAsync` 连成功后自动拉起 agent，Dispose 时回收 |
+| 引擎接入 | ✅ `MaaYYSEngine.ConnectAsync` 连成功后自动拉起 agent，Dispose 时回收 |
 | 测试 / 构建 | ✅ 173/173（+3 agent 集成测试）；全解决方案 0 警告 0 错误 |
 
 ## 2. 工具链坑（已解决）
@@ -37,7 +37,7 @@ GOPATH="<repo>/environment/gopath" \
 
 ## 3. P4.1 框架：`MaaAgentSession`
 
-新文件 `src/MaaYys.Engine/Agent/MaaAgentSession.cs`。职责：
+新文件 `src/MaaYYS.Engine/Agent/MaaAgentSession.cs`。职责：
 
 - **启动**：`TryStart(resource, options?)` 定位 `agent/agent.exe`（interface.json 的 `agent.child_exec`
   或向上查找）→ 找空闲 TCP 端口 → 以 `<port> --libdir <maafw>` 拉起子进程 →
@@ -48,7 +48,7 @@ GOPATH="<repo>/environment/gopath" \
 - **回收**：`Dispose()` 先 `Disconnect()`（让 agent 的 `AgentServerJoin` 返回）再杀子进程，
   避免 client 持有已释放 resource 指针导致的 `0xC0000005`。
 
-**引擎接入**（`MaaYysEngine.cs`）：`ConnectAsync` 在 `_tasker.BindController` 之后、对非 `Null`
+**引擎接入**（`MaaYYSEngine.cs`）：`ConnectAsync` 在 `_tasker.BindController` 之后、对非 `Null`
 控制器调用 `MaaAgentSession.TryStart(_resource)`，成功打印 `agent 已连接：17 动作 / 2 识别 @port`，
 失败仅告警；`Dispose` 中 `_agentSession?.Dispose()`。
 
@@ -108,7 +108,7 @@ GOPATH="<repo>/environment/gopath" \
 === P4 验证完成：agent 链路闭环（注册 + 执行）通过 ===
 ```
 
-**测试**：新增 `tests/MaaYys.Engine.Tests/MaaAgentSessionTests.cs`（3 个），覆盖「19 能力全注册 /
+**测试**：新增 `tests/MaaYYS.Engine.Tests/MaaAgentSessionTests.cs`（3 个），覆盖「19 能力全注册 /
 真实动作执行 / Dispose 回收端口」。总 173/173 通过。
 
 **构建**：全解决方案 `dotnet build` 0 警告 0 错误。

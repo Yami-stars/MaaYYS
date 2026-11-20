@@ -1,0 +1,124 @@
+<UserControl x:Class="MaaYYS.App.Views.Pages.Settings.SwitchConfigurationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
+             xmlns:themes="clr-namespace:MaaYYS.App.Themes"
+             Background="Transparent">
+    <!-- 版式照参考图：整列居中、定宽 248 DIP。
+         上：「配置名称」标签居中，下面切换用的下拉（展开后每项右侧一枚垃圾桶）；
+         下：「输入框 + 添加」拼成一条同一圈的圆角框，中间一条竖线分开。 -->
+    <UserControl.Resources>
+        <Style x:Key="ConfigTrashButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 拼在输入框右边的「添加」：无独立边框，只靠外层框收边，圆角只削右边两角 -->
+        <Style x:Key="JoinedAddButton" TargetType="Button">
+            <Setter Property="Width" Value="60" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="0,5,5,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel HorizontalAlignment="Center" Width="248" Margin="0,14,0,14">
+        <!-- 「配置名称」在上，管的是下面那个下拉 -->
+        <TextBlock Text="{l10n:Loc SwitchConfigurationView.Name}"
+                   HorizontalAlignment="Center" FontSize="12.5"
+                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+
+        <!-- 切换配置：收起时只显示名字，展开后每项带一枚垃圾桶 -->
+        <ComboBox Height="28" Margin="0,8,0,0" FontSize="12" VerticalContentAlignment="Center"
+                  ItemsSource="{Binding Configurations}"
+                  SelectedItem="{Binding SelectedConfiguration, Mode=TwoWay}">
+            <ComboBox.ItemContainerStyle>
+                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ComboBoxItem">
+                                <Border x:Name="Bd" Background="Transparent" CornerRadius="4"
+                                        Padding="8,5">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ContentPresenter Grid.Column="0" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0"
+                                                Style="{StaticResource ConfigTrashButton}"
+                                                ToolTip="{l10n:Loc SwitchConfigurationView.Delete.ToolTip}"
+                                                PreviewMouseLeftButtonDown="DeleteButton_PreviewMouseLeftButtonDown">
+                                            <Path Data="{x:Static themes:AppIcons.RowTrash}" Width="14" Height="14"
+                                                  Stretch="Uniform" StrokeThickness="1"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsHighlighted" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ComboBox.ItemContainerStyle>
+        </ComboBox>
+
+        <!-- 保存当前配置：输入框 + 添加，共用一圈圆角边框（中间一条竖线分界） -->
+        <Border Height="28" Margin="0,11,0,0" CornerRadius="6"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBox Grid.Column="0" BorderThickness="0" Background="Transparent"
+                         FontSize="12" Padding="8,0" VerticalContentAlignment="Center"
+                         Text="{Binding NewConfigurationName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         KeyDown="NewName_KeyDown" />
+
+                <Rectangle Grid.Column="1" Fill="{DynamicResource BorderBrush}" />
+
+                <Button Grid.Column="2" Style="{StaticResource JoinedAddButton}"
+                        Content="{l10n:Loc SwitchConfigurationView.Add}"
+                        Command="{Binding AddConfigurationCommand}" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

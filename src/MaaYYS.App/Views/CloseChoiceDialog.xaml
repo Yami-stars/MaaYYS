@@ -1,0 +1,70 @@
+<Window x:Class="MaaYYS.App.Views.CloseChoiceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
+        Title="{l10n:Loc CloseChoiceDialog.Window1.Title}"
+        Width="460" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundPrimaryBrush}">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="{DynamicResource NavBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DialogPrimaryButton" TargetType="Button" BasedOn="{StaticResource DialogButton}">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="22,18,22,16">
+        <TextBlock Text="{l10n:Loc CloseChoiceDialog.TextBlock1.Text}" FontSize="14" FontWeight="SemiBold" />
+        <TextBlock x:Name="BodyText" Margin="0,10,0,0"
+                   FontSize="12" TextWrapping="Wrap" LineHeight="19"
+                   Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+
+        <CheckBox x:Name="RememberBox" Margin="0,16,0,0" IsChecked="True" FontSize="12"
+                  Content="{l10n:Loc CloseChoiceDialog.RememberBox.Content}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="CancelButton" Content="{l10n:Loc CloseChoiceDialog.CancelButton.Content}" Style="{StaticResource DialogButton}" />
+            <Button x:Name="ExitButton" Content="{l10n:Loc CloseChoiceDialog.ExitButton.Content}" Style="{StaticResource DialogButton}" />
+            <Button x:Name="TrayButton" Content="{l10n:Loc CloseChoiceDialog.TrayButton.Content}" Style="{StaticResource DialogPrimaryButton}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

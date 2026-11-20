@@ -25,9 +25,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "src" / "MaaYys.App"
+APP = ROOT / "src" / "MaaYYS.App"
 SRC = ROOT / "src"
-DICT_DIR = ROOT / "src" / "MaaYys.Engine" / "Localization"
+DICT_DIR = ROOT / "src" / "MaaYYS.Engine" / "Localization"
 
 # 只有这些属性是「给用户看的文字」。x:Name / x:Key / TargetType / Style 等不是。
 TEXT_ATTRS = {
@@ -130,7 +130,7 @@ def plan() -> int:
     # 这里只清点、不自动改写，自动替换容易把中文匹配键一起翻掉。
     cs_hits: list[str] = []
     for path in sorted(SRC.rglob("*.cs")):
-        if any(part in ("obj", "bin", "MaaYys.P1Probe") for part in path.parts):
+        if any(part in ("obj", "bin", "MaaYYS.P1Probe") for part in path.parts):
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
             stripped = line.strip()
@@ -189,7 +189,7 @@ def apply_() -> int:
             text = text.replace(
                 'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"',
                 'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"\n'
-                '             xmlns:l10n="clr-namespace:MaaYys.App.Localization"',
+                '             xmlns:l10n="clr-namespace:MaaYYS.App.Localization"',
                 1)
 
         if not path.with_suffix(".xaml.bak").exists():

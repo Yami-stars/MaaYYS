@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""把两份分语言字典合并成一份 strings.json（见 MaaYys.Engine.csproj 里的说明）。
+"""把两份分语言字典合并成一份 strings.json（见 MaaYYS.Engine.csproj 里的说明）。
 
 合成一份而不是 strings.zh-CN.json / strings.en-US.json，是因为 MSBuild 的
 AssignCulture 会把文件名里的 zh-CN / en-US 识别成卫星资源文化标识，生成到
@@ -11,7 +11,7 @@ import collections
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LOC = ROOT / "src" / "MaaYys.Engine" / "Localization"
+LOC = ROOT / "src" / "MaaYYS.Engine" / "Localization"
 
 for name in ("strings.zh-CN.json", "strings.en-US.json"):
     if not (LOC / name).exists():

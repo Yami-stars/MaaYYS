@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE = ROOT / "src" / "MaaYys.App" / "bin" / "Debug" / "net9.0-windows" / "MaaYys.exe"
+EXE = ROOT / "src" / "MaaYYS.App" / "bin" / "Debug" / "net9.0-windows" / "MaaYYS.exe"
 LOG = EXE.parent / "debug" / "fit-audit.log"
 
 # （名字，切页参数）覆盖四个一级页签 + 小工具三个 + 设置里排版最紧的几个分类

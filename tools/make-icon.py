@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成程序图标 src/MaaYys.App/Assets/MaaYys.ico（P6.4 第二批）。
+"""生成程序图标 src/MaaYYS.App/Assets/MaaYYS.ico（P6.4 第二批）。
 
 为什么用脚本而不是塞一个二进制：图标要跟主题强调色走，将来改色时要能重新生成，
 且要能一眼看出每一档尺寸长什么样。脚本只依赖标准库（无 Pillow）。
@@ -137,7 +137,7 @@ def bmp_entry(pixels: list[tuple[float, float, float, float]], size: int) -> byt
 
 
 def main() -> None:
-    out = Path(__file__).resolve().parent.parent / "src" / "MaaYys.App" / "Assets" / "MaaYys.ico"
+    out = Path(__file__).resolve().parent.parent / "src" / "MaaYYS.App" / "Assets" / "MaaYYS.ico"
     out.parent.mkdir(parents=True, exist_ok=True)
 
     entries = []

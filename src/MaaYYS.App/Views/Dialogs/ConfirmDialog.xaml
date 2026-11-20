@@ -1,0 +1,95 @@
+﻿<Window x:Class="MaaYYS.App.Views.Dialogs.ConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
+        xmlns:themes="clr-namespace:MaaYYS.App.Themes"
+        Width="440" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStyle="None"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PanelBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundPrimaryBrush}">
+    <!--
+        通用确认框（P6.17）：对齐 MAA 的删除确认 —— 标题栏写动作名（「确认删除」），
+        正文左边一枚红色圆形问号，右下「是 / 否」两枚按钮。
+        不用 MessageBox：系统对话框在暗色主题下会闪一块白，按钮也不是这套样式。
+        标题 / 正文 / 按钮文案都由 code-behind 按当前语言填。
+
+        标题栏是自绘的（v3.36）：系统标题栏无论有没有图标都会先给图标留 16 DIP，
+        「确认删除」永远顶不到最左边；换成 WindowChrome + 自己画一行，标题才能真正顶格。
+        拖动仍走 CaptionHeight，不用手写 DragMove。
+    -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="30" ResizeBorderThickness="0"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
+            Background="{DynamicResource PanelBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="30" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ===== 自绘标题栏：标题顶格，右侧一枚 × ===== -->
+            <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                               VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+
+                    <Button x:Name="CloseButton" Width="42" Height="28" HorizontalAlignment="Right"
+                            Background="Transparent" BorderThickness="0" Padding="0" Focusable="False"
+                            Cursor="Hand" Click="Close_Click"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="{l10n:Loc MainWindow.Caption.Close}"
+                            Foreground="{DynamicResource ForegroundSecondaryBrush}">
+                        <Path Data="{x:Static themes:AppIcons.Close}" Width="11" Height="11" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.6" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="22,20,22,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 红色圆形问号：不用图片资源，一个圆 + 一个字符就够，跟着主题走 -->
+                    <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19"
+                            Background="{DynamicResource StatusDangerBrush}" VerticalAlignment="Top">
+                        <TextBlock Text="?" Foreground="#FFFFFF" FontSize="21" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+                    </Border>
+
+                    <TextBlock x:Name="MessageText" Grid.Column="1" Margin="16,0,0,0"
+                               FontSize="13" TextWrapping="Wrap" LineHeight="20"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                </Grid>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center"
+                            Margin="0,24,0,0">
+                    <!-- MinWidth 而不是 Width：英文的 Yes / No 与中文宽度不同，写死会切字 -->
+                    <Button x:Name="YesButton" MinWidth="104" Height="32" Padding="16,0" IsDefault="True"
+                            Click="Yes_Click"
+                            Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentForegroundBrush}"
+                            BorderThickness="0" />
+                    <!-- 不用 IsCancel：ModalHost 走 Show 而不是 ShowDialog，IsCancel 会去写 DialogResult 抛异常 -->
+                    <Button x:Name="NoButton" MinWidth="104" Height="32" Padding="16,0" Margin="10,0,0,0"
+                            Click="No_Click" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

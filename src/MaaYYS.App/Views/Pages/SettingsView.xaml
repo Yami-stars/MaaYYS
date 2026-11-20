@@ -1,0 +1,264 @@
+<UserControl x:Class="MaaYYS.App.Views.Pages.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
+             xmlns:settings="clr-namespace:MaaYYS.App.Views.Pages.Settings"
+             xmlns:vm="clr-namespace:MaaYYS.App.ViewModels"
+             Background="{DynamicResource PanelBackgroundBrush}">
+    <UserControl.Resources>
+        <!-- 十一个分类页按 ViewModel 类型自动套用（与小工具页同一套写法） -->
+        <DataTemplate DataType="{x:Type vm:SwitchConfigurationViewModel}">
+            <settings:SwitchConfigurationView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AppearanceSettingsViewModel}">
+            <settings:AppearanceSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WindowSettingsViewModel}">
+            <settings:WindowSettingsView />
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:ConnectionSettingsViewModel}">
+            <settings:ConnectionSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StartupSettingsViewModel}">
+            <settings:StartupSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RunSettingsViewModel}">
+            <settings:RunSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ScheduledRunSettingsViewModel}">
+            <settings:ScheduledRunSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NotificationSettingsViewModel}">
+            <settings:NotificationSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UpdateSettingsViewModel}">
+            <settings:UpdateSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RemoteSettingsViewModel}">
+            <settings:RemoteSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AnnouncementSettingsViewModel}">
+            <settings:AnnouncementSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GuideSettingsViewModel}">
+            <settings:GuideSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StorageSettingsViewModel}">
+            <settings:StorageSettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AboutViewModel}">
+            <settings:AboutSettingsView />
+        </DataTemplate>
+
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- P7.1：目录项模板里要塞「高级设置」分隔标题，所以 padding 从容器挪到内层 Border，
+             悬停/选中底色只盖住条目本身，不会连带把分隔线也刷亮。 -->
+        <Style x:Key="SettingsNavItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <StackPanel>
+                            <Grid Margin="2,10,2,8"
+                                  Visibility="{Binding ShowAdvancedDivider, Converter={StaticResource BoolToVisibility}}">
+                                <Border Height="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource BorderBrush}" />
+                                <TextBlock Text="{l10n:Loc Settings.Advanced}" FontSize="11"
+                                           HorizontalAlignment="Center" Padding="8,0"
+                                           Background="{DynamicResource PanelBackgroundBrush}"
+                                           Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                            </Grid>
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                    CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter />
+                            </Border>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavBackgroundBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 分节标题栏（P7.1）：整条可点，右侧箭头随折叠状态翻转 -->
+        <Style x:Key="SettingsSectionHeader" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="8,8,0,0" Padding="16,9"
+                                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" VerticalAlignment="Center" />
+                                <Path x:Name="Chevron" Grid.Column="1" VerticalAlignment="Center"
+                                      Data="M4,6.2 L8,10.2 L12,6.2"
+                                      Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      RenderTransformOrigin="0.5,0.5" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="180" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SettingsSectionCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource LogCardBackgroundBrush}" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <!-- 底部「显示高级设置」：低调的文字按钮，展开后文字变「隐藏高级设置」 -->
+        <Style x:Key="AdvancedToggleButton" TargetType="Button">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 四周留白：设置页是整块内容，左右各留一条呼吸边，别贴着窗口边框。
+         上边只留 4 DIP —— 页面宿主本身还有 8 DIP 外边距，再叠 14 就和页签栏隔出一条空档。 -->
+    <Grid Margin="22,4,24,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="196" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== 左：目录 ===== -->
+        <!-- 卡片不再吃 Padding：搜索行、通栏分隔线、选中行的底色都要顶到卡片边线（照参考图）。 -->
+        <Border Grid.Column="0" Margin="0,0,28,0" Padding="0" CornerRadius="9"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1">
+
+            <DockPanel>
+                <!-- 搜索行：只有一枚放大镜贴在右侧，不放占位文字；下面一条通栏分隔线把它和列表分开。 -->
+                <Grid DockPanel.Dock="Top" Height="30">
+                    <TextBox x:Name="SearchBox" FontSize="12.5" BorderThickness="0" Background="Transparent"
+                             VerticalContentAlignment="Center" Padding="10,0,28,0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <Path Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Margin="0,0,11,0" IsHitTestVisible="False"
+                          Data="M7,2.4 A4.6,4.6 0 1 0 7.01,2.4 M10.4,10.4 L13.8,13.8"
+                          Stroke="{DynamicResource ForegroundSecondaryBrush}" StrokeThickness="1.4"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Grid>
+                <Border DockPanel.Dock="Top" Height="1"
+                        Background="{DynamicResource DividerBrush}" />
+
+                <!-- 高级设置开关：固定贴底，目录长了也不会被挤走。
+                     分隔线通栏，按钮两侧各留 6 DIP，上下留白对称（125% 下各约 12px）。 -->
+                <Border DockPanel.Dock="Bottom" Margin="0,4,0,0" Padding="6,3,6,3"
+                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
+                    <Button Style="{StaticResource AdvancedToggleButton}"
+                            Content="{Binding AdvancedToggleText}"
+                            Command="{Binding ToggleAdvancedCommand}" />
+                </Border>
+
+                <!-- 目录自己不再滚动（内部 ScrollViewer 禁用），由外层滚动 —— 但 ListBox 的内部
+                     ScrollViewer 会把滚轮手势吞掉（哪怕它不可滚），所以这里 PreviewMouseWheel
+                     把事件转给外层，否则鼠标停在目录上滚不动只能拖滚动条。 -->
+                <ScrollViewer x:Name="NavScroll"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Margin="0,0,0,0">
+                    <ListBox x:Name="NavList" ItemsSource="{Binding Sections}"
+                             SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource SettingsNavItemStyle}"
+                             Background="Transparent" BorderThickness="0" Padding="0,1"
+                             PreviewMouseWheel="NavList_PreviewMouseWheel"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <!-- 用 Grid 而不是横向 StackPanel：StackPanel 给子元素的是无限宽度，
+                                     TextWrapping 永远不触发，英文长名（Announcement settings）会被生切一半。 -->
+                                <TextBlock Text="{Binding DisplayName}" FontSize="11.5" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== 右：一条长滚动，所有分类依次排下去 ===== -->
+        <ScrollViewer x:Name="BodyScroll" Grid.Column="1" Padding="0,2,2,0"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      ScrollChanged="BodyScroll_ScrollChanged">
+            <StackPanel MaxWidth="920" HorizontalAlignment="Stretch">
+                <ItemsControl x:Name="SectionsHost" ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource SettingsSectionCard}">
+                                <StackPanel>
+                                    <ToggleButton Style="{StaticResource SettingsSectionHeader}"
+                                                  IsChecked="{Binding IsExpanded, Mode=TwoWay}">
+                                        <!-- 标题前不再放图标，字号压到与目录一致（12），只靠字重区分层级 -->
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+                                    </ToggleButton>
+
+                                    <Border Padding="16,14,16,2"
+                                            Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}">
+                                        <ContentControl Content="{Binding Content}" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="{l10n:Loc Settings.Search.Empty}" Margin="0,72,0,0" FontSize="12"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                           Visibility="{Binding HasNoMatch, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
