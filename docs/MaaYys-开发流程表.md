@@ -335,6 +335,7 @@
 | **v3.20** | **2026-11-19** | **按 MAA 的方式主动闪任务栏**：查 `D://MAA-v5.16.5-win-x64//MAA.dll` 确认它引用了 `FlashWindowEx` 与 `FLASHW_*`，即自绘模态提示。`ModalHost` 改为「挡板 + `FlashWindowEx(dialog/owner, FLASHW_ALL, 3)`」，点主界面时弹窗与任务栏各闪三次；顺带修掉 `AllowsTransparency` 窗口 alpha=0 导致挡板点击穿透的老问题（`WindowFromPoint` 可复现）；测试数不变 511 |
 | **v3.21** | **2026-11-19** | **对齐 MAA 的闪烁参数**：用 `ilspycmd` 反编译 `MAA.dll`，定位到 `MaaWpfGui.Helper.ToastNotification.FlashWindowEx` —— `FLASHW_TIMERNOFG \| FLASHW_TRAY`、`uCount=5`、`dwTimeout=0`（0 = 系统光标闪烁频率，约 530ms/次，这才是"慢"的根源）。`ModalHost` 改为 `uCount=5`、`dwTimeout=120ms`，并去掉 `FLASHW_TIMERNOFG`（带 TIMER 标志时 `uCount` 被忽略，会一直闪到窗口进前台，必须自行收尾）；测试数不变 511 |
 | **v3.22** | **2026-11-20** | **彩虹文字改成真滚动**：从用户录屏（MAA v6.22.0，1008×756、10fps 抽 144 帧）逐帧采样标题栏「检测到资源更新」那条，色相依次 红(201,26,35)→橙(232,163,9)→黄(241,196,32)→绿(96,198,91)→青(80,171,207)→蓝(51,112,223)→品红(225,79,140)，**一整圈 3.6–4.2 秒**（取 4s），方向为递增。`RainbowTextBlock` 从「静态 HSV 渐变」改为 `DispatcherTimer`(40ms) 推进色相偏移，逐字 `HueStep=14°` 不变；颜色取自 360 个预冻结画刷，逐帧零分配；`UiMotion.Enabled` 关闭时自动停在静态彩虹；控件卸载即停表；测试数不变 511 |
+| **v3.23** | **2026-11-20** | **任务栏闪烁照录屏复刻**：解析用户全屏录像（1920×1080 / 60fps / 15.5s），锁定任务栏按钮 x494–555、y1030–1079，逐帧得到「橙色背景 ⇄ 原背景」的切换：**每次亮/灭 67–100ms（周期≈150ms）、一段 7 次≈1.0s**。同时实测 `FlashWindowEx` 做不到——单次调用只常亮、TRAY/STOP 快速交替被外壳合并（STOP 需 ~275ms 生效）。改为 `TaskbarIconBlinker`：把 `Window.Icon` 染成橙色与原图标来回切，100ms 一翻（75ms 会被任务栏重绘吞掉，实测恒为原色）、7 次≈1.4s；`ModalHost` 去掉 `FlashWindowEx` 相关 P/Invoke；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1591,3 +1592,36 @@ internal static bool FlashWindowEx(
 - `Loaded` 启表、`Unloaded` 停表并复位。
 
 **验证**：把真实源文件 link 进一个临时 WPF 程序，截 300ms / 2000ms 两帧 —— 首字由绿变品红、逐字渐变保留，色相整体前移，确认在动。build 0/0；test 511/511。
+
+### 36.6 任务栏闪烁：按录屏复刻（2026-11-20）
+
+用户重新录制了带任务栏的全屏录像（1920×1080 / 60fps / 15.5s），这次拍到了真正的闪烁。
+
+**逐帧量到的节奏**（`fps=60` 抽 360 帧，限定任务栏 y≥1010 统计橙色像素；差异区域定位到
+按钮 x494–555 / y1030–1079，即任务栏上那个 MAA 按钮）
+
+- 基线 135 px，亮起 359–372 px，二者来回切；
+- 每次「亮」或「灭」持续 **67–100 ms**（翻一次约 75ms，整周期 ≈150ms）；
+- 一段连续 **7 次**，长约 **1.0 s**；整段录像里出现 3 段，间隔约 1.6s（用户点了三次）。
+
+**为什么 `FlashWindowEx` 复刻不出来**（同机实测）
+
+| 试法 | 结果 |
+|---|---|
+| 单次 `FLASHW_TRAY,count=5,timeout=0` | 橙色 **常亮**，不交替 |
+| `timeout=150` / `TIMERNOFG` / 窗口最小化 / owner 被 `EnableWindow(false)` | 全部常亮 |
+| 75ms 反复 `TRAY` / `STOP` 交替 | 被外壳合并，整段保持橙色；`STOP` 约 **275ms** 后才熄灭 |
+
+结论：录像里那种 75ms 交替，是外壳自己在跑「点击被阻塞窗口」的动画，前提是窗口带系统标题栏
+（我们是 `WindowStyle=None` 自绘，触发不了），不是靠 `FlashWindowEx` 的参数能调出来的。
+
+**改动**
+
+- 新增 `Services/TaskbarIconBlinker.cs`：把 `Window.Icon` 按 #FF8A00 相乘染色（保留 R、G×0.54、B=0），
+  与原图标来回切；`DispatcherTimer` 驱动，7 次、每次 100ms（约 1.4s）。
+- `ModalHost`：删掉 `FLASHWINFO` 结构、`FlashWindowEx` P/Invoke 与 5×120ms 参数，
+  挡板被点时只调 `TaskbarIconBlinker.Blink(owner)`。
+- 100ms 而不是 75ms：换图标低于 100ms 会被任务栏重绘吞掉（实测 75ms 时橙色像素恒为基线）。
+
+**验证**：把真实源文件 link 进临时程序，25ms 采样任务栏 —— 800ms 触发后橙色像素在 225/555 之间
+来回 7 次，约 1.6s 后回到 225 且 `Window.Icon` 复原。build 0/0；test 511/511。

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MaaYys.App.Services;
 
 namespace MaaYys.App.Views.Dialogs;
 
@@ -20,27 +21,18 @@ public interface IModalDialog
 
 /// <summary>
 /// 统一的模态弹窗入口：居中、拦输入，并在用户点主界面时给出「模态提示」——
-/// 弹窗标题栏闪 + 任务栏图标橙色高亮闪三次。
+/// 任务栏图标橙色 ⇄ 原色闪烁。
 /// <para>
-/// <b>为什么要自己闪</b>：WPF 的 <see cref="Window.ShowDialog"/> 只调
-/// <c>DisableThreadWindows</c>，系统并不知道"这是模态框"，所以点击被禁用的主窗口时
-/// 只会闪标题栏（<c>FlashWindow</c>），任务栏图标不会变橙 —— 任务栏那部分是
-/// <c>FLASHW_TRAY</c>，必须由应用自己调 <c>FlashWindowEx</c>。
-/// MAA 也是这么做的（其 MAA.dll 引用了 FlashWindowEx 与 FLASHW_* 常量）。
-/// </para>
-/// <para>
-/// <b>做法</b>：主窗口保持可用，在它上面铺一层透明挡板吃掉鼠标点击；
-/// 挡板被点时主动 <c>FlashWindowEx(dialog, FLASHW_ALL, 5, 120ms)</c> 与
-/// <c>FlashWindowEx(owner, FLASHW_ALL, 5, 120ms)</c>，正好是「弹窗闪 + 任务栏橙闪」。
+/// <b>提示怎么来的</b>：主窗口保持可用，在它上面铺一层透明挡板吃掉鼠标点击；
+/// 挡板被点时调 <see cref="TaskbarIconBlinker.Blink"/>，把主窗口的任务栏图标
+/// 与染色版来回切 7 次、每次 100ms（节奏照 MAA 录屏逐帧量出来的）。
 /// 调用方用 <see cref="Dispatcher.PushFrame"/> 同步等待，语义与 ShowDialog 一致。
 /// </para>
 /// <para>
-/// <b>参数照抄 MAA</b>（反编译 <c>MAA.dll</c> 的 <c>MaaWpfGui.Helper.ToastNotification.FlashWindowEx</c>）：
-/// <c>dwFlags = FLASHW_TIMERNOFG | FLASHW_TRAY</c>、<c>uCount = 5</c>、<c>dwTimeout = 0</c>。
-/// 两处不同：① 不用 <c>FLASHW_TIMERNOFG</c> —— 带 TIMER 系列标志时 <c>uCount</c> 被忽略，
-/// 会一直闪到窗口进入前台为止（MAA 靠用户自己点回窗口来结束，我们这里必须自行收尾）；
-/// ② <c>dwTimeout</c> 不给 0 —— 0 表示走系统光标闪烁频率（本机约 530ms/次），
-/// 那正是"闪得太慢"的根源，这里显式给 120ms。
+/// <b>为什么不用 <c>FlashWindowEx</c></b>：实测（2026-11-20）单次调用只会把任务栏按钮
+/// 点亮成橙色并保持，<c>uCount</c>/<c>dwTimeout</c> 对它不生效；快速 TRAY/STOP 交替也会被
+/// 外壳合并（STOP 要 ~275ms 才熄灭），画不出 75ms 级别的交替。详见
+/// <see cref="TaskbarIconBlinker"/> 的注释。
 /// </para>
 /// </summary>
 public static class ModalHost
@@ -49,38 +41,11 @@ public static class ModalHost
     private const int WS_EX_TOOLWINDOW = 0x00000080;
     private const int WS_EX_NOACTIVATE = 0x08000000;
 
-    private const uint FLASHW_CAPTION = 0x00000001;
-    private const uint FLASHW_TRAY = 0x00000002;
-    private const uint FLASHW_ALL = FLASHW_CAPTION | FLASHW_TRAY;
-
-    /// <summary>闪几次 —— MAA 的值（<c>ToastNotification.FlashWindowEx</c> 的 count 默认值）。</summary>
-    private const uint FlashCount = 5;
-
-    /// <summary>
-    /// 每闪一次的间隔(ms)。MAA 传 0 走系统默认（= <c>GetCaretBlinkTime()</c>，本机约 530ms/次），
-    /// 一开一灭要一秒多，看起来"慢半拍"，这里压到 120ms。
-    /// </summary>
-    private const uint FlashIntervalMs = 120;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct FLASHWINFO
-    {
-        public uint cbSize;
-        public IntPtr hwnd;
-        public uint dwFlags;
-        public uint uCount;
-        public uint dwTimeout;
-    }
-
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
     private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
 
     /// <summary>
     /// 以 <paramref name="owner"/>（默认主窗口）为父弹模态框并居中。
@@ -161,34 +126,8 @@ public static class ModalHost
         }
     }
 
-    /// <summary>「有模态框在等你」的提示：弹窗闪 + 任务栏图标橙闪。</summary>
-    private static void FlashAttention(Window dialog, Window owner)
-    {
-        IntPtr dialogHwnd = new WindowInteropHelper(dialog).Handle;
-        IntPtr ownerHwnd = new WindowInteropHelper(owner).Handle;
-
-        // 两个窗口都给 ALL：标题栏闪（弹窗本体）+ 任务栏按钮橙闪（最小化/被遮挡时唯一可见的提示）
-        Flash(dialogHwnd);
-        Flash(ownerHwnd);
-    }
-
-    private static void Flash(IntPtr hwnd)
-    {
-        if (hwnd == IntPtr.Zero)
-        {
-            return;
-        }
-
-        var info = new FLASHWINFO
-        {
-            cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
-            hwnd = hwnd,
-            dwFlags = FLASHW_ALL,
-            uCount = FlashCount,
-            dwTimeout = FlashIntervalMs,
-        };
-        FlashWindowEx(ref info);
-    }
+    /// <summary>「有模态框在等你」的提示：任务栏图标橙色 ⇄ 原色闪一段（7 次 × 100ms）。</summary>
+    private static void FlashAttention(Window owner) => TaskbarIconBlinker.Blink(owner);
 
     /// <summary>按父窗口矩形居中（取显示后的实际尺寸，SizeToContent 也准）。</summary>
     private static void CenterOnOwner(Window dialog, Window owner)
@@ -274,7 +213,7 @@ public static class ModalHost
         {
             e.Handled = true;
             // 用户点到了主界面（非弹窗区域）：给「弹窗闪 + 任务栏橙闪三次」
-            FlashAttention(dialog, owner);
+            FlashAttention(owner);
             dialog.Activate();
         };
 
