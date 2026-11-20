@@ -58,8 +58,8 @@
         <Style x:Key="SettingsNavItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="12,12" />
-            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="10,10" />
+            <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -85,7 +85,6 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavBackgroundBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -236,7 +235,7 @@
                             <DataTemplate>
                                 <!-- 用 Grid 而不是横向 StackPanel：StackPanel 给子元素的是无限宽度，
                                      TextWrapping 永远不触发，英文长名（Announcement settings）会被生切一半。 -->
-                                <TextBlock Text="{Binding DisplayName}" FontSize="13.5" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" TextWrapping="Wrap"
                                            VerticalAlignment="Center" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
