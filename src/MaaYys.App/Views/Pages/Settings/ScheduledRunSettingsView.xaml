@@ -3,83 +3,86 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYys.App.Localization"
              Background="Transparent">
-    <StackPanel>
-        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
-                   Text="{l10n:Loc ScheduledRunSettingsView.Hint}" />
+    <!-- 版式照 MAA 的同名页：一句居中的「此选项页为全局配置」，四个逐条居中的开关，
+         下面是 2 列 × 4 行的时段格。每个格子「复选 定时N 时 : 分」一行，
+         配置下拉另起一行，落在上面时/分的左侧。 -->
+    <StackPanel Margin="0,4,0,0">
+        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                   FontSize="12.5" Margin="0,0,0,14"
+                   Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                   Text="{l10n:Loc ScheduledRunSettingsView.Global}" />
 
-        <Border Style="{StaticResource SettingsGroup}">
-            <StackPanel>
-                <TextBlock Style="{StaticResource SettingsSectionTitle}"
-                           Text="{l10n:Loc ScheduledRunSettingsView.Title}" />
+        <!-- ===== 四个开关：各自居中，短句自然缩进，跟截图一致 ===== -->
+        <StackPanel HorizontalAlignment="Center">
+            <CheckBox HorizontalAlignment="Center" Margin="0,0,0,10"
+                      Content="{l10n:Loc ScheduledRunSettingsView.Wake}"
+                      IsChecked="{Binding WakeBeforeStart, Mode=TwoWay}" />
+            <CheckBox HorizontalAlignment="Center" Margin="0,0,0,10"
+                      Content="{l10n:Loc ScheduledRunSettingsView.Force}"
+                      IsChecked="{Binding ForceStart, Mode=TwoWay}" />
+            <CheckBox HorizontalAlignment="Center" Margin="0,0,0,10"
+                      Content="{l10n:Loc ScheduledRunSettingsView.Notify}"
+                      IsChecked="{Binding NotifyBeforeStart, Mode=TwoWay}" />
+            <CheckBox HorizontalAlignment="Center"
+                      Content="{l10n:Loc ScheduledRunSettingsView.Custom}"
+                      IsChecked="{Binding CustomConfiguration, Mode=TwoWay}" />
+        </StackPanel>
 
-                <!-- ===== 四个开关 ===== -->
-                <CheckBox Margin="0,10,0,0"
-                          Content="{l10n:Loc ScheduledRunSettingsView.Wake}"
-                          IsChecked="{Binding WakeBeforeStart, Mode=TwoWay}" />
-                <CheckBox Margin="0,8,0,0"
-                          Content="{l10n:Loc ScheduledRunSettingsView.Force}"
-                          IsChecked="{Binding ForceStart, Mode=TwoWay}" />
-                <CheckBox Margin="0,8,0,0"
-                          Content="{l10n:Loc ScheduledRunSettingsView.Notify}"
-                          IsChecked="{Binding NotifyBeforeStart, Mode=TwoWay}" />
-                <CheckBox Margin="0,8,0,0"
-                          Content="{l10n:Loc ScheduledRunSettingsView.Custom}"
-                          IsChecked="{Binding CustomConfiguration, Mode=TwoWay}" />
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="24,4,0,0"
-                           Text="{l10n:Loc ScheduledRunSettingsView.CustomHint}" />
+        <!-- ===== 8 个时段：2 列 × 4 行，格子定宽，窄窗口也压不到右边界 ===== -->
+        <ItemsControl ItemsSource="{Binding Slots}" Margin="0,20,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Width="216" HorizontalAlignment="Left" Margin="0,0,0,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                <!-- ===== 8 个时段：一行一格，窄窗口也不会被右边界裁 ===== -->
-                <ItemsControl ItemsSource="{Binding Slots}" Margin="0,14,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="56" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="56" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Row="0" Grid.Column="0" MinWidth="66" Margin="0,0,10,0"
+                                  VerticalAlignment="Center" FontSize="12"
+                                  Content="{Binding Title}"
+                                  IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
 
-                                <CheckBox Grid.Column="0" VerticalAlignment="Center"
-                                          Content="{Binding Title}"
-                                          IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" Width="50" Height="26"
+                                  VerticalAlignment="Center"
+                                  Style="{StaticResource SettingsCombo}"
+                                  ItemsSource="{Binding HourOptions}"
+                                  SelectedItem="{Binding Hour, Mode=TwoWay}"
+                                  ItemStringFormat="{}{0:00}" />
 
-                                <ComboBox Grid.Column="1" VerticalAlignment="Center"
-                                          Style="{StaticResource SettingsCombo}"
-                                          ItemsSource="{Binding HourOptions}"
-                                          SelectedItem="{Binding Hour, Mode=TwoWay}"
-                                          ItemStringFormat="{}{0:00}" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text=":" Margin="5,0"
+                                   VerticalAlignment="Center" />
 
-                                <TextBlock Grid.Column="2" Text=":" Margin="3,0"
-                                           VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="0" Grid.Column="3" Width="50" Height="26"
+                                  VerticalAlignment="Center"
+                                  Style="{StaticResource SettingsCombo}"
+                                  ItemsSource="{Binding MinuteOptions}"
+                                  SelectedItem="{Binding Minute, Mode=TwoWay}"
+                                  ItemStringFormat="{}{0:00}" />
 
-                                <ComboBox Grid.Column="3" VerticalAlignment="Center"
-                                          Style="{StaticResource SettingsCombo}"
-                                          ItemsSource="{Binding MinuteOptions}"
-                                          SelectedItem="{Binding Minute, Mode=TwoWay}"
-                                          ItemStringFormat="{}{0:00}" />
-
-                                <ComboBox Grid.Column="5" VerticalAlignment="Center"
-                                          HorizontalAlignment="Stretch"
-                                          Style="{StaticResource SettingsCombo}"
-                                          ItemsSource="{Binding Configurations}"
-                                          SelectedItem="{Binding Configuration, Mode=TwoWay}"
-                                          IsEnabled="{Binding CanChooseConfiguration}"
-                                          ToolTip="{Binding LastFiredText}" />
-
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
-                           Text="{l10n:Loc ScheduledRunSettingsView.SyncHint}" />
-            </StackPanel>
-        </Border>
-
-        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                   Text="{Binding Summary}" />
+                        <!-- 配置下拉压在上面那一行的时/分下面 -->
+                        <ComboBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4"
+                                  Width="167" Height="26" Margin="45,4,0,0"
+                                  HorizontalAlignment="Left"
+                                  Style="{StaticResource SettingsCombo}"
+                                  ItemsSource="{Binding Configurations}"
+                                  SelectedItem="{Binding Configuration, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanChooseConfiguration}"
+                                  ToolTip="{Binding LastFiredText}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </UserControl>
