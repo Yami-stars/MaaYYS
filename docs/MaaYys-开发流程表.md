@@ -334,6 +334,7 @@
 | **v3.19** | **2026-11-19** | **回退 v3.18（方向理解错）**：用户澄清要的是**保留**系统模态提示 —— 点主界面时弹窗闪 + 任务栏图标橙色高亮闪三次，而不是消除。`ModalHost` 只保留「居中」，恢复 `ShowDialog`（主窗口被禁用 → 系统自动触发闪烁）；去掉挡板与自建消息循环、`IModalDialog` 删除、5 个对话框恢复 `DialogResult`、4 处 XAML 恢复 `IsCancel`；测试数不变 511 |
 | **v3.20** | **2026-11-19** | **按 MAA 的方式主动闪任务栏**：查 `D://MAA-v5.16.5-win-x64//MAA.dll` 确认它引用了 `FlashWindowEx` 与 `FLASHW_*`，即自绘模态提示。`ModalHost` 改为「挡板 + `FlashWindowEx(dialog/owner, FLASHW_ALL, 3)`」，点主界面时弹窗与任务栏各闪三次；顺带修掉 `AllowsTransparency` 窗口 alpha=0 导致挡板点击穿透的老问题（`WindowFromPoint` 可复现）；测试数不变 511 |
 | **v3.21** | **2026-11-19** | **对齐 MAA 的闪烁参数**：用 `ilspycmd` 反编译 `MAA.dll`，定位到 `MaaWpfGui.Helper.ToastNotification.FlashWindowEx` —— `FLASHW_TIMERNOFG \| FLASHW_TRAY`、`uCount=5`、`dwTimeout=0`（0 = 系统光标闪烁频率，约 530ms/次，这才是"慢"的根源）。`ModalHost` 改为 `uCount=5`、`dwTimeout=120ms`，并去掉 `FLASHW_TIMERNOFG`（带 TIMER 标志时 `uCount` 被忽略，会一直闪到窗口进前台，必须自行收尾）；测试数不变 511 |
+| **v3.22** | **2026-11-20** | **彩虹文字改成真滚动**：从用户录屏（MAA v6.22.0，1008×756、10fps 抽 144 帧）逐帧采样标题栏「检测到资源更新」那条，色相依次 红(201,26,35)→橙(232,163,9)→黄(241,196,32)→绿(96,198,91)→青(80,171,207)→蓝(51,112,223)→品红(225,79,140)，**一整圈 3.6–4.2 秒**（取 4s），方向为递增。`RainbowTextBlock` 从「静态 HSV 渐变」改为 `DispatcherTimer`(40ms) 推进色相偏移，逐字 `HueStep=14°` 不变；颜色取自 360 个预冻结画刷，逐帧零分配；`UiMotion.Enabled` 关闭时自动停在静态彩虹；控件卸载即停表；测试数不变 511 |
 
 > 根目录 `<workspace>/MaaYss-开发流程表.md` 是 v1.2 历史副本，仍在用旧项目名 `MaaYss`，**不再维护**（v3.1 已在其头部加停更横幅）；该文件位于仓库根 `MaaYYS/` 之外，**不纳入版本控制**，仅作本地历史留档。一切进度以本文件为准。
 
@@ -1563,3 +1564,30 @@ internal static bool FlashWindowEx(
 改动位置：`src/MaaYys.App/Views/Dialogs/ModalHost.cs`（常量 `FlashCount` / `FlashIntervalMs` + 抽出的 `Flash(hwnd)`）。
 
 **验收**：build 0/0；test 511/511。闪烁节奏由 530ms→120ms（快约 4.4 倍），5 次约 0.6s 结束。
+
+### 36.5 彩虹文字改成真滚动（2026-11-20）
+
+用户指出此前我判定「MAA 的彩虹是静态的」，并录制了 MAA v6.22.0 的窗口视频佐证。
+
+**从视频里量到的**（14.4s / 1008×756 / 30fps，`fps=10` 抽 144 帧，取文字区最饱和像素）：
+
+| 时间 | RGB | 色相 |
+|---|---|---|
+| 1.8s | (201, 26, 35) | 红 |
+| 2.4s | (232, 163, 9) | 橙 |
+| 3.0s | (241, 196, 32) | 黄 |
+| 3.6s | (96, 198, 91) | 绿 |
+| 4.2s | (80, 171, 207) | 青 |
+| 4.8s | (51, 112, 223) | 蓝 |
+| 5.4s | (225, 79, 140) | 品红 |
+
+即色相**递增**、一整圈 3.6–4.2s。之前「静态」的结论是错的（那次比对只隔了两帧，恰好落在色相相近的位置）。
+
+**改动**（`Views/Controls/RainbowTextBlock.cs`）
+
+- `DispatcherTimer`(40ms) 每帧推进 `360×40/4000 = 3.6°`，逐字 `HueStep=14°` 不变；
+- 360 把冻结画刷做调色板，逐帧只改 `Run.Foreground`，无分配；
+- `UiMotion.Enabled` 为 false（设置里关动效 / 系统关显示动画）时停在静态彩虹；
+- `Loaded` 启表、`Unloaded` 停表并复位。
+
+**验证**：把真实源文件 link 进一个临时 WPF 程序，截 300ms / 2000ms 两帧 —— 首字由绿变品红、逐字渐变保留，色相整体前移，确认在动。build 0/0；test 511/511。
