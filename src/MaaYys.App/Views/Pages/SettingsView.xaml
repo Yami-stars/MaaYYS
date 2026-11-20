@@ -58,7 +58,7 @@
         <Style x:Key="SettingsNavItemStyle" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ForegroundPrimaryBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,10" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -235,7 +235,7 @@
                             <DataTemplate>
                                 <!-- 用 Grid 而不是横向 StackPanel：StackPanel 给子元素的是无限宽度，
                                      TextWrapping 永远不触发，英文长名（Announcement settings）会被生切一半。 -->
-                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding DisplayName}" FontSize="11.5" TextWrapping="Wrap"
                                            VerticalAlignment="Center" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
