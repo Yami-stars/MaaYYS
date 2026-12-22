@@ -11,6 +11,32 @@ public enum InstanceDeviceKind
 }
 
 /// <summary>
+/// interface.json <c>controller[].name</c> 的固定名字，以及「设备类型 → 控制器名」的映射。
+/// <para>
+/// 任务清单里的 <c>controller</c> 字段填的是这些名字（不是 Adb/Win32 这种 type），
+/// 所以按设备过滤任务时必须走同一份常量，别在界面里手写字符串。
+/// </para>
+/// </summary>
+public static class ControllerNames
+{
+    /// <summary>桌面版（Win32 窗口控制）。</summary>
+    public const string Win32 = "Win32";
+
+    /// <summary>安卓设备（ADB）。</summary>
+    public const string Android = "Android";
+
+    /// <summary>PlayCover（macOS 跑 iOS 版）。</summary>
+    public const string PlayCover = "PlayCover";
+
+    /// <summary>实例设备类型 → 控制器名。</summary>
+    public static string For(InstanceDeviceKind kind) => kind switch
+    {
+        InstanceDeviceKind.Adb => Android,
+        _ => Win32,
+    };
+}
+
+/// <summary>
 /// 一个「实例」= 控制器绑定 + 资源集 + 任务集的组合（对标 MXU instances / MAA 多配置）。
 /// 纯数据对象，不含运行态：可安全序列化、克隆、在多个标签页之间复用。
 /// 运行态（引擎会话、帧采集）在 App 层的 <c>InstanceViewModel</c> 上。
@@ -209,9 +235,9 @@ public sealed class InstanceDefinition
             }
         }
 
-        if (PreviewFps is < 1 or > 60)
+        if (PreviewFps is < 1 or > 120)
         {
-            errors.Add($"预览帧率应在 1–60 之间，当前 {PreviewFps}");
+            errors.Add($"预览帧率应在 1–120 之间，当前 {PreviewFps}");
         }
 
         if (string.IsNullOrWhiteSpace(ResourceName))

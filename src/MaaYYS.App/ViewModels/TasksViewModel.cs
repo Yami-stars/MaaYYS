@@ -567,6 +567,9 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             _workspace.Current = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanRunOnCurrentInstance));
+
+            // 换实例 = 换设备类型（桌面版 / 安卓），「添加任务」目录里可用的任务跟着变
+            LoadCatalog();
         }
     }
 
@@ -609,6 +612,8 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             }
 
             RebuildOptionRows();
+            // 高级设置里的分组可能只对某些任务可见（setting 段的 tasks 字段），切任务要重建
+            RebuildGlobalOptionRows();
             OnPropertyChanged(nameof(TaskHeader));
             OnPropertyChanged(nameof(TaskHint));
             // P6.41：切任务要重算「打开游戏」专用面板 vs 普通参数列表
@@ -833,6 +838,15 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
     private void LoadCatalog()
     {
+        // 目录集合是绑定到界面上的 ObservableCollection，而「当前配置组 / 当前实例」的变更
+        // 可能来自定时器这类后台线程；直接 Clear/Add 会抛
+        // 「该类型的 CollectionView 不支持从调度程序线程以外的线程对其 SourceCollection 进行更改」。
+        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(new Action(LoadCatalog));
+            return;
+        }
+
         AvailableTasks.Clear();
         InterfaceConfig? config = _workspace?.Resources.Config;
         if (config is null)
@@ -843,7 +857,14 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         // hidden 的版本活动任务（活动爬塔 / 花车里程领取）不进「添加任务」目录——
         // 非活动期列表里不该出现当前无效的任务；活动期把对应 tasks/*.json 的 hidden
         // 改回 false 即可重新加入，无需改代码。
-        foreach (TaskConfig task in config.VisibleTasks)
+        //
+        // 另外按当前设备的控制器过滤：清单里 controller 声明为 Android 的任务
+        //（如「网易大神签到」用 StartApp 拉起 com.netease.gl）在桌面版没有对应客户端，
+        // 放出来只会「跑一次失败一次」，所以直接从目录里去掉。
+        string? controllerName = CurrentInstance is { } instance
+            ? ControllerNames.For(instance.Definition.DeviceKind)
+            : null;
+        foreach (TaskConfig task in config.VisibleTasksFor(controllerName))
         {
             // 需求3（P6.9）：目录只留任务名 —— resource 里的分组名（daily / promotion / standalone）
             // 是给开发者看的英文标识，混在中文界面里既看不懂也不像个分类。
@@ -1256,9 +1277,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         ResetRunStatuses();
 
+        // 真实鼠标（Seize）点的是屏幕坐标，开跑前先把游戏窗口抢回前台
+        CurrentInstance?.ActivateGameWindow();
+
         try
         {
-            int enabled = _runner.BuildItems(group).Count(i => i.Enabled);
+            int enabled = _runner.BuildItems(group).Count(i => i.Runnable);
             Message = startIndex == 0
                 ? string.Format(Strings.T("Code.TasksViewModel.035", "开始执行队列（{0} 项启用）"), enabled)
                 : string.Format(Strings.T("Code.TasksViewModel.036", "从第 {0} 项开始执行"), startIndex + 1);
@@ -1287,7 +1311,11 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             error = ex.Message;
-            Message = string.Format(Strings.T("Code.TasksViewModel.038", "执行异常：{0}"), ex.Message);
+            // 运行前置检查（窗口没开 / 客户端启动失败）给的是面向用户的整句提示，
+            // 不要再套一层「执行异常：」把话说糊。
+            Message = ex is InvalidOperationException
+                ? ex.Message
+                : string.Format(Strings.T("Code.TasksViewModel.038", "执行异常：{0}"), ex.Message);
         }
         finally
         {
@@ -1323,8 +1351,12 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
             failures,
             summary?.Succeeded ?? Queue.Count(q => q.Status == TaskRunStatus.Done),
             summary?.Skipped ?? 0,
-            error);
+            error,
+            summary?.Elapsed);
 
+        // MAA 参考图的最后一张卡片：「任务已全部完成！(用时 0h 12m 2s)」，
+        // 失败时则是「任务已结束，以下任务出现错误 + 逐条列出」。
+        // 成功/失败计数的技术账仍走 queue.detail（只在日志文件里），不占运行日志。
         _workspace.Log.Write(level, "Runner", message, "queue");
     }
 
@@ -1576,6 +1608,13 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         foreach (SettingSectionConfig section in config.MergedSettings)
         {
+            // 分组可以限定只在某些任务下显示（setting.tasks）；不写就是所有任务都显示。
+            // 像「委派专属」这种只对式神委派有意义的选项，不该出现在自动御魂的高级设置里。
+            if (!SectionAppliesToSelectedTask(section))
+            {
+                continue;
+            }
+
             var vm = new GlobalOptionSectionViewModel(section.Label ?? section.Name, section.Description);
             IReadOnlyList<TaskOptionDefinition> rows = TaskOptions.Describe(config, section.Option ?? [], values);
             foreach (TaskOptionDefinition row in rows)
@@ -1597,6 +1636,26 @@ public sealed class TasksViewModel : ViewModelBase, IDisposable
 
         HasGlobalOptions = GlobalSections.Count > 0;
         RefreshGlobalPreview();
+    }
+
+    /// <summary>
+    /// 该 setting 分组是否对当前选中的任务可见：<c>tasks</c> 为空 = 所有任务；
+    /// 否则只在列出的任务名下显示（没选任务时按可见处理，避免面板整块消失）。
+    /// </summary>
+    private bool SectionAppliesToSelectedTask(SettingSectionConfig section)
+    {
+        if (section.Tasks is not { Count: > 0 } allowed)
+        {
+            return true;
+        }
+
+        string? current = SelectedQueueItem?.Name;
+        if (string.IsNullOrEmpty(current))
+        {
+            return true;
+        }
+
+        return allowed.Any(t => string.Equals(t, current, StringComparison.Ordinal));
     }
 
     private void OnGlobalSingleChoiceChanged(string optionKey, string? value)

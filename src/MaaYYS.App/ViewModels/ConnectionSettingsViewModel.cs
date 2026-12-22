@@ -9,7 +9,11 @@ namespace MaaYYS.App.ViewModels;
 /// 连接设置（P6.2）：Win32 控制器的截图 / 输入方式与预览帧率。
 /// <para>
 /// 定位是**全局默认值**：新建实例按它初始化；已有实例仍以「多实例」页的单独配置为准
-/// （多开不同游戏时各不相同）。要一键统一，用「应用到全部实例」。
+/// （多开不同游戏时各不相同）。
+/// </para>
+/// <para>
+/// 预览帧率例外：界面选档后立即把帧率同步到所有 Win32 实例（不再单独提供「应用到全部实例」按钮），
+/// 截图/输入方式不跟着改，避免误覆盖多开实例各自的输入配置。
 /// </para>
 /// <para>
 /// 静音没有做：MaaFramework 的 Win32 控制器没有音量相关接口，
@@ -18,10 +22,12 @@ namespace MaaYYS.App.ViewModels;
 /// </summary>
 public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 {
+    /// <summary>预览帧率可选档位（30/60/120）。</summary>
+    public IReadOnlyList<int> FpsOptions { get; } = [30, 60, 120];
+
     public ConnectionSettingsViewModel(InstanceWorkspace? workspace)
         : base(workspace)
     {
-        ApplyToAllCommand = new RelayCommand(_ => ApplyToAllInstances(), _ => Persisted);
     }
 
     /// <summary>可选截图方式（与 interface.json controller 一致）。</summary>
@@ -93,7 +99,7 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
         }
     }
 
-    /// <summary>预览帧率（0 = 关闭预览，省 CPU）。</summary>
+    /// <summary>预览帧率（下拉 30/60/120）。选择后立即同步到所有 Win32 实例。</summary>
     public int PreviewFps
     {
         get => Settings.Connection.PreviewFps;
@@ -106,18 +112,12 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
 
             Settings.Connection.PreviewFps = value;
             SaveSettings();
+            ApplyFpsToAllInstances();
         }
     }
 
-    /// <summary>预览帧率说明（0 与普通值文案不同，避免用户以为坏了）。</summary>
-    public string PreviewFpsHint => PreviewFps == 0
-        ? Strings.T("Code.ConnectionSettingsViewModel.004", "已关闭实时预览：主界面「多实例」页不会刷新画面，最省 CPU。")
-        : string.Format(Strings.T("Code.ConnectionSettingsViewModel.005", "每秒刷新 {0} 帧；调高更流畅但更吃 CPU。"), PreviewFps);
-
-    public ICommand ApplyToAllCommand { get; }
-
-    /// <summary>把三种方式一次性写进所有实例并落盘（多开时不用一个个改）。</summary>
-    private void ApplyToAllInstances()
+    /// <summary>把帧率同步到所有桌面端实例并落盘（帧率不搞多开差异化）。</summary>
+    private void ApplyFpsToAllInstances()
     {
         if (Workspace is null)
         {
@@ -132,8 +132,6 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
                 continue;
             }
 
-            instance.Definition.ScreencapMethod = Settings.Connection.ScreencapMethod;
-            instance.Definition.InputMethod = Settings.Connection.InputMethod;
             instance.Definition.PreviewFps = Settings.Connection.PreviewFps;
             instance.NotifyDefinitionChanged();
             touched++;
@@ -144,9 +142,9 @@ public sealed class ConnectionSettingsViewModel : SettingsSectionViewModel
             Workspace.Store.Save();
         }
 
-        Message = touched == 0
-            ? Strings.T("Code.ConnectionSettingsViewModel.006", "没有桌面端实例需要应用")
-            : string.Format(Strings.T("Code.ConnectionSettingsViewModel.007", "已应用到 {0} 个桌面端实例（下次连接生效）"), touched);
+        Message = string.Format(
+            Strings.T("Code.ConnectionSettingsViewModel.008", "预览帧率 {0} 已同步到 {1} 个桌面端实例"),
+            Settings.Connection.PreviewFps, touched);
         Log(Message);
     }
 }

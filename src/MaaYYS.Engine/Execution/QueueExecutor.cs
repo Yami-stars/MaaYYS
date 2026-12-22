@@ -285,6 +285,7 @@ public sealed class QueueExecutor : IDisposable
         CancellationToken externalToken)
     {
         using var runCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+        DateTimeOffset startedAt = _now();
         int index = startIndex;
         int succeeded = 0;
         int failed = 0;
@@ -322,6 +323,16 @@ public sealed class QueueExecutor : IDisposable
                     skipped++;
                     Report(item, index, TaskRunStatus.Skipped, Strings.T("Code.QueueExecutor.005", "已禁用，跳过"));
                     AddResult(item, TaskRunStatus.Skipped, Strings.T("Code.QueueExecutor.006", "已禁用"), null);
+                    continue;
+                }
+
+                // 编译期就判为跑不了的项（任务不支持当前控制器）：投递只会换来一句
+                // 「框架任务失败，未返回具体原因」，这里直接给明确原因并跳过。
+                if (item.SkipReason is { } skipReason)
+                {
+                    skipped++;
+                    Report(item, index, TaskRunStatus.Skipped, skipReason);
+                    AddResult(item, TaskRunStatus.Skipped, skipReason, null);
                     continue;
                 }
 
@@ -461,7 +472,15 @@ public sealed class QueueExecutor : IDisposable
             results = [.. _results];
         }
 
-        return new ExecutionSummary(outcome, succeeded, failed, skipped, _resumeIndex, message, results);
+        // 整轮墙钟耗时（含窗口等待、后置脚本等任务之外的时间），供界面写
+        // MAA 那种「任务已全部完成！(用时 0h 12m 2s)」收尾行。
+        TimeSpan elapsed = _now() - startedAt;
+        if (elapsed < TimeSpan.Zero)
+        {
+            elapsed = TimeSpan.Zero;
+        }
+
+        return new ExecutionSummary(outcome, succeeded, failed, skipped, _resumeIndex, message, results, elapsed);
     }
 
     private async Task<AttemptResult> RunOnceAsync(ExecutionItem item, int index, CancellationToken runToken)

@@ -68,6 +68,31 @@ public sealed class QueueExecutorTests
     }
 
     [Fact]
+    public async Task RunAsync_ReportsWholeRunElapsed()
+    {
+        DateTimeOffset now = new(2026, 11, 22, 21, 0, 0, TimeSpan.FromHours(8));
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var host = new FakeHost
+        {
+            Handler = async (entry, _) =>
+            {
+                await gate.Task.ConfigureAwait(false);
+                return Succeed(entry);
+            },
+        };
+        using var executor = new QueueExecutor(
+            host, new ExecutionOptions { StallTimeoutSeconds = 0 }, () => now);
+
+        Task<ExecutionSummary> running = executor.RunAsync([Item("a", "A")]);
+        await host.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        now = now.AddMinutes(2).AddSeconds(5);
+        gate.SetResult();
+
+        ExecutionSummary summary = await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(TimeSpan.FromSeconds(125), summary.Elapsed);
+    }
+
+    [Fact]
     public async Task RunAsync_SkipsDisabledItems()
     {
         var host = new FakeHost();
@@ -81,6 +106,26 @@ public sealed class QueueExecutorTests
         Assert.Equal(1, summary.Skipped);
         Assert.Equal(new[] { "A", "C" }, host.Posted);
         Assert.Contains(summary.Results, r => r.Id == "b" && r.Status == TaskRunStatus.Skipped);
+    }
+
+    [Fact]
+    public async Task RunAsync_SkipsItemsWithSkipReasonWithoutPosting()
+    {
+        var host = new FakeHost();
+        using var executor = new QueueExecutor(host, new ExecutionOptions { StallTimeoutSeconds = 0 });
+
+        // 编译期就判为跑不了（任务不支持当前控制器）：不投递、不重试，直接记跳过 + 原因
+        ExecutionItem unsupported = new("x", "X", "{}", "X", Enabled: true, SkipReason: "当前控制器不支持该任务，已跳过");
+
+        ExecutionSummary summary = await executor.RunAsync([Item("a", "A"), unsupported]);
+
+        Assert.Equal(ExecutionOutcome.Completed, summary.Outcome);
+        Assert.Equal(1, summary.Succeeded);
+        Assert.Equal(1, summary.Skipped);
+        Assert.Equal(new[] { "A" }, host.Posted);
+        Assert.Contains(summary.Results, r => r.Id == "x"
+            && r.Status == TaskRunStatus.Skipped
+            && r.Message == "当前控制器不支持该任务，已跳过");
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public sealed class AppSettingsTests
         Assert.Equal(before, JsonSerializer.Serialize(settings));
         Assert.Equal("FramePool", settings.Connection.ScreencapMethod);
         Assert.Equal("SendMessage", settings.Connection.InputMethod);
-        Assert.Equal(60, settings.Run.StallTimeoutSeconds);
+        Assert.Equal(300, settings.Run.StallTimeoutSeconds);
         Assert.Equal(20, settings.Run.TimerPollSeconds);
         Assert.True(settings.Run.StopOnFailure);
         Assert.Equal("none", settings.Run.AfterCompletion);
@@ -98,7 +98,7 @@ public sealed class AppSettingsTests
 
         settings.Sanitized();
 
-        Assert.Equal(30, settings.Connection.PreviewFps);
+        Assert.Equal(120, settings.Connection.PreviewFps);
         Assert.Equal("阴阳师", settings.Connection.Win32TitleRegex);
         Assert.Equal(0, settings.Startup.PreProgramWaitSeconds);
         Assert.Equal(0, settings.Run.StallTimeoutSeconds);

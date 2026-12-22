@@ -4,7 +4,8 @@
 // 供 C# 侧（MaaAgentClient）连接并调用，完成 agent 链路闭环。
 //
 // 用法：
-//   agent.exe <identifier> [--libdir <MaaFramework DLL 目录>]
+//
+//	agent.exe <identifier> [--libdir <MaaFramework DLL 目录>]
 //
 // identifier 由 MaaAgentClient 生成（TCP 模式下为端口号字符串），
 // 由父进程（GUI / 探针）传入。
@@ -38,6 +39,14 @@ const (
 	nameGuess                 = "Guess"
 	nameAutoFoster            = "AutoFoster"
 	nameAutoBattle            = "AutoBattle"
+	nameDelegationFlicker     = "DelegationFlicker"         // 式神委派：推荐式神边框闪烁检测
+	nameDelegationRecommend   = "DelegationRecommend"       // 式神委派：推荐式神名字识别（OCR）
+	nameDelegationDispatch    = "DelegationDispatch"        // 式神委派：整局选人（填满/达成率/拖拽替换）
+	nameDelegationPickTask    = "DelegationPickTask"        // 式神委派：列表翻页/系列委派检测/点开目标任务
+	nameDelegationListScroll  = "DelegationListScroll"      // 式神委派：系列委派挤压时把列表向下滑一屏
+	nameDelegationSoulGate    = "DelegationRequireSoulGate" // 式神委派：进选人页后的巫蛊师门槛检查
+	nameShopPurchaseGate      = "ShopPurchaseGate"          // 每周购物：商店购买周期门（每周一次/每日一次）
+	nameWeeklySecret          = "WeeklySecret"              // 周秘闻：百战/竞速挑战循环与每周首次分享
 )
 
 // 自定义识别名（必须与 pipeline 的 custom_recognition 引用完全一致）。
@@ -79,7 +88,7 @@ func run() (err error) {
 	// 即使注册或启动失败也要关闭 socket。
 	defer maa.AgentServerShutDown()
 
-	// ── 注册 17 个自定义动作 ──
+	// ── 注册 20 个自定义动作 ──
 	type actionReg struct {
 		name string
 		fn   maa.CustomActionFunc
@@ -102,6 +111,14 @@ func run() (err error) {
 		{nameGuess, actGuess},
 		{nameAutoFoster, actAutoFoster},
 		{nameAutoBattle, actAutoBattle},
+		{nameDelegationFlicker, actDelegationFlicker},
+		{nameDelegationRecommend, actDelegationRecommend},
+		{nameDelegationDispatch, actDelegationDispatch},
+		{nameDelegationPickTask, actDelegationPickTask},
+		{nameDelegationListScroll, actDelegationListScroll},
+		{nameDelegationSoulGate, actDelegationRequireSoulGate},
+		{nameShopPurchaseGate, actShopPurchaseGate},
+		{nameWeeklySecret, actWeeklySecret},
 	}
 	for _, a := range actions {
 		if regErr := maa.AgentServerRegisterCustomAction(a.name, a.fn); regErr != nil {

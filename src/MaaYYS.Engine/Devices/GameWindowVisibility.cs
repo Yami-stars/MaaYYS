@@ -157,6 +157,106 @@ public static class GameWindowVisibility
         return restored || fixedStyle;
     }
 
+    /// <summary>
+    /// 把游戏窗口抢到前台（真实鼠标输入 <c>Seize</c> 的前提）。
+    /// <para>
+    /// 为什么必需：登录框是独立 WebView 子窗口，只有真实鼠标事件点得动；而真实鼠标打到的是
+    /// **屏幕坐标上的最前台窗口** —— 游戏若被本程序挡住，点击会落到自己身上。
+    /// SetForegroundWindow 在前台不是自己时会静默失败，所以这里沿用 AttachThreadInput 抢资格。
+    /// </para>
+    /// </summary>
+    public static bool Activate(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindow(hwnd))
+        {
+            return false;
+        }
+
+        if (IsIconic(hwnd))
+        {
+            ShowWindow(hwnd, SwRestore);
+        }
+
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground == hwnd)
+        {
+            return true;
+        }
+
+        uint foregroundThread = GetWindowThreadProcessId(foreground, out _);
+        uint currentThread = GetCurrentThreadId();
+        bool attached = foregroundThread != 0
+                        && foregroundThread != currentThread
+                        && AttachThreadInput(currentThread, foregroundThread, true);
+        try
+        {
+            BringWindowToTop(hwnd);
+            SetForegroundWindow(hwnd);
+        }
+        finally
+        {
+            if (attached)
+            {
+                AttachThreadInput(currentThread, foregroundThread, false);
+            }
+        }
+
+        return GetForegroundWindow() == hwnd;
+    }
+
+    /// <summary>
+    /// 向窗口客户区正中央投递一次**鼠标左键点击**（WM_LBUTTONDOWN/UP），不移动真实光标。
+    /// <para>
+    /// 为什么不用 <c>mouse_event</c>：真实鼠标打的是「屏幕坐标上最前台的那个窗口」，
+    /// 本程序有窗口盖在上面、或 SetForegroundWindow 被前台锁静默拒绝时，点击就全打空了
+    /// —— 2026-11-23 实测：连点屏幕中央 90 秒，开场 CG 一帧没动，就是这么废掉的。
+    /// 而直接给游戏窗口投递 WM_LBUTTONDOWN，客户端（Win32Window）照样收，
+    /// 实测点完 1 秒登录框就出来。
+    /// </para>
+    /// <para>坐标用客户区像素，由 <see cref="GetClientRect"/> 现取，不依赖屏幕分辨率/DPI 缩放。</para>
+    /// </summary>
+    public static bool PostClickCenter(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindow(hwnd))
+        {
+            return false;
+        }
+
+        if (!GetClientRect(hwnd, out Rect rect) || rect.Right <= 0 || rect.Bottom <= 0)
+        {
+            return false;
+        }
+
+        int x = rect.Right / 2;
+        int y = rect.Bottom / 2;
+        IntPtr position = (IntPtr)((y << 16) | (x & 0xFFFF));
+
+        // 有些客户端要先见到 WM_MOUSEMOVE 才认这次按下
+        PostMessage(hwnd, WmMouseMove, IntPtr.Zero, position);
+        PostMessage(hwnd, WmLeftButtonDown, (IntPtr)1, position);
+        PostMessage(hwnd, WmLeftButtonUp, IntPtr.Zero, position);
+        return true;
+    }
+
+    private const uint WmMouseMove = 0x0200;
+    private const uint WmLeftButtonDown = 0x0201;
+    private const uint WmLeftButtonUp = 0x0202;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr hwnd);
 
@@ -186,4 +286,22 @@ public static class GameWindowVisibility
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RedrawWindow(
         IntPtr hwnd, IntPtr updateRect, IntPtr updateRegion, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
 }

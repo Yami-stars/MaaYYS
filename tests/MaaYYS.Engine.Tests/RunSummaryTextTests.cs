@@ -35,6 +35,20 @@ public sealed class RunSummaryTextTests
     }
 
     [Fact]
+    public void Build_WithElapsed_UsesMaaFinalCard()
+    {
+        (LogLevel level, string message) = RunSummaryText.Build(
+            ExecutionOutcome.Completed,
+            failures: [],
+            succeeded: 3,
+            elapsed: TimeSpan.FromSeconds(12 * 60 + 2));
+
+        // 对齐 MAA 收尾卡片：「任务已全部完成！」+「(用时 0h 12m 2s)」分两行
+        Assert.Equal(LogLevel.Info, level);
+        Assert.Equal("任务已全部完成！\n(用时 0h 12m 2s)", message);
+    }
+
+    [Fact]
     public void Build_WithFailures_ListsEachTaskAndDuration()
     {
         (LogLevel level, string message) = RunSummaryText.Build(

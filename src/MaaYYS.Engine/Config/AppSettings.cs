@@ -189,7 +189,9 @@ public sealed class ConnectionSettings
         InputMethod = Pick(InputMethod, InstanceDefinition.Win32InputMethods, "SendMessage");
         KeyboardMethod = Pick(KeyboardMethod, InstanceDefinition.Win32InputMethods, "SendMessage");
         Win32TitleRegex = string.IsNullOrWhiteSpace(Win32TitleRegex) ? "阴阳师" : Win32TitleRegex.Trim();
-        PreviewFps = Math.Clamp(PreviewFps, 0, 30);
+        // 下拉档位 30/60/120；旧配置里可能存着 5（旧的默认值），Sanitize 不动它，
+        // 只在写配置时由界面给出合法档位，避免悄悄改用户的历史值。
+        PreviewFps = Math.Clamp(PreviewFps, 0, 120);
         ClientType = (ClientType ?? string.Empty).Trim();
         ConnectionPreset = (ConnectionPreset ?? string.Empty).Trim();
     }
@@ -261,6 +263,18 @@ public sealed class StartupSettings
     [JsonPropertyName("silent_start")]
     public bool SilentStart { get; set; }
 
+    /// <summary>启动后自动连接当前实例并运行任务队列（对标 MAA「启动后直接运行」）。</summary>
+    [JsonPropertyName("run_on_start")]
+    public bool RunOnStart { get; set; }
+
+    /// <summary>启动后自动拉起 PC 客户端（前置程序），不等连接失败再拉。</summary>
+    [JsonPropertyName("launch_client_on_start")]
+    public bool LaunchClientOnStart { get; set; }
+
+    /// <summary>更新后立即重启时跳过自动运行（避免更新完立刻跑一遍任务）。</summary>
+    [JsonPropertyName("skip_run_after_update")]
+    public bool SkipRunAfterUpdate { get; set; }
+
     public void Sanitize()
     {
         PreProgramPath = (PreProgramPath ?? string.Empty).Trim();
@@ -281,6 +295,9 @@ public sealed class StartupSettings
         AutoLaunchOnConnect = other.AutoLaunchOnConnect;
         AutoStartWithWindows = other.AutoStartWithWindows;
         SilentStart = other.SilentStart;
+        RunOnStart = other.RunOnStart;
+        LaunchClientOnStart = other.LaunchClientOnStart;
+        SkipRunAfterUpdate = other.SkipRunAfterUpdate;
     }
 }
 
@@ -294,7 +311,7 @@ public sealed class RunSettings
 
     /// <summary>停滞超时（秒，0 = 不检测）。超过该时长没有任何框架事件即判卡死。</summary>
     [JsonPropertyName("stall_timeout_seconds")]
-    public int StallTimeoutSeconds { get; set; } = 60;
+    public int StallTimeoutSeconds { get; set; } = 300;
 
     /// <summary>失败后的重试次数（不含首次，0 = 不重试）。</summary>
     [JsonPropertyName("max_retries")]

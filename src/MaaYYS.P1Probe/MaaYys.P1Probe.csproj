@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>MaaYYS.P1Probe</RootNamespace>
+    <!-- 与主程序一致：受保护的游戏进程只有同权限才截得到图、点得动 -->
+    <!-- 开发期免 UAC：`dotnet build -p:DevNoAdmin=true` 换成 asInvoker 清单（DPI 声明一模一样） -->
+    <ApplicationManifest Condition="'$(DevNoAdmin)' != 'true'">app.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(DevNoAdmin)' == 'true'">app.dev.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +19,11 @@
   <!-- P1.2 测试资源随构建复制到输出目录 test_resource/ -->
   <ItemGroup>
     <None Include="..\..\test_resource\**" CopyToOutputDirectory="PreserveNewest" LinkBase="test_resource" />
+  </ItemGroup>
+
+  <!-- 原生依赖（MaaFramework / OpenCV / ONNX Runtime / 控制单元）随构建复制，探针可独立运行 -->
+  <ItemGroup>
+    <None Include="..\..\environment\bin\*.dll" CopyToOutputDirectory="PreserveNewest" LinkBase="" />
   </ItemGroup>
 
 </Project>

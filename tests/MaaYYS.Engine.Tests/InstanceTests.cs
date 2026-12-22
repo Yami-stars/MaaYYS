@@ -87,7 +87,7 @@ public sealed class InstanceTests : IDisposable
 
     [Theory]
     [InlineData(0)]
-    [InlineData(120)]
+    [InlineData(121)]
     public void Validate_FpsOutOfRange_ShouldFail(int fps)
     {
         var definition = new InstanceDefinition { Name = "帧率越界", PreviewFps = fps };

@@ -11,7 +11,12 @@
     <Nullable>enable</Nullable>
     <RootNamespace>MaaYYS.App</RootNamespace>
     <AssemblyName>MaaYYS</AssemblyName>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      开发期免 UAC：`dotnet build -p:DevNoAdmin=true` 换成 asInvoker 清单（DPI 声明一模一样）。
+      默认（不传参数）仍是 requireAdministrator 的正式清单。
+    -->
+    <ApplicationManifest Condition="'$(DevNoAdmin)' != 'true'">app.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(DevNoAdmin)' == 'true'">app.dev.manifest</ApplicationManifest>
     <!--
       WFO0003：WinForms 分析器建议把 DPI 声明从 manifest 换成 Application.SetHighDpiMode。
       这里**不能**照做——本项目的 PerMonitorV2 必须由 manifest 在进程启动前声明（P1.6 决策：

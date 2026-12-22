@@ -154,7 +154,8 @@ public sealed class InstancesViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<string> InputMethods => InstanceDefinition.Win32InputMethods;
 
-    public IReadOnlyList<int> FpsOptions { get; } = [2, 5, 10, 15, 30];
+    // 与连接设置「预览帧率」下拉保持同一组档位；同步时实例直接拿这些值
+    public IReadOnlyList<int> FpsOptions { get; } = [2, 5, 10, 15, 30, 60, 120];
 
     /// <summary>设备类型下拉（编辑器目前用 XAML 内联项，此集合供后续复用；D3 起为稳定集合）。</summary>
     public LocalizedOptions KindOptions { get; } = LocalizedOptions.Keys(

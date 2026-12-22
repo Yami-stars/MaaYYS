@@ -396,7 +396,7 @@ public sealed class ConnectionViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        bool shouldRun = IsConnected && !PreviewSuspension.IsSuspended && _engine is not null;
+        bool shouldRun = IsConnected && !PreviewSuspension.ShouldPause && _engine is not null;
         if (shouldRun)
         {
             if (_pump is null)

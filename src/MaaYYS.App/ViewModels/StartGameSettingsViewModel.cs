@@ -260,7 +260,8 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
     /// <summary>设置页保存后重算账户名称候选（用户随手改的备注也要进「打开游戏」下拉）。</summary>
     private void OnSettingsChanged(object? sender, EventArgs e) => RefreshAccountNameChoices();
 
-    /// <summary>候选 = 账号条目里填过的备注 + 内置预设，按引用共享，Rows 里的下拉会跟着刷新。</summary>
+    /// <summary>候选 = 账号管理页里实际配置过的备注（以账号管理页为主）；不掺任何内置预设，
+    /// 否则「主号 / 小号1 / 小号2 / 小号3」这类没配过的名字会混进下拉，看起来像已配置的账号。</summary>
     private void RefreshAccountNameChoices()
     {
         List<string> wanted = [];
@@ -269,14 +270,6 @@ public sealed class StartGameSettingsViewModel : ViewModelBase
             if (!string.IsNullOrWhiteSpace(entry.Name) && !wanted.Contains(entry.Name))
             {
                 wanted.Add(entry.Name);
-            }
-        }
-
-        foreach (string preset in AccountSettings.NamePresets)
-        {
-            if (!wanted.Contains(preset))
-            {
-                wanted.Add(preset);
             }
         }
 

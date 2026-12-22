@@ -120,45 +120,16 @@ func inTimeWindow(now time.Time, start, end string) bool {
 	return !now.Before(st) && !now.After(et)
 }
 
-// RepeatChallengeNTimes {expected_number, start_repeat}：挑战次数门控。 [待真机校准]
-// 通过命中计数判断是否已达成预期次数；start_repeat 为真时尝试启动「重复挑战」UI。
+// RepeatChallengeNTimes {expected_number, start_repeat}：自动挑战次数设置。
+// 实现见 action_repeat_challenge.go（2026-12-18 A1-1 起不再是占位）。
 func actRepeatChallengeNTimes(ctx *maa.Context, arg *maa.CustomActionArg) bool {
-	var p struct {
-		ExpectedNumber int  `json:"expected_number"`
-		StartRepeat    bool `json:"start_repeat"`
-	}
-	if err := json.Unmarshal([]byte(arg.CustomActionParam), &p); err != nil {
-		return paramErr("RepeatChallengeNTimes", err)
-	}
-	hit, err := ctx.GetHitCount(arg.CurrentTaskName)
-	if err == nil {
-		logf("RepeatChallengeNTimes: hit=%d expected=%d", hit, p.ExpectedNumber)
-		if hit >= uint64(p.ExpectedNumber) {
-			return false // 已达次数，停止重复
-		}
-	}
-	if p.StartRepeat {
-		// [待真机校准] 实际实现应点击「重复挑战」按钮；
-		// 此处仅记录意图，坐标需在真机上确认。
-		logf("RepeatChallengeNTimes: start_repeat requested (UI click TODO on device)")
-	}
-	return true
+	return runRepeatChallengeNTimes(ctx, arg)
 }
 
-// BonusToggleAction {drop_soul?, exp_100%?, exp_50%?, gold_100%?, gold_50%?}： [待真机校准]
-// 切换加成开关。param 为各加成项的布尔目标值。
+// BonusToggleAction {drop_soul?, exp_100%?, exp_50%?, gold_100%?, gold_50%?}：加成开关。
+// 实现见 action_bonus_toggle.go（2026-12-18 A1-2 起不再是占位）。
 func actBonusToggleAction(ctx *maa.Context, arg *maa.CustomActionArg) bool {
-	var p map[string]bool
-	if err := json.Unmarshal([]byte(arg.CustomActionParam), &p); err != nil {
-		return paramErr("BonusToggleAction", err)
-	}
-	// [待真机校准] 加成面板各开关的屏幕坐标需在真机上标定；
-	// 此处先完整解析并记录目标状态，再按坐标点击切换。
-	logf("BonusToggleAction: targets=%v (UI click TODO on device)", p)
-	for k, v := range p {
-		logf("  bonus %q -> %v", k, v)
-	}
-	return true
+	return runBonusToggleAction(ctx, arg)
 }
 
 // RandomTask {"任务名":权重, ...}：按权重随机挑一个任务并作为子任务运行。 [逻辑已实现]
@@ -185,15 +156,15 @@ func actRandomTask(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 // HumanTouch {ROI_1[x,y,w,h], *weight*}：在 ROI 内拟人点击（单/双击 + 随机间隔）。 [逻辑已实现]
 func actHumanTouch(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var p struct {
-		ROI1             [4]int `json:"ROI_1"`
-		SingleClickW     int    `json:"single_click_weight"`
-		DoubleClickW     int    `json:"double_click_weight"`
-		ShortWaitMin     int    `json:"short_wait_min"`
-		ShortWaitMax     int    `json:"short_wait_max"`
-		ShortWaitW       int    `json:"short_wait_weight"`
-		LongWaitMin      int    `json:"long_wait_min"`
-		LongWaitMax      int    `json:"long_wait_max"`
-		LongWaitW        int    `json:"long_wait_weight"`
+		ROI1         [4]int `json:"ROI_1"`
+		SingleClickW int    `json:"single_click_weight"`
+		DoubleClickW int    `json:"double_click_weight"`
+		ShortWaitMin int    `json:"short_wait_min"`
+		ShortWaitMax int    `json:"short_wait_max"`
+		ShortWaitW   int    `json:"short_wait_weight"`
+		LongWaitMin  int    `json:"long_wait_min"`
+		LongWaitMax  int    `json:"long_wait_max"`
+		LongWaitW    int    `json:"long_wait_weight"`
 	}
 	if err := json.Unmarshal([]byte(arg.CustomActionParam), &p); err != nil {
 		return paramErr("HumanTouch", err)
@@ -265,24 +236,18 @@ func clampInt32(v, lo, hi int32) int32 {
 	return v
 }
 
-// SwitchSoul {group_name, team_name}：切换御魂/阵容。 [待真机校准]
-func actSwitchSoul(_ *maa.Context, arg *maa.CustomActionArg) bool {
-	var p struct {
-		GroupName string `json:"group_name"`
-		TeamName  string `json:"team_name"`
-	}
-	_ = json.Unmarshal([]byte(arg.CustomActionParam), &p)
-	logf("SwitchSoul: group=%q team=%q (UI click TODO on device)", p.GroupName, p.TeamName)
-	// [待真机校准] 实际应先打开式神录→切到对应分组→选中队伍；坐标待真机标定。
-	return true
+// SwitchSoul {group_name, team_name}：切换预设队伍（式神 + 预设御魂）。
+// 实现见 action_switch_soul.go（2026-12-21 CHG-2026-12-21-02 阶段 B）。
+func actSwitchSoul(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	return runSwitchSoul(ctx, arg)
 }
 
 // BattleTeam {位置, 分组名称, 队伍名称}：设置出战队伍。 [待真机校准]
 func actBattleTeam(_ *maa.Context, arg *maa.CustomActionArg) bool {
 	var p struct {
-		Position    string `json:"位置"`
-		GroupName   string `json:"分组名称"`
-		TeamName    string `json:"队伍名称"`
+		Position  string `json:"位置"`
+		GroupName string `json:"分组名称"`
+		TeamName  string `json:"队伍名称"`
 	}
 	_ = json.Unmarshal([]byte(arg.CustomActionParam), &p)
 	logf("BattleTeam: 位置=%q 分组=%q 队伍=%q (UI click TODO on device)", p.Position, p.GroupName, p.TeamName)
@@ -300,15 +265,15 @@ func actAutoBattle(_ *maa.Context, arg *maa.CustomActionArg) bool {
 	return true
 }
 
-// ChallengeDungeonBoss {count, isReward}：挑战副本 Boss。 [待真机校准]
-func actChallengeDungeonBoss(_ *maa.Context, arg *maa.CustomActionArg) bool {
-	var p struct {
-		Count    int  `json:"count"`
-		IsReward bool `json:"isReward"`
-	}
-	_ = json.Unmarshal([]byte(arg.CustomActionParam), &p)
-	logf("ChallengeDungeonBoss: count=%d isReward=%v (UI loop TODO on device)", p.Count, p.IsReward)
-	return true
+// ChallengeDungeonBoss {count, isReward}：自动地鬼挑战循环（含领达摩奖励）。
+// 实现见 action_challenge_dungeon_boss.go（2026-12-21 CHG-2026-12-21-02 阶段 B）。
+func actChallengeDungeonBoss(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	return runChallengeDungeonBoss(ctx, arg)
+}
+
+// WeeklySecret {…}：周秘闻（百战/竞速）挑战循环 + 每周首次分享。
+func actWeeklySecret(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	return runWeeklySecret(ctx, arg)
 }
 
 // AutoFoster {FosterTarget}：自动育成（如御魂/式神育成）。 [待真机校准]

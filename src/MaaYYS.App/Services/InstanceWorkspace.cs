@@ -314,7 +314,9 @@ public sealed class InstanceWorkspace : ViewModelBase, IDisposable
                 InstanceViewModel? existing = Instances.FirstOrDefault(vm => vm.Id == definition.Id);
                 if (existing is null)
                 {
-                    existing = new InstanceViewModel(definition, Store, _uiContext, Resources, Log, Configurations.LogOptions, Launch);
+                    existing = new InstanceViewModel(
+                        definition, Store, _uiContext, Resources, Log, Configurations.LogOptions, Launch,
+                        needsRealLoginInput: () => !string.IsNullOrWhiteSpace(Configurations.Settings.Accounts.Main?.Secret));
                     InstallListener(existing);
                     Instances.Insert(Math.Min(index, Instances.Count), existing);
                 }

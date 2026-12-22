@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Windows;
 using MaaYYS.App.ViewModels;
 using MaaYYS.Engine;
 using MaaYYS.Engine.Config;
+using MaaYYS.Engine.Devices;
 using MaaYYS.Engine.Execution;
 using MaaYYS.Engine.Logging;
 using MaaYYS.Engine.Notification;
@@ -84,7 +86,30 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         InterfaceConfig? config = _workspace.Resources.Config;
         return config is null
             ? []
-            : ExecutionPlan.Build(config, group.Tasks, group.GlobalOptions);
+            : ExecutionPlan.Build(config, group.Tasks, group.GlobalOptions, BuildExtraOverrides(), ActiveControllerName());
+    }
+
+    /// <summary>
+    /// 当前实例对应的控制器名（interface.json controller[].name）。
+    /// 任务清单里的 <c>controller</c> 字段按它过滤：桌面版实例不该出现只支持安卓的任务。
+    /// </summary>
+    private string? ActiveControllerName()
+        => _workspace.Current is { } instance
+            ? ControllerNames.For(instance.Definition.DeviceKind)
+            : null;
+
+    /// <summary>
+    /// 运行期私有数据 → 额外 override：账号管理的主号账号名/区服注入「打开游戏」。
+    /// 用 <see cref="AccountEntry.Secret"/>（游戏内账号名）而不是备注 <see cref="AccountEntry.Name"/>，
+    /// 因为下拉列表里显示的是账号昵称。未配置时返回 null，登录节点保持禁用。
+    /// </summary>
+    private IReadOnlyDictionary<string, JsonObject>? BuildExtraOverrides()
+    {
+        AccountEntry? main = _workspace.Configurations.Settings.Accounts.Main;
+        JsonObject? login = LoginOverrideBuilder.Build(main?.Secret, main?.Server);
+        return login is null
+            ? null
+            : new Dictionary<string, JsonObject>(StringComparer.Ordinal) { ["打开游戏"] = login };
     }
 
     /// <summary>
@@ -94,6 +119,10 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     public async Task<ExecutionSummary> RunAsync(TaskConfiguration group, int startIndex = 0)
     {
         ArgumentNullException.ThrowIfNull(group);
+
+        // 先确认目标窗口（MAA「开始唤醒」同款）：窗口没开时不能靠「未连接」这种干巴巴的报错，
+        // 要按启动设置决定是「提示用户去开游戏」还是「自己拉起来并等窗口确认」。
+        await EnsureGameWindowAsync().ConfigureAwait(true);
         EnsureRunnable();
 
         List<ExecutionItem> items = BuildItems(group);
@@ -107,6 +136,11 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             throw new InvalidOperationException("队列里没有启用的任务");
         }
 
+        if (!items.Any(i => i.Runnable))
+        {
+            throw new InvalidOperationException("队列里的任务都不支持当前设备类型（例如只支持安卓的任务在桌面版上跑）");
+        }
+
         return await ExecuteAsync(items, startIndex, group.Name);
     }
 
@@ -118,6 +152,8 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     public async Task<ExecutionSummary> RunItemsAsync(IReadOnlyList<ExecutionItem> items)
        {
         ArgumentNullException.ThrowIfNull(items);
+
+        await EnsureGameWindowAsync().ConfigureAwait(true);
         EnsureRunnable();
 
         if (items.Count == 0)
@@ -126,6 +162,209 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         }
 
         return await ExecuteAsync([.. items], 0, Strings.T("Code.QueueRunService.001", "单次运行"));
+    }
+
+    /// <summary>
+    /// 任务开始前确认目标窗口（对齐 MAA「开始唤醒」）：
+    /// <list type="bullet">
+    /// <item>窗口已开着 → 记「找到窗口"X"」+「正在运行中…」+「最快截图耗时」，必要时补连接。</item>
+    /// <item>没开且未勾「PC 客户端连接失败时尝试启动客户端」→ 记「未找到窗口"X"，请确保游戏已启动」并结束。</item>
+    /// <item>没开但勾了 → 拉起客户端，**等窗口确认出现**后才继续。</item>
+    /// </list>
+    /// </summary>
+    private async Task EnsureGameWindowAsync()
+    {
+        InstanceViewModel? instance = _workspace.Current;
+        if (instance is null)
+        {
+            return;   // 没有实例：交给 EnsureRunnable 报「未连接」
+        }
+
+        LaunchService launch = _workspace.Launch;
+
+        // 大版本更新：下载完数据后客户端会弹「客户端更新 / 请重新启动客户端」独立对话框。
+        // 它是 Win32 子对话框，不出现在 Maa 的 FramePool 截图里（截图 OCR 永远看不到），
+        // 所以必须在连接之前用窗口枚举处理。点「确定」会让游戏退出重启 —— 放在这里，
+        // 后面的 CheckWindow 自然发现「窗口没了」→ 走现有的启动逻辑拉起新客户端 →
+        // 再用**新句柄**连接，不会有 controller 绑旧 hwnd 的问题。
+        await HandleClientUpdateAsync().ConfigureAwait(true);
+
+        WindowCheckResult check = launch.CheckWindow(instance.Definition);
+
+        if (check.Status != WindowCheckStatus.Found)
+        {
+            if (!_workspace.Configurations.Settings.Startup.AutoLaunchOnConnect)
+            {
+                string missing = string.Format(Strings.T("Code.QueueRunService.039", "未找到窗口“{0}”，请确保游戏已启动"), check.Title);
+                RunnerLog(missing, LogLevel.Error);
+                throw new InvalidOperationException(missing);
+            }
+
+            RunnerLog(string.Format(Strings.T("Code.QueueRunService.040", "未找到窗口“{0}”，正在尝试启动客户端…"), check.Title));
+            check = await launch
+                .EnsureWindowAsync(instance.Definition, message => RunnerLog(message))
+                .ConfigureAwait(true);
+
+            if (check.Status != WindowCheckStatus.Launched)
+            {
+                string failed = string.Format(Strings.T("Code.QueueRunService.041", "客户端启动失败：{0}"), check.Message);
+                RunnerLog(failed, LogLevel.Error);
+                throw new InvalidOperationException(failed);
+            }
+        }
+
+        RunnerLog(string.Format(Strings.T("Code.QueueRunService.042", "找到窗口“{0}”"), check.Title));
+        RunnerLog(Strings.T("Code.QueueRunService.043", "正在运行中…"));
+
+        if (instance.State != InstanceState.Connected || instance.Engine?.Ready != true)
+        {
+            bool connected = await instance.ConnectForRunAsync().ConfigureAwait(true);
+            if (!connected)
+            {
+                string failed = string.Format(Strings.T("Code.QueueRunService.044", "连接客户端失败：{0}"), instance.StatusText);
+                RunnerLog(failed, LogLevel.Error);
+                throw new InvalidOperationException(failed);
+            }
+        }
+
+        // 真实鼠标（Seize）走屏幕坐标：窗口不在前台时点击会落到本程序自己身上，
+        // 「跳过开场动画 / 点登录框」就全都点不动。连上以后统一把游戏窗口抢回前台。
+        // 放后台线程：刚拉起的客户端窗口线程可能还在初始化，抢前台会阻塞，不能卡住运行流程。
+        await Task.Run(() => instance.ActivateGameWindow()).ConfigureAwait(true);
+
+        // 刚拉起的客户端：第一次会话常常绑在「动画结束/合成切换」的那一刻，抓到的是撕裂帧
+        // （实测 14:01 那次截图整屏错行）。等窗口稳定后重建一次会话，代价约 3 秒。
+        if (check.Status == WindowCheckStatus.Launched)
+        {
+            RunnerLog(Strings.T("Code.QueueRunService.049", "重建截图会话（绑定稳定后的画面）…"));
+            instance.DisconnectCommand.Execute(null);
+            await Task.Delay(1200).ConfigureAwait(true);
+            if (!await instance.ConnectForRunAsync().ConfigureAwait(true))
+            {
+                string message = string.Format(Strings.T("Code.QueueRunService.044", "连接客户端失败：{0}"), instance.StatusText);
+                RunnerLog(message, LogLevel.Error);
+                throw new InvalidOperationException(message);
+            }
+        }
+
+        ReportScreencapCost(instance);
+    }
+
+    /// <summary>
+    /// 处理「客户端更新」对话框（大版本更新后客户端要求重启）。
+    /// <para>
+    /// 这个对话框是独立 Win32 子窗口，Maa 的截图看不到 → 只能用窗口枚举检测；
+    /// 点「确定」后游戏会退出重启。最多处理 3 轮（有的版本要连更几个包），
+    /// 每轮等游戏真正退出后再返回，交给 CheckWindow / LaunchService 去拉起新客户端。
+    /// </para>
+    /// </summary>
+    private async Task HandleClientUpdateAsync()
+    {
+        for (int round = 1; round <= MaxClientUpdateRounds; round++)
+        {
+            if (!ClientUpdateDialog.TryFind(out IntPtr dialog, out string title))
+            {
+                return;
+            }
+
+            RunnerLog(string.Format(
+                Strings.T("Code.QueueRunService.050", "检测到客户端更新弹窗（{0}），点「确定」让游戏重启（第 {1} 轮）"),
+                title, round));
+
+            if (!ClientUpdateDialog.ClickConfirm(dialog))
+            {
+                RunnerLog(Strings.T("Code.QueueRunService.051", "找不到「确定」按钮，无法自动处理更新弹窗；请手动点击后重试"), LogLevel.Error);
+                return;
+            }
+
+            // 等游戏窗口真正消失（点确定后客户端会自己退出重启）。
+            // 不能马上返回：否则 CheckWindow 还看到旧窗口，连上去绑定的是马上要死的句柄。
+            bool exited = await WaitForGameExitAsync(TimeSpan.FromSeconds(ClientUpdateExitSeconds)).ConfigureAwait(true);
+            if (!exited)
+            {
+                RunnerLog(Strings.T("Code.QueueRunService.052", "点了「确定」但游戏窗口没有退出，继续按现状尝试连接"), LogLevel.Warn);
+                return;
+            }
+
+            RunnerLog(Strings.T("Code.QueueRunService.053", "游戏已退出，等待重新拉起…"));
+        }
+
+        RunnerLog(string.Format(
+            Strings.T("Code.QueueRunService.054", "客户端更新弹窗连续出现 {0} 轮，已达到上限，停止处理"),
+            MaxClientUpdateRounds), LogLevel.Warn);
+    }
+
+    /// <summary>轮询等待当前实例的窗口消失（游戏退出）。</summary>
+    private async Task<bool> WaitForGameExitAsync(TimeSpan timeout)
+    {
+        InstanceViewModel? instance = _workspace.Current;
+        if (instance?.Definition is null)
+        {
+            return false;
+        }
+
+        DateTimeOffset deadline = DateTimeOffset.Now.Add(timeout);
+        while (DateTimeOffset.Now < deadline)
+        {
+            WindowCheckResult check = _workspace.Launch.CheckWindow(instance.Definition);
+            if (check.Status != WindowCheckStatus.Found)
+            {
+                return true;
+            }
+
+            await Task.Delay(500).ConfigureAwait(true);
+        }
+
+        return false;
+    }
+
+    /// <summary>更新弹窗最多处理几轮（防止版本连更时死循环）。</summary>
+    private const int MaxClientUpdateRounds = 3;
+
+    /// <summary>点确定后等游戏退出的上限秒数。</summary>
+    private const int ClientUpdateExitSeconds = 60;
+
+    /// <summary>取三次截图的最小耗时（MAA 日志里那行「最快截图耗时」）。</summary>
+    private void ReportScreencapCost(InstanceViewModel instance)
+    {
+        MaaYYSEngine? engine = instance.Engine;
+        if (engine is null)
+        {
+            return;
+        }
+
+        long best = long.MaxValue;
+        for (int i = 0; i < 3; i++)
+        {
+            var watch = Stopwatch.StartNew();
+            if (engine.Capture() is null)
+            {
+                return;
+            }
+
+            watch.Stop();
+            best = Math.Min(best, watch.ElapsedMilliseconds);
+        }
+
+        if (best == long.MaxValue)
+        {
+            return;
+        }
+
+        string method = MaaWin32MethodNames.ScreencapName(engine.ScreencapMethod);
+        RunnerLog(string.Format(Strings.T("Code.QueueRunService.045", "最快截图耗时：{0}ms（{1}）"), best, method));
+    }
+
+    /// <summary>运行日志：同时进界面日志面板与 debug/run.log。</summary>
+    /// <remarks>
+    /// 分类用 <c>queue</c>（普通行）而不是 <see cref="LogCategories.QueueStarted"/>：
+    /// 后者在界面上是「两侧带横线的居中标题」，只有「开始执行：X」该用它；
+    /// 「找到窗口 / 正在运行中 / 截图耗时」是流程消息，套标题样式会把日志切得七零八落。
+    /// </remarks>
+    private void RunnerLog(string message, LogLevel level = LogLevel.Info)
+    {
+        _workspace.Log.Write(level, "Runner", message, "queue");
+        RunTrace.Write($"[{level}] {message}");
     }
 
     /// <summary>运行前置检查：未释放、未忙、当前实例已连且引擎就绪。</summary>
@@ -176,12 +415,14 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             }
         }
 
+        // 这行是「Default：16 项启用 / 共 29 项」这种统计口径，不是真正的新任务开始；
+        // 用 queue.detail 只进日志文件，避免在界面上多出一条与「开始执行：打开游戏」重复的分隔行。
         _workspace.Log.Write(
             LogLevel.Info,
             "Runner",
-            string.Format(Strings.T("Code.QueueRunService.003", "开始执行{0}：{1} 项启用 / 共 {2} 项"), groupName, items.Count(i => i.Enabled), items.Count)
+            string.Format(Strings.T("Code.QueueRunService.003", "开始执行{0}：{1} 项启用 / 共 {2} 项"), groupName, items.Count(i => i.Runnable), items.Count)
                 + (startIndex > 0 ? string.Format(Strings.T("Code.QueueRunService.004", "，从第 {0} 项开始"), startIndex + 1) : string.Empty),
-            LogCategories.QueueStarted);
+            "queue.detail");
 
         Task<ExecutionSummary> task;
         try
@@ -279,11 +520,70 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
         ItemStatusChanged?.Invoke(this, e);
     }
 
-    /// <summary>队列项的运行态变化 → 日志（P5.5：失败/跳过会自动带截图卡片）。</summary>
+    /// <summary>现场截图写到 <c>debug/frames/</c>（保留最近 20 张）。</summary>
+    private void SaveFrame(string kind, string taskName)
+    {
+        try
+        {
+            MaaYYS.Engine.Devices.FrameData? frame = _engine?.CaptureFrame();
+            if (frame is null)
+            {
+                return;
+            }
+
+            string dir = Path.Combine(AppContext.BaseDirectory, "debug", "frames");
+            Directory.CreateDirectory(dir);
+            string safe = string.Concat(taskName.Split(Path.GetInvalidFileNameChars()));
+            string path = Path.Combine(dir, $"{DateTime.Now:MMdd-HHmmss}-{kind}-{safe}.png");
+
+            System.Windows.Media.Imaging.BitmapSource bitmap = FrameBitmapConverter.ToBitmap(frame);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using (FileStream stream = File.Create(path))
+            {
+                encoder.Save(stream);
+            }
+
+            RunTrace.Write($"[frame] {path}");
+
+            string[] old = Directory.GetFiles(dir, "*.png");
+            if (old.Length > 20)
+            {
+                foreach (string file in old.OrderBy(File.GetLastWriteTimeUtc).Take(old.Length - 20))
+                {
+                    File.Delete(file);
+                }
+            }
+        }
+        catch
+        {
+            // 截图是诊断用途，失败不影响运行
+        }
+    }
+
+    /// <summary>队列项的运行态变化 → 日志。</summary>
+    /// <remarks>
+    /// 界面日志只留 MAA 那三行结构：开始执行分隔行、框架自己的流程消息、
+    /// 每项一条「完成任务 / 任务出错」。跳过项**不写界面日志**（一屏十几个「已禁用，跳过」
+    /// 会把真正在跑的东西冲掉），但仍落 <c>debug/run.log</c> 留证据。
+    /// </remarks>
     private void LogItem(QueueItemStatusChangedEventArgs e)
     {
         string name = string.IsNullOrWhiteSpace(e.Item.DisplayName) ? e.Item.Entry : e.Item.DisplayName;
-        string duration = e.Run?.Duration is { } span ? $"（{span.TotalSeconds:F1}s）" : string.Empty;
+        string elapsed = e.Run?.Duration is { } span ? FormatElapsed(span) : string.Empty;
+        string duration = elapsed.Length == 0 ? string.Empty : string.Format(Strings.T("Code.QueueRunService.048", "(用时 {0})"), elapsed);
+
+        // 留证据：任务开始与失败各截一张（识别「不命中」和「截到旧画面」在日志里长得一样）
+        if (e.Status is TaskRunStatus.Running or TaskRunStatus.Failed)
+        {
+            SaveFrame(e.Status == TaskRunStatus.Failed ? "fail" : "start", name);
+        }
+
+        // 落盘一份：无人值守跑完只看 UI 会丢证据
+        if (e.Status is not TaskRunStatus.Running)
+        {
+            RunTrace.Write($"[{e.Status}] {name}{(elapsed.Length == 0 ? string.Empty : " " + elapsed)}{(string.IsNullOrWhiteSpace(e.Message) ? string.Empty : " · " + e.Message)}");
+        }
 
         switch (e.Status)
         {
@@ -293,25 +593,34 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
                 _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.006", "开始执行：{0}"), name), LogCategories.QueueStarted);
                 break;
             case TaskRunStatus.Done:
-                _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.007", "完成：{0}{1}"), name, duration), "queue");
+                _workspace.Log.Info("Runner", Join(name, duration, Strings.T("Code.QueueRunService.007", "完成任务: {0} {1}")), "queue");
                 break;
             case TaskRunStatus.Failed:
                 _workspace.Log.Error(
                     "Runner",
-                    string.Format(Strings.T("Code.QueueRunService.037", "失败：{0}{1}{2}"), name, duration, string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}"),
+                    string.Format(Strings.T("Code.QueueRunService.037", "任务出错: {0} {1}"), name, duration)
+                        + (string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}"),
                     "queue");
                 break;
             case TaskRunStatus.Skipped:
-                _workspace.Log.Warn(
-                    "Runner",
-                    string.Format(Strings.T("Code.QueueRunService.038", "跳过：{0}{1}"), name, string.IsNullOrWhiteSpace(e.Message) ? string.Empty : $" · {e.Message}"),
-                    "queue");
+                // 界面不显示（见方法注释）；RunTrace 上面已落盘
                 break;
             case TaskRunStatus.Stopped:
                 _workspace.Log.Warn("Runner", string.Format(Strings.T("Code.QueueRunService.008", "已停止：{0}"), name), "queue");
                 break;
         }
     }
+
+    /// <summary>把 <see cref="TimeSpan"/> 写成 MAA 那种 <c>0h 0m 2s</c>。</summary>
+    private static string FormatElapsed(TimeSpan span)
+    {
+        long hours = (long)span.TotalHours;
+        return string.Format("{0}h {1}m {2}s", hours, span.Minutes, span.Seconds);
+    }
+
+    /// <summary>按模板拼「名字 + 用时」，用时为空时收掉多余空格（避免「完成任务: 打开游戏 」）。</summary>
+    private static string Join(string name, string duration, string template)
+        => string.Format(template, name, duration).TrimEnd();
 
     /// <summary>整轮汇总（成功/失败/跳过 + 结束原因）。</summary>
     /// <remarks>
@@ -340,6 +649,10 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
 
     private void OnExecutorStateChanged(object? sender, ExecutionState state)
     {
+        // 跑任务期间停掉预览采集泵：两者共用同一个控制器抓图，并发 screencap 会让
+        // 任务侧拿到旧画面/空白帧（表现就是识别全不命中）
+        PreviewSuspension.RunActive = state is ExecutionState.Running or ExecutionState.Paused or ExecutionState.Stopping;
+
         switch (state)
         {
             case ExecutionState.Paused:
@@ -476,14 +789,14 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             return;
         }
 
-        string name = string.IsNullOrWhiteSpace(groupName) ? Strings.T("Code.QueueRunService.020", "未命名配置组") : groupName;
+        string name = string.IsNullOrWhiteSpace(groupName) ? Strings.T("Code.QueueRunService.039", "未命名配置组") : groupName;
         if (outcome == ExecutionOutcome.Completed)
         {
-            FireNotify(NotificationTrigger.Completed, Strings.T("Code.QueueRunService.021", "队列完成"), string.Format(Strings.T("Code.QueueRunService.022", "配置组「{0}」已正常跑完。"), name));
+            FireNotify(NotificationTrigger.Completed, Strings.T("Code.QueueRunService.040", "队列完成"), string.Format(Strings.T("Code.QueueRunService.041", "配置组「{0}」已正常跑完。"), name));
         }
         else if (failed > 0 || outcome == ExecutionOutcome.Failed)
         {
-            FireNotify(NotificationTrigger.Failed, Strings.T("Code.QueueRunService.023", "队列失败"), string.Format(Strings.T("Code.QueueRunService.024", "配置组「{0}」有 {1} 个任务失败（{2}）。"), name, failed, outcome));
+            FireNotify(NotificationTrigger.Failed, Strings.T("Code.QueueRunService.042", "队列失败"), string.Format(Strings.T("Code.QueueRunService.043", "配置组「{0}」有 {1} 个任务失败（{2}）。"), name, failed, outcome));
         }
     }
 
@@ -500,7 +813,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
             {
                 if (t.Exception is { } ex)
                 {
-                    _workspace.Log.Error("Notify", string.Format(Strings.T("Code.QueueRunService.025", "通知异常：{0}"), ex.InnerException?.Message ?? ex.Message), "notify");
+                    _workspace.Log.Error("Notify", string.Format(Strings.T("Code.QueueRunService.044", "通知异常：{0}"), ex.InnerException?.Message ?? ex.Message), "notify");
                 }
             },
             TaskContinuationOptions.OnlyOnFaulted);
@@ -512,7 +825,7 @@ public sealed class QueueRunService : ViewModelBase, IDisposable
     /// </summary>
     private void ApplyAfterCompletion(string kind)
     {
-        _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.026", "整轮完成：按设置执行完成后动作「{0}」"), Describe(kind)), "queue");
+        _workspace.Log.Info("Runner", string.Format(Strings.T("Code.QueueRunService.045", "整轮完成：按设置执行完成后动作「{0}」"), Describe(kind)), "queue");
 
         void Dispatch(Action action)
         {

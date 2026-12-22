@@ -461,6 +461,13 @@ public sealed class SettingSectionConfig
     [JsonPropertyName("option")]
     public List<string>? Option { get; set; }
 
+    /// <summary>
+    /// 只在这些任务下显示本分组（任务名，精确匹配）。为空 = 所有任务都显示。
+    /// 用于「委派专属」这类只对某个任务有意义的全局选项，避免出现在别的任务的高级设置里。
+    /// </summary>
+    [JsonPropertyName("tasks")]
+    public List<string>? Tasks { get; set; }
+
     [JsonPropertyName("default_expand")]
     public bool? DefaultExpand { get; set; }
 }

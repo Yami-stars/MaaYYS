@@ -152,6 +152,60 @@ public sealed class StartupSettingsViewModel : SettingsSectionViewModel
         }
     }
 
+    /// <summary>启动后自动连接并运行任务队列。</summary>
+    public bool RunOnStart
+    {
+        get => Settings.Startup.RunOnStart;
+        set
+        {
+            if (value == Settings.Startup.RunOnStart)
+            {
+                return;
+            }
+
+            Settings.Startup.RunOnStart = value;
+            SaveSettings();
+            Message = value
+                ? Strings.T("Code.StartupSettingsViewModel.016", "已开启：启动后自动运行任务队列")
+                : Strings.T("Code.StartupSettingsViewModel.017", "已关闭：启动后不自动运行");
+        }
+    }
+
+    /// <summary>启动后自动拉起 PC 客户端（前置程序）。</summary>
+    public bool LaunchClientOnStart
+    {
+        get => Settings.Startup.LaunchClientOnStart;
+        set
+        {
+            if (value == Settings.Startup.LaunchClientOnStart)
+            {
+                return;
+            }
+
+            Settings.Startup.LaunchClientOnStart = value;
+            SaveSettings();
+            Message = value
+                ? Strings.T("Code.StartupSettingsViewModel.018", "已开启：启动时自动拉起 PC 客户端")
+                : Strings.T("Code.StartupSettingsViewModel.019", "已关闭：启动时不自动拉起 PC 客户端");
+        }
+    }
+
+    /// <summary>更新后重启时跳过自动运行。</summary>
+    public bool SkipRunAfterUpdate
+    {
+        get => Settings.Startup.SkipRunAfterUpdate;
+        set
+        {
+            if (value == Settings.Startup.SkipRunAfterUpdate)
+            {
+                return;
+            }
+
+            Settings.Startup.SkipRunAfterUpdate = value;
+            SaveSettings();
+        }
+    }
+
     /// <summary>前置程序的启动进度 / 结果（与全局 <see cref="SettingsSectionViewModel.Message"/> 分开，
     /// 否则「已加入开机启动项」和「正在启动前置程序…」会互相覆盖）。</summary>
     public string LaunchMessage

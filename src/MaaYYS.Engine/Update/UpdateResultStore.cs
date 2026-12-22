@@ -93,6 +93,53 @@ public static class UpdateResultStore
         }
     }
 
+    /// <summary>「更新后重启跳过自动运行」的一次性标记文件名。</summary>
+    public const string SkipAutoRunFileName = "skip-auto-run.flag";
+
+    /// <summary>写入跳过标记（更新安装前由旧进程写，重启后的新进程消费）。</summary>
+    public static void SaveSkipAutoRun(string configDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(configDirectory))
+        {
+            return;
+        }
+
+        try
+        {
+            string path = Path.Combine(configDirectory, SkipAutoRunFileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, DateTimeOffset.Now.ToString("o"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 标记写失败只意味着「无法跳过」，不影响更新本身
+        }
+    }
+
+    /// <summary>读取并删除跳过标记（消费即删，只对紧接着的一次启动有效）。</summary>
+    public static bool TryConsumeSkipAutoRun(string configDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(configDirectory))
+        {
+            return false;
+        }
+
+        string path = Path.Combine(configDirectory, SkipAutoRunFileName);
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            return true;
+        }
+        finally
+        {
+            TryDelete(path);
+        }
+    }
+
     private static void TryDelete(string path)
     {
         try

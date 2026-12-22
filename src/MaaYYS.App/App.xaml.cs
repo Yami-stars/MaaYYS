@@ -286,6 +286,30 @@ public partial class App : Application
                     },
                     DispatcherPriority.ApplicationIdle);
             }
+            else
+            {
+                // 启动设置驱动：按配置拉起 PC 客户端 / 连接并自动运行任务队列。
+                // 与 --autoconnect 互斥（那是诊断参数），且在窗口显示后异步进行，不挡启动。
+                _ = RunStartupAutomationAsync(window);
+            }
+
+            // 调试：--run-queue 等价于用户点一次「Link Start!」。
+            // 启动设置里 RunOnStart 关着时也能无人值守验收整条「打开游戏」链
+            //（窗口检查 → 按需拉起客户端 → 连接 → 跑队列），不必每次手点按钮。
+            if (e.Args.Contains("--run-queue"))
+            {
+                window.Dispatcher.InvokeAsync(
+                    async () =>
+                    {
+                        await Task.Delay(1500);
+                        if ((window.DataContext as MainViewModel)?.Tasks is { } queue
+                            && queue.RunQueueCommand.CanExecute(null))
+                        {
+                            queue.RunQueueCommand.Execute(null);
+                        }
+                    },
+                    DispatcherPriority.ApplicationIdle);
+            }
 
             return;
         }
@@ -527,6 +551,108 @@ public partial class App : Application
         _singleInstance?.Dispose();
         _singleInstance = null;
         base.OnExit(e);
+    }
+
+    /// <summary>
+    /// 启动设置里的三项自动化：拉起 PC 客户端 / 连接后运行任务队列 / 更新重启跳过。
+    /// <para>
+    /// 从配置读取（不是命令行 flag），普通启动和开机自启都生效；在 UI 空闲后异步执行，
+    /// 不阻塞窗口显示。运行前必须等连接 + 资源加载完成，否则队列执行宿主会拒绝。
+    /// </para>
+    /// </summary>
+    private static async Task RunStartupAutomationAsync(Window window)
+    {
+        if (window.DataContext is not MainViewModel viewModel)
+        {
+            return;
+        }
+
+        StartupSettings startup = viewModel.Workspace.Configurations.Settings.Startup;
+        bool launchClient = startup.LaunchClientOnStart;
+        bool runTasks = startup.RunOnStart;
+        if (!launchClient && !runTasks)
+        {
+            return;
+        }
+
+        // 更新后立即重启：一次性标记存在就跳过本轮自动运行（标记读一次即删）。
+        if (runTasks)
+        {
+            string configDir = Path.GetDirectoryName(ConfigurationStore.DefaultPath)!;
+            if (UpdateResultStore.TryConsumeSkipAutoRun(configDir))
+            {
+                DiagLog("更新后重启：跳过自动运行任务队列");
+                runTasks = false;
+            }
+        }
+
+        if (!launchClient && !runTasks)
+        {
+            return;
+        }
+
+        await Task.Delay(1200).ConfigureAwait(true);
+
+        if (launchClient && viewModel.Workspace.Launch is not null)
+        {
+            InstanceDefinition definition = viewModel.CurrentInstance?.Definition
+                ?? new InstanceDefinition { Win32TitleRegex = viewModel.Workspace.Configurations.Settings.Connection.Win32TitleRegex };
+            DiagLog("启动时自动拉起 PC 客户端…");
+            LaunchResult result = await viewModel.Workspace.Launch
+                .LaunchAndWaitAsync(definition, ignoreToggle: true).ConfigureAwait(true);
+            DiagLog($"启动客户端结果：{result.Outcome} | {result.Message}");
+        }
+
+        if (!runTasks)
+        {
+            return;
+        }
+
+        // 复用 --autoconnect 的现成连接 + 等资源加载流程
+        await ConnectCurrentInstanceAsync(window).ConfigureAwait(true);
+
+        // 刚拉起的客户端通常还在播开场动画：这一刻建立的截图会话经常锁死在全黑帧上，
+        // 之后无论画面怎么变都拿不到新帧（FramePool 冻结），所有识别必然不命中。
+        // 实测证据：同一秒、同一窗口，新建会话的探针拿得到登录页，长会话的应用只有黑帧。
+        // 所以等窗口稳定后**无条件重建一次会话**——新建会话绑的是稳定后的窗口，能持续出帧。
+        if (viewModel.CurrentInstance is { } liveCheck && liveCheck.State == InstanceState.Connected)
+        {
+            bool live = await liveCheck.WaitForLiveFrameAsync(90).ConfigureAwait(true);
+            DiagLog(live ? "首次会话画面已出内容" : "首次会话持续黑屏");
+
+            // 首次会话即使在「有内容」的阶段也可能已经冻结（拿到的只是开场动画那几帧），
+            // 所以这里不看结论，一律重建：代价约 3 秒，换来后续整条链能正常识别。
+            DiagLog("重建截图会话（绑定窗口稳定后的画面）…");
+            liveCheck.DisconnectCommand.Execute(null);
+            await Task.Delay(1200).ConfigureAwait(true);
+            await ConnectCurrentInstanceAsync(window).ConfigureAwait(true);
+
+            if (viewModel.CurrentInstance is { } rebuilt && rebuilt.State == InstanceState.Connected)
+            {
+                bool ok = await rebuilt.WaitForLiveFrameAsync(60).ConfigureAwait(true);
+                DiagLog(ok ? "重建后画面已出内容，开始投递任务" : "重建后仍是黑屏（继续尝试投递任务）");
+            }
+            else
+            {
+                DiagLog("重建会话失败，沿用原连接继续");
+            }
+        }
+
+        // 不要求「已连接」才跑：窗口没开 / 没连上时，队列自己会走
+        // 「检查窗口 → 按启动设置决定报错还是拉起 → 连接」这条统一通道。
+        // 否则「启动后自动运行」在游戏没开时会被静默跳过，用户什么提示都看不到。
+        if (viewModel.Tasks?.RunQueueCommand is System.Windows.Input.ICommand run)
+        {
+            if (run.CanExecute(null))
+            {
+                DiagLog("启动后自动运行任务队列");
+                run.Execute(null);
+            }
+            else
+            {
+                DiagLog("自动运行跳过：队列不可运行（忙 / 空队列）");
+            }
+        }
     }
 
     /// <summary>

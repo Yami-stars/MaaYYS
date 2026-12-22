@@ -54,6 +54,7 @@ int exitCode = command switch
     "agent" => await ProbeAgent.RunAsync(args),
     "devices" => await ProbeDevices.RunAsync(args),
     "window" => ProbeWindow.Run(args),
+    "clientupdate" => ProbeClientUpdate.Run(args),
     "minimize-loop" => ProbeWindow.RunMinimizeLoop(args),
     "minloop" => ProbeWindow.RunMinimizeLoop(args),
     "inspect" => ProbeInspect.Run(args),
@@ -64,6 +65,9 @@ int exitCode = command switch
     "cache" => ProbeAudit.Cache(args),
     "channel" => await ProbeChannel.RunAsync(args),
     "tasks" => ProbeTasks.Run(args),
+    // 提权进程才能结束受保护的游戏进程（探针带 requireAdministrator 清单）
+    "kill" => KillProcess(args.Length > 1 ? args[1] : "onmyoji"),
+    "livetask" => await ProbeLiveTask.RunAsync(args),
     _ => RunSmoke(),
 };
 
@@ -73,6 +77,40 @@ static int RunSmoke()
 {
     Console.WriteLine($"MaaYYS P1 Probe | {MaaYYS.Engine.MaaYYSEngine.Name}");
     return 0;
+}
+
+// 结束同名进程（先整体退出，再强制清残留子进程）；提权后对受保护的游戏进程也有效。
+static int KillProcess(string name)
+{
+    string bare = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+    System.Diagnostics.Process[] targets = System.Diagnostics.Process.GetProcessesByName(bare);
+    if (targets.Length == 0)
+    {
+        Console.WriteLine($"[kill] 未找到进程 {bare}");
+        return 0;
+    }
+
+    foreach (System.Diagnostics.Process process in targets)
+    {
+        try
+        {
+            int id = process.Id;
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit(8_000);
+            Console.WriteLine($"[kill] 已结束 {bare} pid={id}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[kill] 失败 pid={process.Id}：{ex.Message}");
+        }
+        finally
+        {
+            process.Dispose();
+        }
+    }
+
+    System.Threading.Thread.Sleep(1500);
+    return System.Diagnostics.Process.GetProcessesByName(bare).Length == 0 ? 0 : 1;
 }
 
 static void SetProcessDpiAwareness()

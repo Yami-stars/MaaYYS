@@ -10,7 +10,7 @@ public sealed class ExecutionOptions
     /// 停滞超时（对标 MAA StallTimeout）：超过该时长没有任何框架事件（节点无进展）即判定卡死。
     /// 默认 60 秒；0 = 不检测。
     /// </summary>
-    public int StallTimeoutSeconds { get; init; } = 60;
+    public int StallTimeoutSeconds { get; init; } = 300;
 
     /// <summary>单个任务的运行时长上限（含重试）；0 = 不限。</summary>
     public int MaxDurationSeconds { get; init; }
@@ -93,13 +93,20 @@ public enum ExecutionOutcome
 /// <summary>
 /// 队列中的一个执行项：已编译好 <c>pipeline_override</c>，执行器只管投递。
 /// <paramref name="Id"/> 为队列实例唯一 Id（用于回写运行态）。
+/// <paramref name="SkipReason"/> 非空表示该项在编译期就被判为跑不了（例如任务的
+/// <c>controller</c> 不含当前控制器），执行器直接记「跳过 + 原因」，不再投递给框架。
 /// </summary>
 public sealed record ExecutionItem(
     string Id,
     string Entry,
     string? PipelineOverride,
     string DisplayName,
-    bool Enabled = true);
+    bool Enabled = true,
+    string? SkipReason = null)
+{
+    /// <summary>真正会被投递执行（启用且没有编译期跳过原因）。</summary>
+    public bool Runnable => Enabled && SkipReason is null;
+}
 
 /// <summary>单个执行项的结果明细（供日志面板 P5.5 汇总）。</summary>
 public sealed record ExecutionItemResult(
@@ -117,7 +124,8 @@ public sealed record ExecutionSummary(
     int Skipped,
     int NextIndex,
     string? Message,
-    IReadOnlyList<ExecutionItemResult> Results)
+    IReadOnlyList<ExecutionItemResult> Results,
+    TimeSpan? Elapsed = null)
 {
     /// <summary>是否正常跑完（不含失败/暂停/停止）。</summary>
     public bool IsCompleted => Outcome == ExecutionOutcome.Completed;

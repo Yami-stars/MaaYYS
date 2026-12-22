@@ -55,6 +55,15 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
     /// <summary>前置程序启动（P6.2）：未找到窗口时按启动设置拉起游戏再等。</summary>
     private readonly LaunchService? _launch;
 
+    /// <summary>
+    /// 是否需要真实鼠标（登录框是 WebView 子窗口，SendMessage 穿不进去）。
+    /// 由工作区按「账号管理是否配置了账号」提供。
+    /// </summary>
+    private readonly Func<bool>? _needsRealLoginInput;
+
+    /// <summary>本次连接用的是真实鼠标（Seize），需要把游戏窗口抢到前台。</summary>
+    private bool _usesRealMouse;
+
     public InstanceViewModel(
         InstanceDefinition definition,
         InstanceStore store,
@@ -62,7 +71,8 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         ResourceProvider? resources = null,
         ILogSink? log = null,
         LogOptions? logOptions = null,
-        LaunchService? launch = null)
+        LaunchService? launch = null,
+        Func<bool>? needsRealLoginInput = null)
     {
         Definition = definition;
         _store = store;
@@ -71,6 +81,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         _logSink = log;
         _logOptions = logOptions;
         _launch = launch;
+        _needsRealLoginInput = needsRealLoginInput;
 
         ConnectCommand = new RelayCommand(_ => _ = ConnectAsync(), _ => !IsBusy && State != InstanceState.Connected);
         DisconnectCommand = new RelayCommand(_ => Disconnect(), _ => State == InstanceState.Connected);
@@ -82,6 +93,21 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
 
     /// <summary>配置快照（就是清单里的对象，字段变更后调 <see cref="NotifyDefinitionChanged"/>）。</summary>
     public InstanceDefinition Definition { get; }
+
+    /// <summary>
+    /// 任务运行前的连接入口：游戏窗口刚被拉起时，队列要能自己建立连接再投递任务。
+    /// 连不上返回 false（原因已写进 <see cref="StatusText"/> 与连接日志）。
+    /// </summary>
+    public async Task<bool> ConnectForRunAsync()
+    {
+        if (State == InstanceState.Connected && Engine?.Ready == true)
+        {
+            return true;
+        }
+
+        await ConnectAsync().ConfigureAwait(true);
+        return State == InstanceState.Connected && Engine?.Ready == true;
+    }
 
     public string Id => Definition.Id;
 
@@ -181,6 +207,99 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
     {
         get => _diagnostic;
         private set => SetProperty(ref _diagnostic, value);
+    }
+
+    /// <summary>
+    /// 最近一帧是否「真的在出画面」。游戏刚启动时截图会话常常先给全黑帧、甚至卡在整屏纯白/纯色
+    /// 的空白帧上（此时所有识别必然失败），所以启动流程要等它出内容再投递任务。
+    /// </summary>
+    public bool HasLiveFrame => _latestFrame is { } frame && frame.NonBlackRatio > 0.05 && !IsFlatFrame(frame);
+
+    /// <summary>
+    /// 整屏几乎同色、或几乎没有明暗起伏（纯白/纯黑/深灰底）：
+    /// 截图会话还没拿到真实画面。游戏启动初期常给出「亮度 50 上下、std 不到 2」的近黑帧，
+    /// 这种帧 NonBlackRatio 已经过线、同色比例也未必到 90%，只有方差能识别出来。
+    /// </summary>
+    private static bool IsFlatFrame(FrameData frame)
+    {
+        byte[] pixels = frame.Pixels;
+        if (pixels.Length < 3)
+        {
+            return true;
+        }
+
+        int stride = frame.Stride;
+        int stepY = Math.Max(1, frame.Height / 40);
+        int stepX = Math.Max(1, frame.Width / 40);
+        int total = 0;
+        int same = 0;
+        byte r0 = pixels[0];
+        byte g0 = pixels[1];
+        byte b0 = pixels[2];
+
+        // 灰度均值与平方和，用来算标准差
+        double sum = 0;
+        double sumSq = 0;
+
+        for (int y = 0; y < frame.Height; y += stepY)
+        {
+            for (int x = 0; x < frame.Width; x += stepX)
+            {
+                int index = (y * stride) + (x * frame.Channels);
+                if (index + 2 >= pixels.Length)
+                {
+                    continue;
+                }
+
+                total++;
+                if (Math.Abs(pixels[index] - r0) < 6 &&
+                    Math.Abs(pixels[index + 1] - g0) < 6 &&
+                    Math.Abs(pixels[index + 2] - b0) < 6)
+                {
+                    same++;
+                }
+
+                // 亮度按 ITU-R BT.601 加权
+                double luma = (0.299 * pixels[index]) + (0.587 * pixels[index + 1]) + (0.114 * pixels[index + 2]);
+                sum += luma;
+                sumSq += luma * luma;
+            }
+        }
+
+        if (total == 0)
+        {
+            return true;
+        }
+
+        double mean = sum / total;
+        double variance = Math.Max(0, (sumSq / total) - (mean * mean));
+        double std = Math.Sqrt(variance);
+
+        // std < 8：整屏几乎没有明暗层次，只能是黑屏/纯色占位，不是真实画面
+        return std < 8 || (double)same / total > 0.9;
+    }
+
+    /// <summary>等画面出内容（最多 <paramref name="seconds"/> 秒）。</summary>
+    public async Task<bool> WaitForLiveFrameAsync(int seconds, CancellationToken cancellationToken = default)
+    {
+        for (int i = 0; i < seconds * 2; i++)
+        {
+            if (HasLiveFrame)
+            {
+                return true;
+            }
+
+            try
+            {
+                await Task.Delay(500, cancellationToken).ConfigureAwait(true);
+            }
+            catch (OperationCanceledException)
+            {
+                return HasLiveFrame;
+            }
+        }
+
+        return HasLiveFrame;
     }
 
     private string _frameInfo = Strings.T("Code.InstanceViewModel.023", "无画面");
@@ -360,6 +479,9 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
                     Diagnostic = string.Format(Strings.T("Code.InstanceViewModel.028", "已修复游戏窗口可见性：{0}"), fixDetail);
                 }
 
+                // Seize 是屏幕坐标上的真实鼠标：游戏不在前台时点击会打到本程序自己身上
+                ActivateGameWindow();
+
                 StartGhostWatch();
             }
 
@@ -505,12 +627,39 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
             ? fallback?.Mouse ?? string.Empty
             : Definition.InputMethod;
 
+        ulong mouse = ResolveInputMethod(input);
+        _usesRealMouse = mouse == MaaYYS.Engine.Native.MaaWin32InputMethod.Seize;
+
         return new Win32EngineOptions
         {
             PreferredScreencapMethod = MaaWin32MethodNames.ParseScreencap(screencap),
-            MouseMethod = MaaWin32MethodNames.ParseInput(input),
-            KeyboardMethod = MaaWin32MethodNames.ParseInput(input),
+            MouseMethod = mouse,
+            KeyboardMethod = mouse,
         };
+    }
+
+    /// <summary>
+    /// 把游戏窗口抢到前台。真实鼠标（Seize）点的是屏幕坐标，游戏被本程序挡住时点击会落到自己身上，
+    /// 所以每次开跑前都要先置前。
+    /// </summary>
+    public void ActivateGameWindow()
+    {
+        if (_usesRealMouse && _windowHandle != IntPtr.Zero)
+        {
+            GameWindowVisibility.Activate(_windowHandle);
+        }
+    }
+
+    /// <summary>
+    /// 登录框（WebView 子窗口）不接收主窗口的 SendMessage 点击，配置了登录账号时必须换成
+    /// 真实鼠标（Seize），否则「打开游戏」的选号/选服全部点不动。
+    /// </summary>
+    private ulong ResolveInputMethod(string configured)
+    {
+        ulong method = MaaWin32MethodNames.ParseInput(configured);
+        return method == MaaYYS.Engine.Native.MaaWin32InputMethod.SendMessage && _needsRealLoginInput?.Invoke() == true
+            ? MaaYYS.Engine.Native.MaaWin32InputMethod.Seize
+            : method;
     }
 
     /// <summary>
@@ -554,7 +703,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
     {
         bool shouldRun = _isActive
                          && State == InstanceState.Connected
-                         && !PreviewSuspension.IsSuspended
+                         && !PreviewSuspension.ShouldPause
                          && _engine is not null;
 
         if (shouldRun)
@@ -639,6 +788,7 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
                 }
 
                 ActualFps = _pump?.ActualFps ?? 0;
+                DumpFrameIfRequested(frame);
                 FrameInfo = string.Format(Strings.T("Code.InstanceViewModel.036", "{0}×{1} · 第 {2} 帧 · 非黑 {3:P1}"), frame.Width, frame.Height, frame.Sequence, frame.NonBlackRatio)
                     + (frame.HasSevereBlackBorder
                         ? string.Format(Strings.T("Code.InstanceViewModel.037", " · ⚠ 黑边 右{0}px 下{1}px"), frame.Stats.BlackBorderRight, frame.Stats.BlackBorderBottom)
@@ -653,8 +803,43 @@ public sealed class InstanceViewModel : ViewModelBase, IDisposable
         _pump.Start(() => engine.CaptureFrame(), Definition.PreviewFps);
     }
 
-    private void StopFramePump()
+    /// <summary>
+    /// 排查用：设环境变量 MAAYYS_DUMP_FRAMES=1 时，把预览帧每 10 秒落一张到 debug/frames/。
+    /// 用来判断「识别不命中」到底是游戏没到位，还是截图会话拿到了旧画面。
+    /// </summary>
+    private void DumpFrameIfRequested(FrameData frame)
     {
+        if (Environment.GetEnvironmentVariable("MAAYYS_DUMP_FRAMES") != "1")
+        {
+            return;
+        }
+
+        DateTime now = DateTime.Now;
+        if ((now - _lastFrameDump).TotalSeconds < 10)
+        {
+            return;
+        }
+
+        _lastFrameDump = now;
+        try
+        {
+            string dir = Path.Combine(AppContext.BaseDirectory, "debug", "frames");
+            Directory.CreateDirectory(dir);
+            BitmapSource bitmap = FrameBitmapConverter.ToBitmap(frame);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using FileStream stream = File.Create(Path.Combine(dir, $"live-{now:HHmmss}-{frame.Sequence}.png"));
+            encoder.Save(stream);
+        }
+        catch
+        {
+            // 诊断用途，失败忽略
+        }
+    }
+
+    private DateTime _lastFrameDump;
+
+    private void StopFramePump()    {
         _frameSubscription?.Dispose();
         _frameSubscription = null;
         _pump?.Dispose();

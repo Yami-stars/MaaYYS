@@ -23,7 +23,8 @@ public static class RunSummaryText
         IReadOnlyList<RunSummaryFailure> failures,
         int succeeded,
         int skipped = 0,
-        string? error = null)
+        string? error = null,
+        TimeSpan? elapsed = null)
     {
         if (!string.IsNullOrWhiteSpace(error))
         {
@@ -44,6 +45,15 @@ public static class RunSummaryText
 
         if (failures.Count == 0)
         {
+            // MAA 的收尾样式：标题一行 + 整轮用时一行。elapsed 由执行器给出（墙钟时间），
+            // 缺它时（调试/老调用）才退回旧的「N 个任务全部完成」措辞。
+            if (elapsed is { } total)
+            {
+                return (LogLevel.Info, string.Format(
+                    Strings.T("Code.RunSummaryText.008", "任务已全部完成！\n(用时 {0})"),
+                    FormatDuration(total)));
+            }
+
             string message = string.Format(Strings.T("Code.RunSummaryText.004", "任务已结束，{0} 个任务全部完成。"), succeeded);
             if (skipped > 0)
             {

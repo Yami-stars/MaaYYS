@@ -180,10 +180,15 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 判定一条日志是否属于「任务流程」：只保留用户关心的运行进度，过滤掉技术噪音。
     /// <para>
-    /// 白名单，而不是黑名单：只有队列自己写的 <c>queue</c> 分类和引擎的原生任务事件
-    /// （<c>Tasker.Task.*</c>）算任务流程。远程控制、通知、后置脚本、资源加载、生命周期这些
-    /// 即便出现在运行期间也不该混进来 —— 用黑名单总会有漏网的（实测「远程控制已关闭」
-    /// 就因为没有路径、又来自 Runner 之外的来源而漏进列表）。
+    /// 界面结构对齐 MAA：一条「开始执行」分隔行 + 框架自己的流程消息（找到窗口 / 正在运行中 / 截图耗时）
+    /// + 每个任务一条「完成任务 / 任务出错」。
+    /// </para>
+    /// <para>
+    /// 因此三类要挡掉：① <c>Tasker.Task.*</c> 子任务事件（「任务 #200000001 开始：启动游戏」，
+    /// 用户看到的只有自己的任务名，内部入口名是噪音）；② <c>queue.detail</c> 技术账
+    /// （「Completed · 成功 1 · 失败 0 · 跳过 25」，界面已经有完成行，不需要再说一遍）；
+    /// ③ 资源加载、生命周期、远程控制这些即便出现在运行期间也不该混进来 ——
+    /// 用黑名单总会有漏网的（实测「远程控制已关闭」就漏进来过）。
     /// </para>
     /// <para>只保留信息级及以上；正文里带完整文件路径的（脚本路径等）一律不显示。</para>
     /// </summary>
@@ -191,8 +196,8 @@ public sealed class TaskLogViewModel : ViewModelBase, IDisposable
     {
         // P6.29：更新下载进度也要进来看得见 —— 它和任务流程一样是「用户此刻在等的事」，
         // 而且下载期间队列通常正停着，日志栏全靠这行显示「程序还活着」。
-        bool isTaskFlow = e.Category.StartsWith("Tasker.Task", StringComparison.Ordinal)
-                          || e.Category.StartsWith("queue", StringComparison.Ordinal)
+        bool isTaskFlow = e.Category == "queue"
+                          || string.Equals(e.Category, LogCategories.QueueStarted, StringComparison.Ordinal)
                           || e.Category.StartsWith("update", StringComparison.Ordinal)
                           || string.Equals(e.Category, LogCategories.UpdateProgress, StringComparison.Ordinal);
         if (!isTaskFlow || e.Level < LogLevel.Info)

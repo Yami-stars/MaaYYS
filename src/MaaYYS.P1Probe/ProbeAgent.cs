@@ -24,6 +24,7 @@ internal static class ProbeAgent
         "RandomWait", "SwitchSoul", "ClearHitCount", "RepeatChallengeNTimes", "BonusToggleAction",
         "TimeCheck", "RandomSwipe", "ReStartGame", "HumanTouch", "ChallengeDungeonBoss", "BattleTeam",
         "RandomTouch", "RandomTask", "QuestionMatcher", "Guess", "AutoFoster", "AutoBattle",
+        "DelegationFlicker", // 式神委派：推荐式神边框闪烁检测
     };
 
     private static readonly HashSet<string> ExpectedRecos = new()

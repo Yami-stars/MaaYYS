@@ -114,9 +114,8 @@ public sealed class QueueItemViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 界面显示名：有别名用别名，否则用入口名；入口名带括号说明的走本地覆盖表去掉。
-    /// （式神图鉴分享的 name 是「式神图鉴分享(仅限mumu模拟器可用)」，这里按覆盖表收敛为短名；
-    ///  肝绘卷等 name 本身干净的，覆盖表里没有条目，原样返回。）
+    /// 界面显示名：有别名用别名，否则用入口名；入口名带括号说明的走本地覆盖表去掉
+    /// （如肝绘卷；覆盖表里没有条目的原样返回）。
     /// </summary>
     public string DisplayName => string.IsNullOrWhiteSpace(_alias)
         ? (LocalTaskOverrides.LabelOverrides.TryGetValue(Name, out string? display) ? display : Name)

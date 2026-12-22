@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="MaaYYS.app" />
+  <!--
+    开发测试专用清单（`dotnet build -p:DevNoAdmin=true`）：
+    与 app.manifest 只差 requestedExecutionLevel —— 这里是 asInvoker，启动时不弹 UAC，
+    方便反复跑「打开游戏」验收。DPI 声明必须与正式清单完全一致：
+    少了 PerMonitorV2 会让截图坐标被虚拟化，FramePool 直接抓出撕裂帧。
+    发布前必须用默认参数重新编译（默认清单仍是 requireAdministrator）。
+  -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+    </windowsSettings>
+  </application>
+</assembly>

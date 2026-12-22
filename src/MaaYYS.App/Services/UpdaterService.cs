@@ -251,6 +251,13 @@ public sealed class UpdaterService : IDisposable
         string scriptPath = Path.Combine(stage, "apply-update.ps1");
         File.WriteAllText(scriptPath, BuildApplyScript(ver));
 
+        // 「更新后立即重启时不自动运行」：旧进程写一次性标记，重启后的新进程消费并跳过自动运行。
+        if (_workspace.Configurations.Settings.Startup.SkipRunAfterUpdate)
+        {
+            string configDir = Path.GetDirectoryName(ConfigurationStore.DefaultPath)!;
+            UpdateResultStore.SaveSkipAutoRun(configDir);
+        }
+
         string exeName = Path.GetFileName(Environment.ProcessPath) ?? "MaaYYS.exe";
         string appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
 

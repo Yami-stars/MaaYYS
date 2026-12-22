@@ -6,7 +6,7 @@ using Xunit;
 namespace MaaYYS.Engine.Tests;
 
 /// <summary>
-/// P4.1 agent 框架集成测试：拉起真实 Go agent 子进程，验证 17 动作 + 2 识别全部注册，
+/// P4.1 agent 框架集成测试：拉起真实 Go agent 子进程，验证全部动作 + 2 识别注册，
 /// 且可用真实动作跑通一条 pipeline。依赖 agent/agent.exe 与 third_party/maafw。
 /// </summary>
 public class MaaAgentSessionTests
@@ -16,6 +16,13 @@ public class MaaAgentSessionTests
         "RandomWait", "SwitchSoul", "ClearHitCount", "RepeatChallengeNTimes", "BonusToggleAction",
         "TimeCheck", "RandomSwipe", "ReStartGame", "HumanTouch", "ChallengeDungeonBoss", "BattleTeam",
         "RandomTouch", "RandomTask", "QuestionMatcher", "Guess", "AutoFoster", "AutoBattle",
+        // 式神委派：推荐式神边框闪烁检测 / 名字识别（OCR）/ 整局选人 / 列表翻页与系列检测 / 巫蛊师门槛
+        "DelegationFlicker", "DelegationRecommend", "DelegationDispatch", "DelegationPickTask",
+        "DelegationListScroll", "DelegationRequireSoulGate",
+        // 每周购物：商店购买周期门（每周一次/每日一次）
+        "ShopPurchaseGate",
+        // 周秘闻：百战/竞速挑战循环与每周首次分享
+        "WeeklySecret",
     };
 
     private static readonly HashSet<string> ExpectedRecos = new()
@@ -24,7 +31,7 @@ public class MaaAgentSessionTests
     };
 
     [Fact]
-    public void AgentSession_RegistersAll19Capabilities()
+    public void AgentSession_RegistersAllCapabilities()
     {
         using var resource = new MaaResource();
         using var session = MaaAgentSession.TryStart(resource);

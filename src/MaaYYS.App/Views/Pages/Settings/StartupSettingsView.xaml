@@ -3,67 +3,162 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l10n="clr-namespace:MaaYYS.App.Localization"
              Background="Transparent">
+    <!-- 启动设置（照 MAA 原版布局）：一个卡片，顶部居中加粗标题，下面两列——
+         左列 6 个复选框，右列「路径 / 附加命令 / 等待秒数」。
+         字段文案照图，但只接 MaaYYS 已实现的能力；截图里 MAA 独有的
+         「启动后直接运行 / 更新后重启不运行 / 自动开启 PC 客户端」留占位不接逻辑。 -->
+    <UserControl.Resources>
+        <!-- 问号徽标：照 MAA 启动设置，每个带说明的字段后面跟一个「?」，悬停出提示 -->
+        <Style x:Key="StartupHelp" TargetType="TextBlock">
+            <Setter Property="Text" Value="?" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="Margin" Value="5,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Help" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="180" />
+            <Setter Property="ToolTipService.ShowDuration" Value="30000" />
+        </Style>
+
+        <!-- 复选框文案较长（如「PC 客户端连接失败时尝试启动客户端」），允许折行避免截断；
+             第三列是可选的问号徽标：ToolTip 由各行自己给，这里只负责外观 -->
+        <Style x:Key="StartupCheck" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent" HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Box" Grid.Column="0" Width="16" Height="16" CornerRadius="3"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                    Background="{DynamicResource PanelBackgroundBrush}" Margin="0,0,8,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="Tick" Text="✓" FontSize="12" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{TemplateBinding Content}" TextWrapping="Wrap"
+                                       MaxWidth="200"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                       ToolTip="{TemplateBinding ToolTip}" />
+                            <TextBlock x:Name="Help" Grid.Column="2" Style="{StaticResource StartupHelp}"
+                                       ToolTip="{TemplateBinding ToolTip}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                            <!-- 设了 ToolTip 的行才显示问号 -->
+                            <Trigger Property="ToolTip" Value="{x:Null}">
+                                <Setter TargetName="Help" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="ToolTip" Value="">
+                                <Setter TargetName="Help" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <StackPanel>
-        <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,14"
-                   Text="{l10n:Loc StartupSettingsView.TextBlock2.Text}" />
-
-        <!-- ===== 前置程序 ===== -->
         <Border Style="{StaticResource SettingsGroup}">
             <StackPanel>
-                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc StartupSettingsView.TextBlock3.Text}" />
-                <Grid Margin="0,6,0,0">
+                <TextBlock Text="{l10n:Loc StartupSettingsView.GlobalTitle}"
+                           Style="{StaticResource SettingsSectionTitle}"
+                           HorizontalAlignment="Center" FontSize="13.5" Margin="0,0,0,16" />
+
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="176" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="250" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock4.Text}" />
-                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,8"
-                             Style="{StaticResource SettingsTextBox}"
-                             Text="{Binding PreProgramPath}" />
-                    <Button Grid.Row="0" Grid.Column="2" Content="{l10n:Loc StartupSettingsView.Button1.Content}" MinWidth="72" Height="30" Margin="0,0,0,8"
-                            Command="{Binding BrowseCommand}" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock5.Text}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8"
-                             Style="{StaticResource SettingsTextBox}"
-                             Text="{Binding PreProgramArguments}" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SettingsLabel}" Text="{l10n:Loc StartupSettingsView.TextBlock6.Text}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Width="90" HorizontalAlignment="Left"
-                             Style="{StaticResource SettingsTextBox}"
-                             Text="{Binding PreProgramWaitSeconds}" />
-                </Grid>
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,10,0,0"
-                           Text="{Binding PreProgramSummary}" />
-                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                    <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox1.Content}" VerticalAlignment="Center"
-                              IsChecked="{Binding AutoLaunchOnConnect, Mode=TwoWay}" />
-                    <Button Content="{l10n:Loc StartupSettingsView.Button2.Content}" MinWidth="110" Height="28" Margin="20,0,0,0"
-                            Command="{Binding LaunchNowCommand}" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
-                           Text="{Binding LaunchMessage}" />
-            </StackPanel>
-        </Border>
 
-        <!-- ===== 开机自启 ===== -->
-        <Border Style="{StaticResource SettingsGroup}">
-            <StackPanel>
-                <TextBlock Style="{StaticResource SettingsSectionTitle}" Text="{l10n:Loc StartupSettingsView.TextBlock9.Text}" />
-                <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox2.Content}"
-                          Margin="0,6,0,0"
-                          IsChecked="{Binding AutoStartWithWindows, Mode=TwoWay}" />
-                <CheckBox Content="{l10n:Loc StartupSettingsView.CheckBox3.Content}"
-                          Margin="0,10,0,0"
-                          IsEnabled="{Binding AutoStartWithWindows}"
-                          IsChecked="{Binding SilentStart, Mode=TwoWay}" />
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,12,0,0"
-                           Text="{Binding AutoStartStatus}" />
-                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,6,0,0"
+                    <!-- ===== 左列：启动行为复选框 ===== -->
+                    <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckAutoStartMaays}"
+                                  IsChecked="{Binding AutoStartWithWindows, Mode=TwoWay}" Margin="0,0,0,14"
+                                  ToolTip="{l10n:Loc StartupSettingsView.Tip.AutoStart}" />
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckMinimizeOnStart}"
+                                  IsChecked="{Binding SilentStart, Mode=TwoWay}" Margin="0,0,0,14" />
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckRunOnStart}"
+                                  IsChecked="{Binding RunOnStart, Mode=TwoWay}" Margin="0,0,0,14" />
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckOpenClientOnStart}"
+                                  IsChecked="{Binding LaunchClientOnStart, Mode=TwoWay}" Margin="0,0,0,14"
+                                  ToolTip="{l10n:Loc StartupSettingsView.Tip.OpenClientOnStart}" />
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckSkipRunAfterUpdate}"
+                                  IsChecked="{Binding SkipRunAfterUpdate, Mode=TwoWay}" Margin="0,0,0,14"
+                                  ToolTip="{l10n:Loc StartupSettingsView.Tip.SkipRunAfterUpdate}" />
+                        <CheckBox Style="{StaticResource StartupCheck}" Content="{l10n:Loc StartupSettingsView.CheckRetryStartClient}"
+                                  IsChecked="{Binding AutoLaunchOnConnect, Mode=TwoWay}" Margin="0,0,0,0"
+                                  ToolTip="{l10n:Loc StartupSettingsView.Tip.RetryStartClient}" />
+                    </StackPanel>
+
+                    <!-- ===== 右列：路径 / 命令 / 等待秒数 ===== -->
+                    <StackPanel Grid.Column="1">
+                        <!-- PC 客户端路径 + 选择 + 测试：用 Grid 固定「标签左 / 两按钮右」，避免 DockPanel 停靠顺序把按钮挤出 -->
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{l10n:Loc StartupSettingsView.Label.ClientPath}"
+                                           Style="{StaticResource SettingsLabel}"
+                                           ToolTip="{l10n:Loc StartupSettingsView.Tip.ClientPath}" />
+                                <TextBlock Style="{StaticResource StartupHelp}"
+                                           ToolTip="{l10n:Loc StartupSettingsView.Tip.ClientPath}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{l10n:Loc StartupSettingsView.Button.Browse}"
+                                    MinWidth="52" Height="28" Margin="0,0,6,0"
+                                    Command="{Binding BrowseCommand}" />
+                            <Button Grid.Column="2" Content="{l10n:Loc StartupSettingsView.Button.Test}"
+                                    MinWidth="52" Height="28"
+                                    Command="{Binding LaunchNowCommand}" />
+                        </Grid>
+                        <TextBox Style="{StaticResource SettingsTextBox}" Margin="0,0,0,14"
+                                 Text="{Binding PreProgramPath, Mode=TwoWay}" />
+
+                        <!-- 附加命令（回归）：原样传给客户端程序的命令行参数 -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="{l10n:Loc StartupSettingsView.Label.Arguments}"
+                                       Style="{StaticResource SettingsLabel}"
+                                       ToolTip="{l10n:Loc StartupSettingsView.Tip.Arguments}" />
+                            <TextBlock Style="{StaticResource StartupHelp}"
+                                       ToolTip="{l10n:Loc StartupSettingsView.Tip.Arguments}" />
+                        </StackPanel>
+                        <TextBox Style="{StaticResource SettingsTextBox}" Margin="0,0,0,14"
+                                 Text="{Binding PreProgramArguments, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- 等待 PC 客户端启动时间（秒） -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{l10n:Loc StartupSettingsView.Label.WaitSeconds}"
+                                       Style="{StaticResource SettingsLabel}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Width="70" Style="{StaticResource SettingsTextBox}"
+                                     Text="{Binding PreProgramWaitSeconds, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 操作反馈（不是注释小字）：启动结果 + 开关切换结果 -->
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,14,0,0"
+                           Foreground="{DynamicResource AccentBrush}"
+                           Text="{Binding LaunchMessage}" />
+                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,0"
                            Foreground="{DynamicResource AccentBrush}"
                            Text="{Binding Message}" />
             </StackPanel>

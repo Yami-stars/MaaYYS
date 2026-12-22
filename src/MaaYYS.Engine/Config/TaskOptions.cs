@@ -64,6 +64,9 @@ public static partial class TaskOptions
     /// <summary>input 字段在存储里的键：<c>选项名/字段名</c>。</summary>
     public static string InputKey(string optionKey, string inputName) => $"{optionKey}/{inputName}";
 
+    /// <summary>按投递口径序列化（不转义中文，日志与界面预览可直接读）。</summary>
+    public static string ToJson(JsonNode node) => node.ToJsonString(CompactJson);
+
     // ---- 取值 ----
 
     /// <summary>select/switch 的当前值：用户设置优先，其次 <c>default_case</c>，最后 null。</summary>

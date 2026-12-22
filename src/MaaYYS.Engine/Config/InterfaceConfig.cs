@@ -124,11 +124,40 @@ public sealed class InterfaceConfig
     public IEnumerable<TaskConfig> VisibleTasks => MergedTasks.Where(t => !t.Hidden);
 
     /// <summary>
+    /// 合并后可在任务列表展示、且**支持当前控制器**的任务。
+    /// <para>
+    /// 有些任务的实现绑死在 Android 上（例如「网易大神签到」用 <c>StartApp</c> 拉起
+    /// <c>com.netease.gl</c>），桌面版根本没有对应客户端，放出来只会跑一次失败一次。
+    /// 这类任务在 tasks/*.json 里用 <c>controller</c> 声明可用控制器，这里按它过滤。
+    /// </para>
+    /// <para>控制器未知（null）时不做过滤，避免「还没选设备就先看不到任务」。</para>
+    /// </summary>
+    public IEnumerable<TaskConfig> VisibleTasksFor(string? controllerName)
+        => MergedTasks.Where(t => !t.Hidden && SupportsController(t, controllerName));
+
+    /// <summary>任务是否支持给定控制器（<c>controller</c> 为空表示全部可用）。</summary>
+    public static bool SupportsController(TaskConfig task, string? controllerName)
+        => task.Controller is not { Count: > 0 }
+            || string.IsNullOrEmpty(controllerName)
+            || task.Controller.Contains(controllerName, StringComparer.Ordinal);
+
+    /// <summary>
     /// 按任务入口名判断是否为隐藏的版本活动任务。队列加载与执行项构建共用此判定，
     /// 保证「列表看不到」与「不会被执行」口径一致。
     /// </summary>
     public bool IsHidden(string taskName)
         => MergedTasks.Any(t => t.Hidden && string.Equals(t.Name, taskName, StringComparison.Ordinal));
+
+    /// <summary>按任务名查清单定义（找不到返回 null）。</summary>
+    public TaskConfig? FindTask(string taskName)
+        => MergedTasks.FirstOrDefault(t => string.Equals(t.Name, taskName, StringComparison.Ordinal));
+
+    /// <summary>
+    /// 任务是否支持给定控制器。清单里查不到该任务时返回 true —— 缺定义属于别的问题，
+    /// 不该在这里被静默跳过。
+    /// </summary>
+    public bool TaskSupportsController(string taskName, string? controllerName)
+        => FindTask(taskName) is not { } task || SupportsController(task, controllerName);
 
     /// <summary>
     /// 合并后的 option 池。语义对齐官方 MaaPiCli（std::unordered_map::insert 不覆盖已有键）：

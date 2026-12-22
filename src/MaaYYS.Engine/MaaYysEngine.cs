@@ -90,8 +90,8 @@ public sealed class MaaYYSEngine : IDisposable
     /// <summary>
     /// agent 会话（P4.1）：连接成功后拉起 Go agent 子进程并绑定自定义能力。
     /// 空控制器（干跑/测试）不创建；其余失败降级为 null，主流程不受影响。
-    /// 注意：切换渠道导致资源被替换（LoadResourceChainAsync）后，此会话会失效，
-    /// 需在资源重载后重新拉起（P6 资源热切换时处理）。
+    /// 注意：资源被替换（LoadResourceChainAsync / 渠道热切换）后此会话会失效，
+    /// 由 LoadResourceChainAsync 在替换完成后自动 Dispose 并重新 StartAgentSession() 重建。
     /// </summary>
     private MaaAgentSession? _agentSession;
 
@@ -132,6 +132,7 @@ public sealed class MaaYYSEngine : IDisposable
             throw new ArgumentException("窗口句柄为空", nameof(hWnd));
         }
 
+        Native.FrameworkLog.EnsureConfigured();
         options ??= new Win32EngineOptions();
         MaaResource resource = new();
         MaaTasker tasker = new();
@@ -197,6 +198,7 @@ public sealed class MaaYYSEngine : IDisposable
     public static MaaYYSEngine CreateAdb(AdbDeviceInfo device, AdbEngineOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(device);
+        Native.FrameworkLog.EnsureConfigured();
         options ??= new AdbEngineOptions();
 
         ulong screencap = options.ScreencapMethods ?? device.ScreencapMethods;
@@ -352,29 +354,7 @@ public sealed class MaaYYSEngine : IDisposable
             "connect",
             ConnectDiagnostic);
 
-        // P4.1：连接成功后拉起 agent 子进程，把自定义动作/识别能力挂到当前资源上。
-        // 空控制器（干跑/测试）不拉起；其余失败降级为「无 agent」，主流程不受影响。
-        if (_connected && Controller != ControllerKind.Null)
-        {
-            _agentSession = MaaAgentSession.TryStart(_resource);
-            if (_agentSession is null)
-            {
-                Console.Error.WriteLine("[engine] agent 子进程启动失败，自定义动作/识别将不可用（已降级）");
-                Log?.Warn("Engine", Strings.T("Code.MaaYYSEngine.010", "agent 子进程启动失败：自定义动作/识别不可用（已降级）"), "agent");
-            }
-            else
-            {
-                Console.WriteLine(
-                    string.Format(Strings.T("Code.MaaYYSEngine.025", "[engine] agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port));
-                Log?.Info(
-                    "Engine",
-                    string.Format(Strings.T("Code.MaaYYSEngine.011", "agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port),
-                    "agent");
-
-                // P5.5：合并 agent 子进程输出（stdout/stderr → 日志面板）
-                _agentSession.OutputReceived += OnAgentOutput;
-            }
-        }
+        StartAgentSession();
 
         return new EngineConnectResult(_connected, MaaStatus.Succeeded, Uuid, ConnectDiagnostic,
             _connected ? null : Strings.T("Code.MaaYYSEngine.012", "任务器未就绪（资源/控制器绑定不完整）"));
@@ -489,6 +469,7 @@ public sealed class MaaYYSEngine : IDisposable
         }
 
         MaaResource previous;
+        MaaAgentSession? staleAgent = null;
         lock (_gate)
         {
             if (_disposed)
@@ -512,9 +493,28 @@ public sealed class MaaYYSEngine : IDisposable
             _resource = fresh;
             ResourceChain = loaded;
             previous.EventReceived -= OnResourceEvent;
+
+            // 自定义动作 / 识别注册在旧 resource 上：先摘掉旧会话引用，
+            // 锁外释放它之后再重新拉起，否则新 resource 上的 Custom 动作会全部失效。
+            staleAgent = _agentSession;
+            _agentSession = null;
+        }
+
+        // 顺序不能反：agent client 持有旧 resource 指针，必须先断开会话再释放旧 resource。
+        if (staleAgent is not null)
+        {
+            staleAgent.OutputReceived -= OnAgentOutput;
+            staleAgent.Dispose();
         }
 
         previous.Dispose();
+
+        // 资源链替换（含渠道热切换）完成后，把 agent 重新挂到新 resource 上。
+        if (staleAgent is not null)
+        {
+            StartAgentSession();
+        }
+
         Log?.Info("Engine", string.Format(Strings.T("Code.MaaYYSEngine.019", "资源链加载完成：{0} 个包"), loaded.Count), "resource");
         return new ResourceLoadResult(true, null, loaded);
     }
@@ -566,7 +566,12 @@ public sealed class MaaYYSEngine : IDisposable
                 Tasks.MarkStopped(Strings.T("Code.MaaYYSEngine.021", "任务已取消"));
             }
 
-            return Tasks.EnsureFinal(run, finalStatus);
+            // 框架没在事件里给出原因时补一条带入口名的说明，避免运行日志只显示「任务失败（Failed）」
+            string? fallbackReason = finalStatus == MaaStatus.Failed && string.IsNullOrWhiteSpace(run.FailureMessage)
+                ? string.Format(Strings.T("Code.MaaYYSEngine.026", "框架任务失败（入口 {0}），未返回具体原因"), entry)
+                : null;
+
+            return Tasks.EnsureFinal(run, finalStatus, fallbackReason);
         }
         catch (Exception ex)
         {
@@ -663,6 +668,42 @@ public sealed class MaaYYSEngine : IDisposable
 
     /// <summary>agent 子进程输出 → 日志（P5.5「agent 日志合并」）。</summary>
     private void OnAgentOutput(object? sender, AgentOutputEventArgs e) => Log?.Agent(e.Line, e.IsError);
+
+    /// <summary>
+    /// 把 agent 子进程挂到当前 <see cref="_resource"/>：连接成功后调用，
+    /// <see cref="LoadResourceChainAsync"/> 替换资源后也会重新调用一次。
+    /// <para>
+    /// 自定义动作 / 识别是注册在 MaaResource 上的，资源一换旧会话全部失效；
+    /// 不重建会让 pipeline 里的 Custom 动作（如「启动游戏-跳过动画」的 RandomTouch）
+    /// 解析为 null，节点直接 Action.Failed。
+    /// </para>
+    /// </summary>
+    private void StartAgentSession()
+    {
+        if (!_connected || Controller == ControllerKind.Null || _agentSession is not null)
+        {
+            return;
+        }
+
+        // P4.1：空控制器（干跑/测试）不拉起；其余失败降级为「无 agent」，主流程不受影响。
+        _agentSession = MaaAgentSession.TryStart(_resource);
+        if (_agentSession is null)
+        {
+            Console.Error.WriteLine("[engine] agent 子进程启动失败，自定义动作/识别将不可用（已降级）");
+            Log?.Warn("Engine", Strings.T("Code.MaaYYSEngine.010", "agent 子进程启动失败：自定义动作/识别不可用（已降级）"), "agent");
+            return;
+        }
+
+        Console.WriteLine(
+            string.Format(Strings.T("Code.MaaYYSEngine.025", "[engine] agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port));
+        Log?.Info(
+            "Engine",
+            string.Format(Strings.T("Code.MaaYYSEngine.011", "agent 已连接：{0} 动作 / {1} 识别 @port {2}"), _agentSession.ActionNames.Length, _agentSession.RecognitionNames.Length, _agentSession.Port),
+            "agent");
+
+        // P5.5：合并 agent 子进程输出（stdout/stderr → 日志面板）
+        _agentSession.OutputReceived += OnAgentOutput;
+    }
 
     /// <summary>事件派发：优先回到构造时的 SynchronizationContext（WPF UI 线程）。</summary>
     private void Publish<T>(EventStream<T> stream, T value)

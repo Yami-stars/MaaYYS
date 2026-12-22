@@ -177,6 +177,20 @@ public sealed class TaskStateMachine
             return false;
         }
 
+        // 框架在失败事件的 details_json 里可能带 reason / message / error；
+        // 有就存下来，让运行日志显示具体原因而不是干巴巴的「任务失败（Failed）」。
+        if (target == TaskState.Failed)
+        {
+            string? reason = TryReadFailureReason(detailsJson);
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                lock (_gate)
+                {
+                    run.FailureMessage ??= reason;
+                }
+            }
+        }
+
         return Transition(run, target.Value, message);
     }
 
@@ -211,6 +225,18 @@ public sealed class TaskStateMachine
     {
         if (run.IsTerminal)
         {
+            // 事件可能已经把任务推进到 Failed 但没带原因：此时仍允许补上引擎侧的兜底说明
+            if (!string.IsNullOrWhiteSpace(failureMessage))
+            {
+                lock (_gate)
+                {
+                    if (run.State == TaskState.Failed && string.IsNullOrWhiteSpace(run.FailureMessage))
+                    {
+                        run.FailureMessage = failureMessage;
+                    }
+                }
+            }
+
             return run;
         }
 
@@ -267,6 +293,43 @@ public sealed class TaskStateMachine
 
         StateChanged?.Invoke(this, new TaskStateChangedEventArgs(run, previous, target, nativeMessage));
         return true;
+    }
+
+    /// <summary>从失败事件的 details_json 里读取框架给出的原因（没有则返回 null）。</summary>
+    private static string? TryReadFailureReason(string? detailsJson)
+    {
+        if (string.IsNullOrWhiteSpace(detailsJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(detailsJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            foreach (string key in (string[])["reason", "message", "error", "detail"])
+            {
+                if (doc.RootElement.TryGetProperty(key, out JsonElement value)
+                    && value.ValueKind == JsonValueKind.String)
+                {
+                    string? text = value.GetString();
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        return text;
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // details_json 不是合法 JSON 时忽略，交给 RunTaskAsync 的兜底原因
+        }
+
+        return null;
     }
 
     /// <summary>从 details_json 读取 task_id（缺失或非法返回 0）。</summary>
